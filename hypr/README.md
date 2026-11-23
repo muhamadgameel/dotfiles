@@ -1,6 +1,6 @@
 # Hyprland
 
-Hyprland 0.56 with its Lua config, started by uwsm. Quickshell draws the bar
+Hyprland 0.57 with its Lua config, started by uwsm. Quickshell draws the bar
 and panels. hypridle, hyprlock, hyprsunset and awww run alongside it as
 systemd user units.
 

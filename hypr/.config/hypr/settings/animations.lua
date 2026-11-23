@@ -5,7 +5,7 @@ hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 hl.curve("smooth", { type = "bezier", points = { { 0.05, 0.9 }, { 0.10, 1.05 } } })
 hl.curve("easeOutCubic", { type = "bezier", points = { { 0.33, 1 }, { 0.68, 1 } } })
 
-hl.curve("easy", { type = "spring", mass = 1, stiffness = 238.1191, dampening = 24.21279333 })
+hl.curve("easy", { type = "spring", mass = 1, stiffness = 238.1191, damping = 24.21279333 })
 
 -- ── Animation leaves ─────────────────────────────────────────────────
 hl.animation({ leaf = "global", enabled = true, speed = 4, bezier = "smooth" })
