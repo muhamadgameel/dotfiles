@@ -25,6 +25,7 @@ hl.config({
 
 	render = {
 		direct_scanout = 2,
+		cm_auto_hdr = 0, -- an HDR switch blanks this panel for seconds
 	},
 
 	xwayland = {
