@@ -126,6 +126,9 @@ for _, class in ipairs({ "mpv", "^(chromium|chrome-.*-Default)$", "org.gnome.Lou
 	hl.window_rule({ match = { class = class }, idle_inhibit = "fullscreen" })
 end
 
+-- direct_scanout = 2 (behavior.lua) scans out only "game" content, which XWayland can't report.
+hl.window_rule({ match = { class = games }, content = "game" })
+
 -- ── Tearing ──────────────────────────────────────────────────────────
 -- allow_tearing (look.lua) is only the master switch; delete this rule for plain vsync.
 hl.window_rule({ match = { class = games }, immediate = true })

@@ -348,6 +348,10 @@ their class added, and the list has to match `_gameClass` in
   the `immediate` rule, so a fullscreen game shows each frame as soon as it's
   ready instead of waiting for vsync: lower input latency, possible tear lines.
   Delete that loop to go back to vsync.
+- **Direct scanout:** `render.direct_scanout = 2` puts only "game" content
+  straight on the panel, skipping composition. Proton games run under
+  XWayland, which can't report a content type, so a rule gives them one.
+  `hyprctl monitors -j` shows what blocks it in `directScanoutBlockedBy`.
 
 ## GPU
 
