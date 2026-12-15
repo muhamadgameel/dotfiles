@@ -159,7 +159,11 @@ for _, ws in ipairs({ "w[tv1]s[false]", "f[1]s[false]" }) do
 end
 
 -- ── Scratchpad ───────────────────────────────────────────────────────
-hl.workspace_rule({ workspace = "special:magic", on_created_empty = theme.apps.terminal .. " --title scratchpad" })
+hl.on("workspace.created", function(ws)
+	if ws.addressable_name == "special:magic" and ws.is_empty then
+		hl.exec_cmd(theme.apps.terminal .. " --title scratchpad")
+	end
+end)
 
 hl.window_rule({
 	name = "scratchpad-terminal",
