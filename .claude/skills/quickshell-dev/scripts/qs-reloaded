@@ -28,4 +28,4 @@ if [[ -z $out ]]; then
   exit 1
 fi
 cut -c1-220 <<<"$out" | tail -12
-grep -E 'Configuration Loaded|Failed to load configuration' <<<"$out" | tail -1 | grep -q 'Configuration Loaded'
+[[ $(grep -E 'Configuration Loaded|Failed to load configuration' <<<"$out" | tail -1) == *'Configuration Loaded'* ]]

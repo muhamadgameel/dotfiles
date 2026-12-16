@@ -98,7 +98,9 @@ qmllint reports gaps in Quickshell's own type descriptions as warnings
 (`PanelWindow` margins, the members of `PopupAnchor` and of the object models,
 and a few more); qs-fmt filters those out by their wording. The wording
 changes between Qt releases, so after a Qt upgrade the list in
-`filter_lint_noise` may need new entries. A clean run is not proof that a file
+`filter_lint_noise` may need new entries. qmllint 6.12.1 cannot import a module
+that has no types of its own, which `Quickshell.Hyprland` is, so qs-fmt lints
+against a copy of it with a stub type. A clean run is not proof that a file
 was checked: in 17 of the 113 files qmllint gives up on the bindings and would
 not report a wrong member name. It exits 0 when clean, 1 when something needs
 fixing and 2 when the Qt 6 tools are missing.

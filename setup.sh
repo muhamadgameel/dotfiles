@@ -116,7 +116,7 @@ reasons_fix() { run sudo pacman -D --asexplicit $(as_deps); }
 
 yay_ok() { command -v yay >/dev/null; }
 yay_get() { run bash -c 'd=$(mktemp -d) && git clone -q --depth 1 https://aur.archlinux.org/yay.git "$d" && cd "$d" && makepkg -si --noconfirm'; }
-yay_tidy_ok() { yay -Pg 2>/dev/null | grep -q '"cleanAfter": true'; }
+yay_tidy_ok() { [[ $(yay -Pg 2>/dev/null) == *'"cleanAfter": true'* ]]; }
 yay_tidy() { run yay --save --cleanafter --removemake; }
 aur_ok() { [[ -z $(aur_missing "$1") ]]; }
 aur_add() { run yay -S --needed $(noconfirm) $(aur_missing "$1"); }
@@ -197,7 +197,7 @@ loader_entries() { tail -c +5 /sys/firmware/efi/efivars/LoaderEntries-* 2>/dev/n
 
 # systemd-boot has no entry for linux-lts until one is written; copy the
 # linux entry's options, which carry this machine's root partition.
-lts_ok() { ! pacman -Q linux-lts >/dev/null 2>&1 || loader_entries | grep -q lts; }
+lts_ok() { ! pacman -Q linux-lts >/dev/null 2>&1 || [[ $(loader_entries) == *lts* ]]; }
 # shellcheck disable=SC2016 # expanded by the root shell
 lts_add() {
   run sudo sh -c 'src=$(grep -ls "vmlinuz-linux\$" /boot/loader/entries/*.conf | head -1) && [ -n "$src" ] &&
@@ -206,7 +206,7 @@ lts_add() {
 
 # --- user ---------------------------------------------------------------------
 
-gamemode_ok() { id -nG | grep -qw gamemode; }
+gamemode_ok() { [[ " $(id -nG) " == *" gamemode "* ]]; }
 gamemode_join() { run sudo usermod -aG gamemode "$USER"; }
 zsh_ok() { [[ $(getent passwd "$USER" | cut -d: -f7) == */zsh ]]; }
 zsh_use() { run chsh -s /usr/bin/zsh; }
@@ -424,7 +424,7 @@ else
     item yay yay_ok yay_get
     item "yay cleans up after builds" yay_tidy_ok yay_tidy
     for g in "${groups[@]}"; do
-      if list "$g" | grep -q '^aur/'; then item "$g (AUR)" "aur_ok $g" "aur_add $g"; fi
+      if [[ $(list "$g") == *aur/* ]]; then item "$g (AUR)" "aur_ok $g" "aur_add $g"; fi
     done
   fi
   if want system; then

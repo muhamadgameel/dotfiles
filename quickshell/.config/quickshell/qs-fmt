@@ -213,7 +213,18 @@ filter_lint_noise() {
 }
 
 if ((run_lint)); then
+  # qmllint 6.12.1 fails to import a module with no types of its own, and loses
+  # the types it re-exports: Quickshell.Hyprland is one. A copy with one stub
+  # type, first on the import path, imports as it did in 6.12.0.
+  shim=$(mktemp -d)
+  trap 'rm -rf "$shim"' EXIT
+  mkdir "$shim/Quickshell"
+  cp -R "$QT6_QML/Quickshell/Hyprland" "$shim/Quickshell/"
+  printf 'import QtQml\nQtObject {}\n' >"$shim/Quickshell/Hyprland/QsFmtStub.qml"
+  echo 'QsFmtStub 0.0 QsFmtStub.qml' >>"$shim/Quickshell/Hyprland/qmldir"
+
   lint_args=(
+    -I "$shim"
     -I "$QT6_QML"
     -I "$ROOT"
     --uncreatable-type disable

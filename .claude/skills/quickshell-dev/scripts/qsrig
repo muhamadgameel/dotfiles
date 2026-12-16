@@ -22,7 +22,7 @@ case $cmd in
       exit 1
     }
     mkdir -p "$dir/state"
-    cp -r "$repo/quickshell/.config/quickshell" "$cfg"
+    cp -R "$repo/quickshell/.config/quickshell" "$cfg"
     cat >"$cfg/Scene.qml" <<'EOF'
 import QtQuick
 

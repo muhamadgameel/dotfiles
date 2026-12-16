@@ -73,7 +73,7 @@ Singleton {
   * Index of the first row whose `property` equals `value`, or -1.
   */
   function findInModel(model, property, value) {
-    for (var i = 0; i < model.count; i++) {
+    for (let i = 0; i < model.count; i++) {
       if (model.get(i)[property] === value)
         return i;
     }

@@ -375,7 +375,7 @@ Singleton {
     const expired = [];
     let running = false;
 
-    for (var i = 0; i < activeList.count; i++) {
+    for (let i = 0; i < activeList.count; i++) {
       const item = activeList.get(i);
       const entry = _active[item.id];
       if (!entry)
