@@ -1,4 +1,8 @@
 #!/bin/sh
-# Physical links only: through a VPN tunnel the lookup gives the server's country.
+# Only a physical link that carries the traffic: through a VPN the lookup gives
+# the server's country.
 [ "$2" = up ] && [ -e "/sys/class/net/$1/device" ] || exit 0
-tz=$(curl -sf --max-time 10 https://ipapi.co/timezone) && timedatectl set-timezone "$tz"
+ip route get 1.1.1.1 | grep -q " dev $1 " || exit 0
+cc=$(curl -sf --max-time 10 https://1.1.1.1/cdn-cgi/trace | sed -n 's/^loc=//p')
+tz=$(awk -F'\t' -v cc="$cc" '$1 == cc { n++; z = $3 } END { if (n != 1) exit 1; print z }' /usr/share/zoneinfo/zone.tab) &&
+  timedatectl set-timezone "$tz"
