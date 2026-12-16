@@ -14,8 +14,13 @@ keymap({ 'n', 'x' }, '<Space>', '<Nop>', { silent = true })
 keymap('n', 'j', [[v:count ? 'j' : 'gj']], { expr = true, silent = true })
 keymap('n', 'k', [[v:count ? 'k' : 'gk']], { expr = true, silent = true })
 
--- clear highlights
-keymap('n', '<Esc>', '<cmd>noh<cr>', opts)
+-- Clear search highlights and multicursors; <C-l>, the default key for both, moves between windows here
+keymap(
+  'n',
+  '<Esc>',
+  '<cmd>noh<bar>call nvim_buf_clear_namespace(0, nvim_create_namespace("nvim.multicursor"), 0, -1)<cr>',
+  opts
+)
 
 -- Find and center
 keymap('n', 'n', 'nzzzv', opts)

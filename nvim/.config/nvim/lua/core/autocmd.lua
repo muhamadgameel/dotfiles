@@ -1,10 +1,10 @@
--- Highlight yanked text
-vim.api.nvim_create_autocmd('TextYankPost', {
+-- Highlight yanked and pasted text
+vim.api.nvim_create_autocmd({ 'TextYankPost', 'TextPutPost' }, {
   group = vim.api.nvim_create_augroup('highlight-yank', { clear = true }),
   callback = function()
-    vim.hl.on_yank { timeout = 200 }
+    vim.hl.hl_op { timeout = 200 }
   end,
-  desc = 'Highlight when yanking text',
+  desc = 'Highlight yanked and pasted text',
 })
 
 -- Enable spell checking for markdown and text files
