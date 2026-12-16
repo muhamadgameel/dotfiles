@@ -1,6 +1,7 @@
 # Everyday apps.
 
 bitwarden
+blender
 btop
 chromium
 fastfetch
