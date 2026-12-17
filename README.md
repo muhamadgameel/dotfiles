@@ -266,6 +266,7 @@ launcher.
 | LenovoLegionLinux | It needs an out-of-tree kernel module; UPower and power-profiles-daemon cover the battery and power modes. |
 | qt6ct, Kvantum | Not needed for the few Qt apps here. |
 | fwupd | It has no firmware for this model. |
+| voxtype | Dictation, tried for two months and removed. |
 | A clipboard panel, a workspace overview | Declined; SUPER+V and the workspace strip cover them. |
 | Backups | Declined for now. The GPG signing key exists only on this machine. |
 
