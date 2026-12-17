@@ -66,7 +66,9 @@ files (`system/`), GTK settings (`dconf/`) and the Brewfile (`macos/`).
    without uwsm the bar, idle lock, wallpaper and night light never start.
 4. Restore your SSH and GPG keys, and set your git identity
    ([gitconfig/README.md](gitconfig/README.md)). `./setup.sh` reports what is
-   still missing.
+   still missing. At the first commit and the first push, tick "Automatically
+   unlock this key": the login keyring then keeps the passphrase, and neither
+   key asks again.
 
 ## Day to day
 
