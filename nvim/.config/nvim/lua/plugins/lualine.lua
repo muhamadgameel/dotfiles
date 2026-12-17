@@ -39,7 +39,6 @@ return {
       extensions = {
         'oil',
         'quickfix',
-        'trouble',
         'man',
         'mason',
         'lazy',

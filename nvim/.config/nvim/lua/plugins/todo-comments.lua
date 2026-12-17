@@ -1,7 +1,7 @@
 return {
   'folke/todo-comments.nvim',
   event = { 'BufReadPost', 'BufNewFile' },
-  cmd = { 'TodoTrouble', 'TodoQuickFix', 'TodoLocList' },
+  cmd = { 'TodoQuickFix', 'TodoLocList' },
   dependencies = { 'nvim-lua/plenary.nvim' },
   config = function()
     local todo_comments = require 'todo-comments'
