@@ -11,7 +11,7 @@ return {
         server = {
           on_attach = function(_, bufnr)
             local map = function(keys, cmd, desc)
-              vim.keymap.set('n', keys, cmd, { buffer = bufnr, desc = 'Rust: ' .. desc })
+              vim.keymap.set('n', keys, cmd, { buf = bufnr, desc = 'Rust: ' .. desc })
             end
             map('<leader>rr', '<cmd>RustLsp runnables<cr>', 'Runnables')
             map('<leader>rt', '<cmd>RustLsp testables<cr>', 'Testables')

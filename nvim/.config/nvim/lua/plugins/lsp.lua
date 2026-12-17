@@ -54,7 +54,7 @@ return {
       callback = function(ev)
         local map = function(keys, func, desc, mode)
           mode = mode or 'n'
-          vim.keymap.set(mode, keys, func, { buffer = ev.buf, desc = 'LSP: ' .. desc, silent = true })
+          vim.keymap.set(mode, keys, func, { buf = ev.buf, desc = 'LSP: ' .. desc, silent = true })
         end
 
         local picker = Snacks.picker
@@ -98,7 +98,7 @@ return {
         if client.name == 'eslint' then
           vim.api.nvim_create_autocmd('BufWritePre', {
             group = vim.api.nvim_create_augroup('eslint-fix-all-' .. ev.buf, { clear = true }),
-            buffer = ev.buf,
+            buf = ev.buf,
             callback = function(args)
               if not (vim.g.disable_autoformat or vim.b[args.buf].disable_autoformat) then
                 vim.cmd 'LspEslintFixAll'
