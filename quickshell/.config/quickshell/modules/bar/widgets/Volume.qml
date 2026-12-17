@@ -34,7 +34,7 @@ BarButton {
     if (Services.Audio.muted)
       return Core.Theme.textMuted;
     // Above unity gain is where clipping starts, so it is worth flagging.
-    return Services.Audio.volume > 1.0 ? Core.Theme.warning : Core.Theme.text;
+    return Services.Audio.isBoosted(Services.Audio.volume) ? Core.Theme.warning : Core.Theme.text;
   }
 
   tooltipText: {

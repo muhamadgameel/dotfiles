@@ -143,7 +143,7 @@ Components.SlidingPanel {
     signal deviceSelected(var node)
 
     // Past unity gain is where clipping starts, so it is worth flagging.
-    readonly property bool _boosted: section.volume > 1.0
+    readonly property bool _boosted: Services.Audio.isBoosted(section.volume)
 
     spacing: Core.Style.spaceS
 
@@ -333,7 +333,7 @@ Components.SlidingPanel {
             streamRoot.node.audio.volume = Core.Utils.clamp(newValue, 0, 1.5);
           }
         }
-        progressColor: streamRoot.streamMuted ? Core.Theme.error : (streamRoot.streamVolume > 1.0 ? Core.Theme.warning : Core.Theme.accent)
+        progressColor: streamRoot.streamMuted ? Core.Theme.error : (Services.Audio.isBoosted(streamRoot.streamVolume) ? Core.Theme.warning : Core.Theme.accent)
       }
     }
   }

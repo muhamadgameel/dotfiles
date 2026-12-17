@@ -252,7 +252,7 @@ Components.SlidingPanel {
         iconTooltip: Services.Audio.muted ? "Unmute" : "Mute"
         value: Services.Audio.volume
         maxValue: Services.Audio.maxVolume
-        progressColor: Services.Audio.muted ? Core.Theme.error : Services.Audio.volume > 1.0 ? Core.Theme.warning : Core.Theme.accent
+        progressColor: Services.Audio.muted ? Core.Theme.error : Services.Audio.isBoosted(Services.Audio.volume) ? Core.Theme.warning : Core.Theme.accent
 
         onIconClicked: Services.Audio.toggleMute()
         onMoved: value => Services.Audio.setVolume(value)

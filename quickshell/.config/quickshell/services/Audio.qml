@@ -152,7 +152,7 @@ Singleton {
       value: value,
       maxValue: root.maxVolume,
       iconColor: isMuted ? Core.Theme.error : Core.Theme.text,
-      progressColor: isMuted ? Core.Theme.error : (value > 1.0 ? Core.Theme.warning : Core.Theme.accent),
+      progressColor: isMuted ? Core.Theme.error : (isBoosted(value) ? Core.Theme.warning : Core.Theme.accent),
       valueText: Math.round(value * 100) + "%"
     });
   }
@@ -173,6 +173,11 @@ Singleton {
       progressColor: isMuted ? Core.Theme.error : Core.Theme.accent,
       valueText: Math.round(value * 100) + "%"
     });
+  }
+
+  // Goes by the percentage shown: PipeWire's 100% can arrive as 1.00005.
+  function isBoosted(value) {
+    return Math.round(value * 100) > 100;
   }
 
   // === Icons ===
