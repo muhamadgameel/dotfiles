@@ -66,9 +66,7 @@ As a module (`from ptyshell import Pty, isolated_env`) it sends keys (`\t`, `\r`
   test with `install_dir = '<scratch>'` in a scratch copy, and leave the real download
   to the owner's next start.
 - **Start outside `~/Projects`.** auto-session saves per directory, and a start there
-  can overwrite a saved session. `-i NONE` keeps shada out. Every start in a new
-  directory makes harpoon write `~/.local/share/nvim/harpoon/<sha256 of the cwd>.json`;
-  delete the one the test made.
+  can overwrite a saved session. `-i NONE` keeps shada out.
 - **Driving it:** start `nvim --listen $XDG_RUNTIME_DIR/<short>.sock` inside the pty (a
   socket under a long scratch path fails with E247), send keys through the pty, and
   read state with

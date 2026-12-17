@@ -65,7 +65,6 @@ local function terminal()
   })
   term:on('TermClose', function()
     term:close()
-    vim.cmd.checktime()
   end, { buf = true })
   terminals[id] = term
 end
@@ -164,13 +163,6 @@ return {
       desc = 'Live Search',
     },
     {
-      '<leader>oS',
-      function()
-        Snacks.picker.spelling()
-      end,
-      desc = 'Spell Suggest',
-    },
-    {
       '<leader>ob',
       function()
         Snacks.picker.buffers()
@@ -255,13 +247,6 @@ return {
         Snacks.picker.lines()
       end,
       desc = 'Search current buffer',
-    },
-    {
-      '<leader>ou',
-      function()
-        Snacks.picker.undo()
-      end,
-      desc = 'Undo history',
     },
 
     -- Git

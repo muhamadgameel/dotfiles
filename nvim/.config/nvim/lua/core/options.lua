@@ -58,7 +58,7 @@ opt.winborder = 'rounded' -- Global border for every floating window (0.11+)
 ----------------------------------------------------------------------------------
 opt.scrolloff = 10 -- Keep 10 lines above/below cursor
 opt.sidescrolloff = 10 -- Keep 10 columns left/right of cursor
-opt.smoothscroll = true -- Smooth <C-d>/<C-u> scrolling
+opt.smoothscroll = true -- Scroll wrapped lines by screen line
 opt.jumpoptions = { 'stack', 'view' } -- Jumplist behaves like browser history, restores view on jump
 opt.whichwrap:append '<,>,[,],h,l'
 opt.virtualedit = 'block' -- Allow cursor past EOL in visual block
@@ -80,7 +80,6 @@ opt.ignorecase = true
 opt.smartcase = true -- Case-sensitive if uppercase used
 opt.inccommand = 'split' -- Live preview :substitute in split window
 opt.grepprg = 'rg --vimgrep'
-opt.grepformat = '%f:%l:%c:%m'
 
 ----------------------------------------------------------------------------------
 -- Completion
@@ -135,15 +134,10 @@ opt.foldcolumn = '1'
 ----------------------------------------------------------------------------------
 -- Diff Mode
 ----------------------------------------------------------------------------------
-opt.diffopt = {
-  'internal', -- Use the internal diff library
-  'filler', -- Add filler lines for synchronized scrolling
-  'closeoff', -- Turn off diff mode when one window is closed
+opt.diffopt:append {
   'hiddenoff', -- Don't use diff mode for a buffer when it becomes hidden
   'algorithm:patience', -- Use the patience diff algorithm
   'linematch:60', -- Align lines by similar text (up to 60% different)
-  'indent-heuristic', -- Use the indent heuristic for the patience algorithm
-  'inline:char', -- Highlight inline changes at character level (new in 0.12)
   'vertical', -- Makes diffs open vertically by default
 }
 

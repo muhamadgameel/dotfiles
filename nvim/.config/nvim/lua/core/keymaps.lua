@@ -5,7 +5,7 @@ vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
 -- For conciseness
-local opts = { noremap = true, silent = true }
+local opts = { silent = true }
 
 -- Disable the spacebar key's default behavior in Normal and Visual modes
 keymap({ 'n', 'x' }, '<Space>', '<Nop>', { silent = true })

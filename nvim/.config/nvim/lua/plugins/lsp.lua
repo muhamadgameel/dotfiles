@@ -54,7 +54,7 @@ return {
       callback = function(ev)
         local map = function(keys, func, desc, mode)
           mode = mode or 'n'
-          vim.keymap.set(mode, keys, func, { buffer = ev.buf, desc = 'LSP: ' .. desc, noremap = true, silent = true })
+          vim.keymap.set(mode, keys, func, { buffer = ev.buf, desc = 'LSP: ' .. desc, silent = true })
         end
 
         local picker = Snacks.picker
@@ -65,11 +65,9 @@ return {
         map('gri', picker.lsp_implementations, 'Goto Implementation')
         map('grt', picker.lsp_type_definitions, 'Goto Type Definition')
         map('gra', codeAction.code_action, 'Open Code Actions', { 'n', 'x' })
-        map('grn', vim.lsp.buf.rename, 'Rename')
         map('grD', vim.lsp.buf.declaration, 'Goto Declaration')
         map('gO', picker.lsp_symbols, 'Open Document Symbols')
         map('gW', picker.lsp_workspace_symbols, 'Open Workspace Symbols')
-        map('grx', vim.lsp.codelens.run, 'Run Codelens')
         map('<leader>cR', function()
           Snacks.rename.rename_file()
         end, 'Rename file (update imports)')

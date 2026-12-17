@@ -26,11 +26,10 @@ require('lazy').setup {
   performance = {
     rtp = {
       disabled_plugins = {
-        'netrw',
         'netrwPlugin',
         'gzip',
         'tarPlugin',
-        'zipPlugin',
+        'zip',
         'tutor',
       },
     },
