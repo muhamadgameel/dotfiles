@@ -130,7 +130,7 @@ return {
       -- TypeScript errors are far too long for virtual text; virtual_lines on the
       -- current line only shows them in full without cluttering every other line.
       virtual_text = false,
-      virtual_lines = { current_line = true },
+      virtual_lines = { current_line = true, overflow = 'wrap' },
     }
 
     vim.keymap.set('n', '<leader>td', function()
@@ -138,7 +138,7 @@ return {
       if cfg.virtual_lines then
         vim.diagnostic.config { virtual_lines = false, virtual_text = { source = 'if_many', spacing = 4 } }
       else
-        vim.diagnostic.config { virtual_lines = { current_line = true }, virtual_text = false }
+        vim.diagnostic.config { virtual_lines = { current_line = true, overflow = 'wrap' }, virtual_text = false }
       end
     end, { desc = 'Toggle diagnostic virtual lines' })
 
