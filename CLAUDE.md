@@ -122,12 +122,13 @@ loads a panel only while it is open.
 **Across packages.** A change to one side of these needs the other:
 
 - Theme colours: `services/ThemeSync.qml` writes `hyprland-colors.lua`,
-  `hyprlock-colors.conf`, `alacritty-colors.toml` and `fuzzel-colors.ini` into
-  `~/.local/state/quickshell/`, and `settings/theme.lua`, `hyprlock.conf`,
-  `alacritty.toml` and `fuzzel.ini` read them. fuzzel won't start while its
-  file is missing, so `setup.sh` seeds an empty one. A theme switch recolours
-  Hyprland live through `paint()` in `settings/look.lua`, so a new colour
-  option goes in that function.
+  `hyprlock-colors.conf`, `alacritty-colors.toml`, `fuzzel-colors.ini` and
+  `fzf-colors` into `~/.local/state/quickshell/`, and `settings/theme.lua`,
+  `hyprlock.conf`, `alacritty.toml`, `fuzzel.ini` and zsh's `core/fzf.zsh`
+  read them. fuzzel won't start while its file is missing, so `setup.sh` seeds
+  an empty one; fzf won't either, so zsh names the file only when it exists. A
+  theme switch recolours Hyprland live through `paint()` in
+  `settings/look.lua`, so a new colour option goes in that function.
 - Theme names: the command palette's list in `settings/keybinds.lua` repeats
   the themes of `core/Themes.qml`.
 - Shell keys: a bind calls `hl.dsp.global("quickshell:<name>")` in

@@ -32,6 +32,12 @@ export FZF_DEFAULT_OPTS="
   --bind='alt-a:toggle-all'
 "
 
+# The desktop theme's colours, which quickshell rewrites at each theme switch.
+# fzf reads the file at every start, and refuses to start while it is missing.
+if [[ -r ${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/fzf-colors ]]; then
+  export FZF_DEFAULT_OPTS_FILE=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/fzf-colors
+fi
+
 # ===== Previews
 if (( $+commands[bat] )); then
   export FZF_CTRL_T_OPTS="

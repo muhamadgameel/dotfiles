@@ -22,7 +22,7 @@ power profile, up to 60 on balanced.
    | `core/input.zsh` | Key bindings, with sequences for both terminal key modes. |
    | `core/env.zsh` | PATH, an `EDITOR` fallback for the console and SSH, the man pager (bat), `GPG_TTY`, the Android SDK and fnm. |
    | `core/aliases.zsh` | Aliases and `sys-update` for each OS. Some depend on a command being installed, so PATH is complete first. `cp` and `mv` ask before overwriting a file, and `rm` asks once before deleting more than three files or a folder; `-f` skips the question, so `rm -rf` never asks. |
-   | `core/fzf.zsh` | fzf defaults, previews and key bindings. |
+   | `core/fzf.zsh` | fzf defaults, previews and key bindings. Its colours are the desktop theme's, from a file quickshell writes; without that file, fzf's own. |
 
    Then it loads zpm and the plugins. The order there matters:
    zsh-completions adds to `fpath`, so it loads before `core/completion.zsh`

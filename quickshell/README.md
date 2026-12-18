@@ -119,6 +119,8 @@ fixing and 2 when the Qt 6 tools are missing.
 - `alacritty-colors.toml` and `fuzzel-colors.ini`: the same colours for the
   terminal and the launcher. `alacritty.toml` imports the first, and open
   terminals recolour on a theme switch; `fuzzel.ini` includes the second.
+- `fzf-colors`: the same colours as fzf options. zsh points
+  `FZF_DEFAULT_OPTS_FILE` at it, and fzf reads it each time it starts.
   fuzzel won't start while its file is missing, so `./setup.sh install` creates
   an empty one and the shell fills it in.
 
