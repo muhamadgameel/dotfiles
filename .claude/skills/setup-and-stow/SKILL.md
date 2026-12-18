@@ -46,6 +46,7 @@ packages, most of them as whole directories, so the repo is the running system.
   into it lands in the repo. Directories that apps or `systemctl --user enable` write
   into are listed in `real_dirs` in `setup.sh` and created before stow runs:
   `~/.config/systemd/user`, `~/.config/Thunar`, `~/.config/Code - OSS/User`,
+  `~/.config/zed`, `~/.claude`,
   `~/.local/bin`, `~/.local/share/applications`. Add to that list when a new package
   puts a file where an app writes.
 - **Apps write into the linked directories.** An untracked file, or a diff nobody
