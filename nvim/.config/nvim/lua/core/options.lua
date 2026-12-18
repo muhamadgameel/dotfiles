@@ -114,7 +114,6 @@ vim.schedule(function()
 end)
 opt.timeoutlen = 500 -- Wait 500ms for mapped sequences
 opt.updatetime = 250 -- CursorHold delay (affects plugins)
-opt.iskeyword:append '-' -- Treat kebab-case as one word
 
 ----------------------------------------------------------------------------------
 -- Spelling

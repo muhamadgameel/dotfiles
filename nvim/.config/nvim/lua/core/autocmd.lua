@@ -17,6 +17,17 @@ vim.api.nvim_create_autocmd('FileType', {
   desc = 'Enable spell check',
 })
 
+-- Where names are kebab-case, a dash is part of the word. Elsewhere it is a
+-- minus, and `price-1` is two words.
+vim.api.nvim_create_autocmd('FileType', {
+  group = vim.api.nvim_create_augroup('KebabWords', { clear = true }),
+  pattern = { 'css', 'scss', 'sass', 'less', 'html', 'sh', 'bash', 'zsh' },
+  callback = function()
+    vim.opt_local.iskeyword:append '-'
+  end,
+  desc = 'A dash is part of a word',
+})
+
 -- Restore cursor position when reopening a file
 vim.api.nvim_create_autocmd('BufReadPost', {
   group = vim.api.nvim_create_augroup('RestoreCursorPosition', { clear = true }),
