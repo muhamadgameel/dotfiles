@@ -42,7 +42,8 @@ enables services.
 | `zsh` | zsh and its plugins ([README](zsh/README.md)) | yes |
 
 `setup/` isn't stowed. It holds the package lists (`setup/packages/*.txt`, with
-`aur/` marking AUR packages), the units to enable (`services.txt`), the system
+`aur/` marking AUR packages; `setup.sh` adds the `cpu-*` and `gpu-*` lists that
+match the machine's processor and graphics cards), the units to enable (`services.txt`), the system
 files (`system/`), GTK settings (`dconf/`), the Brewfile (`macos/`) and the
 answer file for archinstall (`archinstall.json`).
 
@@ -88,8 +89,8 @@ answer file for archinstall (`archinstall.json`).
   notes installed packages that aren't in any list, failed units, pending `.pacnew` files,
   and Wi-Fi networks missing from the firewall's home zone.
 - `./setup.sh install [step]` fixes what the check reports; `-y` skips the
-  prompts. `SETUP_GROUPS="base dev" ./setup.sh install` limits it to some
-  package groups.
+  prompts. `SETUP_GROUPS="base dev" ./setup.sh install` limits it to
+  exactly those package groups, with no hardware detection.
 - `./setup.sh lint` runs bash -n, shellcheck, shfmt, zsh -n, stylua and
   `qs-fmt --strict`.
 - A new package goes in a list under `setup/packages/`; a new config becomes a
@@ -132,7 +133,7 @@ the repo copy changes nothing until the next `./setup.sh install system`):
 | `/etc/modprobe.d/audio-powersave.conf` | Keeps the sound card powered, so audio doesn't crackle or pop when it starts. |
 | `/etc/systemd/zram-generator.conf`, `/etc/sysctl.d/99-zram.conf` | Swap in compressed RAM (twice the size of RAM), with the Arch wiki's sysctl values for it. |
 | `/etc/systemd/user/app-.scope.d/10-oom-policy.conf` | When the kernel kills an app's process for memory, the rest of the app keeps running. systemd's default stopped the whole app, so a script Claude ran took Claude down with it. |
-| `/etc/mkinitcpio.conf.d/10-no-kms.conf` | The stock hooks minus `kms`, which only added about 105 MiB of firmware for nouveau; nouveau is blacklisted, and the NVIDIA driver isn't in the image. |
+| `/etc/mkinitcpio.conf.d/10-no-kms.conf` | Takes `kms` out of the initramfs hooks when the NVIDIA driver is installed: it only added about 105 MiB of firmware for nouveau, which is blacklisted, and the NVIDIA driver isn't in the image. Every other hook stays, so an encrypted disk still unlocks. |
 | `/etc/xdg/reflector/reflector.conf` | HTTPS mirrors from three countries, ordered by measured download speed and refreshed weekly by reflector.timer. |
 | `/etc/systemd/system/pkgfile-update.timer.d/10-weekly.conf` | pkgfile downloads its list of every package's files, about 50 MB, weekly instead of daily. |
 | `/etc/systemd/resolved.conf.d/10-dns-over-tls.conf` | DNS to Cloudflare over TLS through systemd-resolved, plain only where a network blocks TLS. `setup.sh` points `/etc/resolv.conf` at resolved's stub, and NetworkManager then hands it each network's DNS. |

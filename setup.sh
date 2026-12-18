@@ -10,7 +10,8 @@
 #   ./setup.sh lint                  syntax and style checks for the repo
 #
 # Steps, in order: pacman packages stow aur system user services
-# Package groups are setup/packages/*.txt; SETUP_GROUPS picks some, e.g.
+# Package groups are setup/packages/*.txt. The default set includes the cpu-*
+# and gpu-* groups for the hardware found; SETUP_GROUPS names an exact set, e.g.
 #   SETUP_GROUPS="base desktop dev" ./setup.sh install
 # Exit status: 0 nothing missing, 1 something missing, 2 tooling missing.
 
@@ -21,7 +22,24 @@ cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 trap 'die "failed at line $LINENO"' ERR
 
 mode=check yes=0 ok=0 fixed=0 missing=0 warned=0 reboot=0 steps=()
-read -ra groups <<<"${SETUP_GROUPS:-base hardware desktop dev gaming apps}"
+
+# The groups for this machine's CPU and for each graphics card's vendor.
+hardware() {
+  local d
+  case $(grep -m1 vendor_id /proc/cpuinfo 2>/dev/null || true) in
+    *Intel*) echo cpu-intel ;;
+    *AMD*) echo cpu-amd ;;
+  esac
+  for d in /sys/bus/pci/devices/*; do
+    [[ -r $d/class && $(<"$d/class") == 0x03* ]] || continue
+    case $(<"$d/vendor") in
+      0x10de) echo gpu-nvidia ;;
+      0x1002) echo gpu-amd ;;
+      0x8086) echo gpu-intel ;;
+    esac
+  done | sort -u
+}
+read -ra groups <<<"${SETUP_GROUPS:-base hardware $(hardware | xargs) desktop dev gaming apps}"
 
 # --- output -------------------------------------------------------------------
 # Colour only on a terminal (NO_COLOR turns it off). Nerd Font icons, except on

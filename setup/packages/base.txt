@@ -4,13 +4,10 @@
 # system
 base
 base-devel
-dkms                    # rebuilds nvidia-open for each kernel
 efibootmgr
 linux
 linux-firmware
-linux-headers
 linux-lts               # fallback kernel for when an update breaks the NVIDIA build
-linux-lts-headers
 man-db
 nano
 pacman-contrib          # paccache timer, pacdiff for .pacnew files

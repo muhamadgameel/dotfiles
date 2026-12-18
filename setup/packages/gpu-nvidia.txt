@@ -1,0 +1,10 @@
+# The open kernel modules: GTX 16xx / RTX 20xx and newer. An older card needs a
+# legacy driver from the AUR instead.
+
+dkms                    # rebuilds nvidia-open for each kernel
+lib32-nvidia-utils      # Steam's 32-bit Vulkan driver, named so pacman doesn't pick a provider
+libva-nvidia-driver     # VA-API video decode on NVIDIA
+linux-headers           # for the dkms build, one per kernel
+linux-lts-headers
+nvidia-open-dkms
+nvidia-utils            # nvidia-smi for the system stats panel

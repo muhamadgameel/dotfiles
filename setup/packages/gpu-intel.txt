@@ -1,0 +1,6 @@
+# Untested: written from the package database, never installed from here.
+
+intel-media-driver      # VA-API video decode, Broadwell and newer
+lib32-vulkan-intel      # Steam's 32-bit Vulkan driver, named so pacman doesn't pick a provider
+mesa                    # OpenGL
+vulkan-intel

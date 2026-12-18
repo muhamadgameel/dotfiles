@@ -29,7 +29,7 @@ packages, most of them as whole directories, so the repo is the running system.
 
 | Adding | Do |
 |---|---|
-| A package | A line in `setup/packages/<group>.txt` (`base`, `hardware`, `desktop`, `dev`, `gaming`, `apps`), with an `aur/` prefix for the AUR and the reason after `#` when it is not obvious. On macOS, `setup/macos/Brewfile`. |
+| A package | A line in `setup/packages/<group>.txt` (`base`, `hardware`, `desktop`, `dev`, `gaming`, `apps`; a driver goes in `cpu-<vendor>` or `gpu-<vendor>`, which `setup.sh` picks by the hardware it finds), with an `aur/` prefix for the AUR and the reason after `#` when it is not obvious. On macOS, `setup/macos/Brewfile`. |
 | A config for an app | A new top-level directory that mirrors `$HOME` (`foo/.config/foo/…`). Add it to the table in `README.md`, and to `mac_packages` in `setup.sh` if macOS uses it too. `./setup.sh` then shows what stow would link. |
 | A file for `/etc` or `/usr/local` | Under `setup/system/`, mirroring `/`. It is copied, not linked: nothing changes until the owner runs `./setup.sh install system`, which also rebuilds the initramfs, reloads sysctl, firewalld or logind when a file of that kind changed. Add a row to "System changes" in `README.md`. |
 | A unit to enable | `setup/services.txt`, as `system <unit>` or `user <unit>`. A unit the repo ships lives in the package it belongs to (`hypr/.config/systemd/user/`). Enable only: `disable` and `reenable` delete a stowed unit's link. |
