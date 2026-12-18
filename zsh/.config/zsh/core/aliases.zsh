@@ -22,8 +22,11 @@ alias ....="cd ../../.."
 
 # File and directory operations
 alias mkdir="mkdir -pv" # -p creates parent dirs, -v for verbose
-alias cp="cp -v"
-alias mv="mv -v"
+# -i asks before overwriting a file. -I asks once before deleting more than
+# three files or a folder; -f after it (rm -rf) switches the question off.
+alias cp="cp -iv"
+alias mv="mv -iv"
+alias rm="rm -I"
 
 # Resources Management
 alias df='df -h'
