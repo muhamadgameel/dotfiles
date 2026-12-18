@@ -29,6 +29,7 @@
   "oil.nvim": { "branch": "master", "commit": "4111fbea7a68b1f64527f3e531f78be895b286ee" },
   "package-info.nvim": { "branch": "master", "commit": "26cf400c8807bba44be3d904e861badf82d94f55" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
+  "render-markdown.nvim": { "branch": "main", "commit": "d0eec75532054052517b493f70d9e804fb40a35c" },
   "rose-pine": { "branch": "main", "commit": "ff483051a47e27d84bdef47703538df1ed9f4a47" },
   "rustaceanvim": { "branch": "main", "commit": "df10b902a13c4dc4283370c8b1f894dee52c4c7f" },
   "schemastore.nvim": { "branch": "main", "commit": "0cb3bd8fb50772b568e1bb175e893ebf77571876" },
