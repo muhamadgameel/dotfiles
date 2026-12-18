@@ -31,6 +31,10 @@ power profile, up to 60 on balanced.
    last. starship comes at the very end, with its empty
    right prompt removed: rendering it cost about 5 ms per prompt for nothing.
 
+   Once a line is entered, its prompt shrinks to the prompt character, red
+   after a failed command, so the scrollback is commands and their output. The
+   folder, the branch and a command's duration show only on the current prompt.
+
 `completions/` holds zpm's completion. A `functions/` directory next to it is
 autoloaded when it exists: one file per function, named after the function.
 

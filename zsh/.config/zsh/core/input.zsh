@@ -97,9 +97,14 @@ function zle-line-init() {
 }
 zle -N zle-line-init
 
-# Disables terminal application mode
+# Disables terminal application mode, and shrinks the prompt of the entered line
+# (init.zsh restores it): red after a failed command, as the full one was.
 function zle-line-finish() {
   (( ${+terminfo[rmkx]} )) && echoti rmkx
+  if (( ${+_prompt_full} )); then
+    PROMPT="%F{$(( ${STARSHIP_CMD_STATUS:-0} ? 1 : 2 ))}❯%f "
+    zle .reset-prompt
+  fi
 }
 zle -N zle-line-finish
 

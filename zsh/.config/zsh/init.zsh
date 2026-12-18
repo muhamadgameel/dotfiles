@@ -72,6 +72,12 @@ cached-eval starship starship init zsh
 # these two lines to get the right prompt back.
 RPROMPT=''
 
+# zle-line-finish (core/input.zsh) shrinks the prompt of an entered line to the
+# prompt character, so the scrollback is commands and their output.
+_prompt_full=$PROMPT
+_prompt_restore() { PROMPT=$_prompt_full }
+precmd_functions+=(_prompt_restore)
+
 # Startup profiling: ZSH_PROFILE=1 zsh -i -c exit
 # An `if`, not `&&`: as the file's last line, a false test left every new shell at status 1.
 if (( ${+ZSH_PROFILE} )); then zprof; fi
