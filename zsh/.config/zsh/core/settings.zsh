@@ -61,3 +61,15 @@ setopt hist_verify            # Show command with history expansion to user befo
 setopt hist_find_no_dups      # When searching history do not display results already cycled through twice
 setopt hist_reduce_blanks     # Remove extra blanks from each command line being added to history
 
+# ===== Window title
+# The folder at a prompt, the command while one runs; a line that starts with a
+# space stays out, as it stays out of the history. (V) spells out control
+# characters, so a folder or an argument can't end the escape sequence early.
+if [[ $TERM != (dumb|linux) ]]; then
+  autoload -Uz add-zsh-hook
+  _title() { print -rn -- $'\e]2;'${(V)1}$'\a' }
+  _title_precmd() { _title ${(%):-%~} }
+  _title_preexec() { [[ $1 == ' '* ]] || _title $2 }
+  add-zsh-hook precmd _title_precmd
+  add-zsh-hook preexec _title_preexec
+fi
