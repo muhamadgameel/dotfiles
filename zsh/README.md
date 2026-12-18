@@ -17,7 +17,7 @@ power profile, up to 60 on balanced.
 
    | File | Holds |
    |---|---|
-   | `core/settings.zsh` | Shell options, history, which is kept in `~/.local/state/zsh/history`, and the terminal's window title: the folder at a prompt, the command while one runs. A command typed after a space stays out of both. |
+   | `core/settings.zsh` | Shell options, history, which is kept in `~/.local/state/zsh/history`, and the terminal's window title: the folder at a prompt, the command while one runs. A command typed after a space stays out of both. Under Hyprland, a command that ran for 30 seconds or more sends a notification when it ends while another window has the focus; not inside tmux. |
    | `core/cache.zsh` | `cached-eval` (see [Cached start-up](#cached-start-up)). |
    | `core/input.zsh` | Key bindings, with sequences for both terminal key modes. |
    | `core/env.zsh` | PATH, an `EDITOR` fallback for the console and SSH, the man pager (bat), `GPG_TTY`, the Android SDK and fnm. |

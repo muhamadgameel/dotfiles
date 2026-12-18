@@ -73,3 +73,28 @@ if [[ $TERM != (dumb|linux) ]]; then
   add-zsh-hook precmd _title_precmd
   add-zsh-hook preexec _title_preexec
 fi
+
+# ===== Long commands
+# A notification when a command that ran for 30 s or more ends while another
+# window has the focus: the focused window's process has to be one of this
+# shell's parents. Inside tmux none is, so tmux gets no notifications.
+if [[ -n $HYPRLAND_INSTANCE_SIGNATURE && -z $TMUX ]] && (( $+commands[notify-send] )); then
+  _long_preexec() {
+    _long_start=$SECONDS _long_cmd=$2
+    [[ $1 == ' '* ]] && _long_cmd='a command'
+  }
+  _long_precmd() {
+    local code=$? took=$(( SECONDS - ${_long_start:-$SECONDS} )) pid=$$ focused
+    unset _long_start
+    (( took >= 30 )) || return 0
+    focused=${${(M)${(f)"$(hyprctl activewindow 2>/dev/null)"}:#[[:space:]]#pid: *}##* }
+    while (( pid > 1 )); do
+      (( pid == focused )) && return 0
+      pid=${${"$(</proc/$pid/stat)"##*\) }[(w)2]}
+    done
+    notify-send -a Terminal -- "${${code:#0}:+Failed: }$_long_cmd" \
+      "$(( took / 60 ))m $(( took % 60 ))s in ${(%):-%~}${${code:#0}:+, exit $code}"
+  }
+  preexec_functions+=(_long_preexec)
+  precmd_functions+=(_long_precmd)
+fi
