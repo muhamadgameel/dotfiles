@@ -131,9 +131,16 @@ the repo copy changes nothing until the next `./setup.sh install system`):
 | `/usr/local/share/wayland-sessions/hyprland.desktop` | Hides the plain Hyprland session. uwsm launches this same file, so it must keep its `Exec` line. |
 
 It also adds a boot entry for the LTS kernel, as a fallback when an update
-breaks the main one, enables the locale in `/etc/locale.gen`, and sets
-`/etc/security/faillock.conf` to lock the account for two minutes after ten
-failed passwords, instead of ten minutes after three.
+breaks the main one, hides the boot menu, enables the locale in
+`/etc/locale.gen`, and sets `/etc/security/faillock.conf` to lock the account
+for two minutes after ten failed passwords, instead of ten minutes after three.
+
+**Boot menu.** The main kernel starts at once; the menu added three seconds to
+every start. To pick the LTS kernel, tap Space again and again from power-on
+until the menu shows. Holding it down isn't enough: in a virtual machine the
+firmware mostly missed a held key. From a running system,
+`systemctl reboot --boot-loader-entry=arch-lts.conf` starts it once, and
+`sudo bootctl set-timeout ''` brings the menu back for good.
 
 **Firewall.** Networks use the public zone unless you trust them. List the
 name of each trusted Wi-Fi network in `setup/home-networks.txt`, one per

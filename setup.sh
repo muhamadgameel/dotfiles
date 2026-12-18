@@ -191,18 +191,21 @@ locale_fix() {
 faillock_ok() { grep -qx 'deny = 10' /etc/security/faillock.conf && grep -qx 'unlock_time = 120' /etc/security/faillock.conf; }
 faillock_fix() { run sudo sed -i -e 's/^#\? *deny *=.*/deny = 10/' -e 's/^#\? *unlock_time *=.*/unlock_time = 120/' /etc/security/faillock.conf; }
 
-# /boot is root's alone; the entries systemd-boot found at the last boot are not,
-# so an entry written now shows up here after a reboot.
-loader_entries() { tail -c +5 /sys/firmware/efi/efivars/LoaderEntries-* 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr '\0' '\n'; }
+# /boot is root's alone; systemd-boot's EFI variables are not. LoaderEntries is
+# from the last boot, so an entry written now shows up in it after a reboot.
+loader_var() { tail -c +5 /sys/firmware/efi/efivars/"$1"-* 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr '\0' '\n'; }
 
 # systemd-boot has no entry for linux-lts until one is written; copy the
 # linux entry's options, which carry this machine's root partition.
-lts_ok() { ! pacman -Q linux-lts >/dev/null 2>&1 || [[ $(loader_entries) == *lts* ]]; }
+lts_ok() { ! pacman -Q linux-lts >/dev/null 2>&1 || [[ $(loader_var LoaderEntries) == *lts* ]]; }
 # shellcheck disable=SC2016 # expanded by the root shell
 lts_add() {
   run sudo sh -c 'src=$(grep -ls "vmlinuz-linux\$" /boot/loader/entries/*.conf | head -1) && [ -n "$src" ] &&
     sed -e "s/^title .*/title Arch Linux (LTS)/" -e "s/vmlinuz-linux\$/vmlinuz-linux-lts/" -e "s/initramfs-linux\.img/initramfs-linux-lts.img/" "$src" > /boot/loader/entries/arch-lts.conf'
 }
+# Overrides the timeout in loader.conf.
+menu_ok() { [[ $(loader_var LoaderConfigTimeout) == menu-hidden ]]; }
+menu_hide() { run sudo bootctl set-timeout menu-hidden; }
 
 # --- user ---------------------------------------------------------------------
 
@@ -425,6 +428,7 @@ else
     item "locale.gen enables $(lang)" locale_ok locale_fix
     item "faillock allows ten tries" faillock_ok faillock_fix
     item "boot entry for linux-lts" lts_ok lts_add
+    item "boot menu hidden until a key is tapped" menu_ok menu_hide
   fi
   if want user; then
     step $'\uf007' user
