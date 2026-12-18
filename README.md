@@ -49,6 +49,12 @@ answer file for archinstall (`archinstall.json`).
 
 ## Fresh install
 
+Before leaving the old machine, run `./setup.sh pack` there. It writes
+`~/moving-box.tar.gpg`, one file encrypted with a passphrase you choose, with
+what this repo can't hold: `~/.ssh`, `~/.gnupg`, `~/.gitconfig`,
+`setup/home-networks.txt`, the shell's settings and the wallpapers. Carry it
+over on a USB stick.
+
 1. Boot the Arch ISO, connect to the network and start archinstall with this
    repo's answer file (written for archinstall 4.5):
 
@@ -66,9 +72,13 @@ answer file for archinstall (`archinstall.json`).
    ```bash
    git clone https://github.com/muhamadgameel/dotfiles.git ~/Projects/dotfiles
    cd ~/Projects/dotfiles
+   ./setup.sh unpack     # with ~/moving-box.tar.gpg in place: restore it
    ./setup.sh            # report what's missing; changes nothing
    ./setup.sh install    # fix it, asking per item
    ```
+
+   `unpack` puts the box's files back where they were. A file it replaces is
+   kept beside the new one as `<name>.~1~`.
 
    `install` asks for sudo once, then works through its steps in order:
    pacman (multilib, coloured output and verbose package lists, mirrors),
@@ -77,9 +87,9 @@ answer file for archinstall (`archinstall.json`).
 3. Reboot, so zram, the new initramfs and the audio settings apply. In SDDM pick
    **Hyprland (uwsm-managed)**; the plain Hyprland entry is hidden, because
    without uwsm the bar, idle lock, wallpaper and night light never start.
-4. Restore your SSH and GPG keys, and set your git identity
-   ([gitconfig/README.md](gitconfig/README.md)). `./setup.sh` reports what is
-   still missing. At the first commit and the first push, tick "Automatically
+4. Without a box, restore your SSH and GPG keys by hand and set your git
+   identity ([gitconfig/README.md](gitconfig/README.md)). `./setup.sh` reports
+   what is still missing. At the first commit and the first push, tick "Automatically
    unlock this key": the login keyring then keeps the passphrase, and neither
    key asks again.
 
@@ -93,6 +103,8 @@ answer file for archinstall (`archinstall.json`).
   exactly those package groups, with no hardware detection.
 - `./setup.sh lint` runs bash -n, shellcheck, shfmt, zsh -n, stylua and
   `qs-fmt --strict`.
+- `./setup.sh pack` and `./setup.sh unpack` write and restore the moving box
+  ([Fresh install](#fresh-install)).
 - A new package goes in a list under `setup/packages/`; a new config becomes a
   top-level directory mirroring `$HOME`. Then run `./setup.sh install`.
 - Hyprland and Quickshell reload when a file changes. Quickshell can miss an

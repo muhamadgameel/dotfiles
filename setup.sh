@@ -8,6 +8,12 @@
 #   ./setup.sh install [-y] [step]   fix what check reports, asking per item;
 #                                    -y answers yes and passes --noconfirm on
 #   ./setup.sh lint                  syntax and style checks for the repo
+#   ./setup.sh pack                  write ~/moving-box.tar.gpg, one encrypted file
+#                                    with what the repo can't hold: SSH and GPG
+#                                    keys, git identity, home networks, the
+#                                    shell's settings and the wallpapers
+#   ./setup.sh unpack                restore it on a new machine; a file it
+#                                    replaces is kept as <name>.~1~
 #
 # Steps, in order: pacman packages stow aur system user services
 # Package groups are setup/packages/*.txt. The default set includes the cpu-*
@@ -342,6 +348,36 @@ resolv_fix() {
   run sudo systemctl reload NetworkManager
 }
 
+# --- moving box ---------------------------------------------------------------
+
+box=$HOME/moving-box.tar.gpg
+boxed=(.ssh .gnupg .gitconfig .local/state/quickshell/settings.json Pictures/Wallpapers "${PWD#"$HOME/"}/setup/home-networks.txt")
+gpg_box() { gpg --quiet --pinentry-mode loopback --no-symkey-cache "$@"; }
+pack() {
+  local p have=()
+  for p in "${boxed[@]}"; do if [[ -e $HOME/$p ]]; then have+=("$p"); fi; done
+  umask 077
+  # Started here, not by the gpg below: starting it writes into ~/.gnupg, and
+  # tar fails on a folder that changes while it is read.
+  gpgconf --launch gpg-agent
+  printf 'Choose a passphrase for the box.\n'
+  # A lock file from this machine would keep gpg waiting on the next one.
+  tar -C "$HOME" --exclude='*.lock' -cz "${have[@]}" | gpg_box --symmetric --cipher-algo AES256 --yes -o "$box.new"
+  # gpg asked for the passphrase once: opening the box proves it was typed as meant.
+  printf 'Once more, to check that the box opens.\n'
+  gpg_box --decrypt "$box.new" | tar -tz &>/dev/null || {
+    rm -f "$box.new"
+    die "the box doesn't open with that passphrase: pack again"
+  }
+  mv "$box.new" "$box"
+  printf '  %s%s%s %s holds %s\n' "$green" "$i_ok" "$reset" "$box" "${have[*]}"
+}
+unpack() {
+  [[ -r $box ]] || die "no box at $box"
+  gpg_box --decrypt "$box" | tar -C "$HOME" --backup=numbered -xzv || die "$box didn't open"
+  gpgconf --kill all # so that gpg's daemons read the restored ~/.gnupg
+}
+
 # --- commands -----------------------------------------------------------------
 
 each() { # each <command> <file...>: run the command on every file
@@ -405,6 +441,10 @@ case ${1:-check} in
     for a; do if [[ $a == -y ]]; then yes=1; else steps+=("$a"); fi; done
     ;;
   lint) if lint; then exit 0; else exit 1; fi ;;
+  pack | unpack)
+    $1
+    exit
+    ;;
   -h | --help)
     awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"
     exit 0
