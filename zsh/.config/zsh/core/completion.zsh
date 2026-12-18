@@ -40,11 +40,11 @@ zstyle ':completion:*:matches' group 'yes'
 zstyle ':completion:*:options' description 'yes'
 zstyle ':completion:*:options' auto-description '%d'
 zstyle ':completion:*:corrections' format ' %F{green}-- %d (errors: %e) --%f'
-zstyle ':completion:*:descriptions' format ' %F{yellow}-- %d --%f'
+# Plain: fzf-tab shows this as the group heading and doesn't expand colour codes.
+zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':completion:*:messages' format ' %F{magenta}-- %d --%f'
 zstyle ':completion:*:warnings' format ' %F{red}-- no matches found --%f'
 zstyle ':completion:*:default' list-prompt '%S%M matches%s'
-zstyle ':completion:*' format ' %F{yellow}-- %d --%f'
 zstyle ':completion:*' group-name ''
 zstyle ':completion:*' verbose yes
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
@@ -153,3 +153,13 @@ zstyle ':fzf-tab:complete:(kill|ps):argument-rest' fzf-flags --preview-window=do
 
 # Preview systemd units
 zstyle ':fzf-tab:complete:systemctl-*:*' fzf-preview 'SYSTEMD_COLORS=1 systemctl status $word'
+
+# git: the last commits of a branch, tag or commit; the diff of a changed file.
+# A branch that exists only on a remote is completed without the remote's name.
+zstyle ':fzf-tab:complete:git-(switch|checkout|merge|rebase|log):*' fzf-preview \
+  'if [[ $group == *"modified file"* ]]; then
+     git diff --color=always -- $realpath
+   else
+     git log --graph --pretty=lg --color=always -n 30 --end-of-options $word -- 2>/dev/null ||
+       git log --graph --pretty=lg --color=always -n 30 --remotes="*/$word" --
+   fi'

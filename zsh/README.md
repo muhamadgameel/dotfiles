@@ -98,6 +98,10 @@ Inside fzf, Ctrl+/ toggles the preview, Alt+Up and Alt+Down scroll it, and
 Alt+A selects everything. F1–F12, Page Up, Page Down and Insert do nothing
 rather than typing a `~`.
 
+Tab after `git switch`, `checkout`, `merge`, `rebase` or `log` previews the
+last commits of the branch, tag or commit under the cursor, and the diff of a
+changed file.
+
 `cd` itself is zoxide: `cd foo` jumps to the most-used directory matching
 `foo`, `cd foo` then Space and Tab lists every match to pick from, and `cdi`
 picks one in fzf.
