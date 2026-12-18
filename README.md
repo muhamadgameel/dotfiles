@@ -122,6 +122,7 @@ the repo copy changes nothing until the next `./setup.sh install system`):
 | `/etc/systemd/user/app-.scope.d/10-oom-policy.conf` | When the kernel kills an app's process for memory, the rest of the app keeps running. systemd's default stopped the whole app, so a script Claude ran took Claude down with it. |
 | `/etc/mkinitcpio.conf.d/10-no-kms.conf` | The stock hooks minus `kms`, which only added about 105 MiB of firmware for nouveau; nouveau is blacklisted, and the NVIDIA driver isn't in the image. |
 | `/etc/xdg/reflector/reflector.conf` | HTTPS mirrors from three countries, ordered by measured download speed and refreshed weekly by reflector.timer. |
+| `/etc/systemd/system/pkgfile-update.timer.d/10-weekly.conf` | pkgfile downloads its list of every package's files, about 50 MB, weekly instead of daily. |
 | `/etc/systemd/resolved.conf.d/10-dns-over-tls.conf` | DNS to Cloudflare over TLS through systemd-resolved, plain only where a network blocks TLS. `setup.sh` points `/etc/resolv.conf` at resolved's stub, and NetworkManager then hands it each network's DNS. |
 | `/etc/NetworkManager/dispatcher.d/09-timezone` | Sets the time zone each time Wi-Fi or Ethernet connects, from the country Cloudflare places the public IP in, when that country has a single zone in `zone.tab`. While a VPN carries the traffic the lookup would give the server's country, so it waits for a connect without one. It also leaves the zone alone when the lookup fails or the country has several zones. |
 | `/etc/firewalld/zones/home.xml` | The home zone: the stock services except ssh, plus Metro for React Native (8081), Steam Remote Play and LAN transfers, and LocalSend (53317). |
@@ -131,9 +132,10 @@ the repo copy changes nothing until the next `./setup.sh install system`):
 | `/usr/local/share/wayland-sessions/hyprland.desktop` | Hides the plain Hyprland session. uwsm launches this same file, so it must keep its `Exec` line. |
 
 It also adds a boot entry for the LTS kernel, as a fallback when an update
-breaks the main one, hides the boot menu, enables the locale in
-`/etc/locale.gen`, and sets `/etc/security/faillock.conf` to lock the account
-for two minutes after ten failed passwords, instead of ten minutes after three.
+breaks the main one, hides the boot menu, downloads pkgfile's first list of
+files, enables the locale in `/etc/locale.gen`, and sets
+`/etc/security/faillock.conf` to lock the account for two minutes after ten
+failed passwords, instead of ten minutes after three.
 
 **Boot menu.** The main kernel starts at once; the menu added three seconds to
 every start. To pick the LTS kernel, tap Space again and again from power-on

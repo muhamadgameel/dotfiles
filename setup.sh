@@ -206,6 +206,9 @@ lts_add() {
 # Overrides the timeout in loader.conf.
 menu_ok() { [[ $(loader_var LoaderConfigTimeout) == menu-hidden ]]; }
 menu_hide() { run sudo bootctl set-timeout menu-hidden; }
+# The timer's first run can be a week away.
+pkgfile_ok() { compgen -G '/var/cache/pkgfile/*.files' >/dev/null; }
+pkgfile_fill() { run sudo pkgfile --update; }
 
 # --- user ---------------------------------------------------------------------
 
@@ -429,6 +432,7 @@ else
     item "faillock allows ten tries" faillock_ok faillock_fix
     item "boot entry for linux-lts" lts_ok lts_add
     item "boot menu hidden until a key is tapped" menu_ok menu_hide
+    if command -v pkgfile >/dev/null; then item "pkgfile's list of files" pkgfile_ok pkgfile_fill; fi
   fi
   if want user; then
     step $'\uf007' user

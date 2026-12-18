@@ -6,6 +6,7 @@ system  bluetooth.service
 system  firewalld.service
 system  fstrim.timer
 system  paccache.timer
+system  pkgfile-update.timer
 system  power-profiles-daemon.service
 system  proton.VPN.service
 system  reflector.timer

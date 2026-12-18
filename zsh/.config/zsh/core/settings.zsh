@@ -98,3 +98,9 @@ if [[ -n $HYPRLAND_INSTANCE_SIGNATURE && -z $TMUX ]] && (( $+commands[notify-sen
   preexec_functions+=(_long_preexec)
   precmd_functions+=(_long_precmd)
 fi
+
+# ===== Missing commands
+# pkgfile's handler names the packages that have a command that is not installed.
+if [[ -r /usr/share/doc/pkgfile/command-not-found.zsh ]]; then
+  source /usr/share/doc/pkgfile/command-not-found.zsh
+fi

@@ -14,6 +14,7 @@ linux-lts-headers
 man-db
 nano
 pacman-contrib          # paccache timer, pacdiff for .pacnew files
+pkgfile                 # names the package of a command that is not installed
 reflector               # https mirrors, refreshed weekly
 smartmontools           # smartd disk health
 zram-generator
