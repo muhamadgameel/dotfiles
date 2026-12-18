@@ -36,7 +36,7 @@ enables services.
 | `starship` | The prompt | yes |
 | `swappy` | swappy, saving edited screenshots next to the originals | |
 | `thunar` | Thunar's terminal action and its F4 shortcut, and Send with LocalSend | |
-| `tmux` | tmux, in the terminal's colours, with the backtick as its prefix | yes |
+| `tmux` | tmux, in the terminal's colours, with the backtick as its prefix, Vim's `v` and `y` in copy mode, and splits that open in the same folder | yes |
 | `uwsm` | The session environment | |
 | `zsh` | zsh and its plugins ([README](zsh/README.md)) | yes |
 
