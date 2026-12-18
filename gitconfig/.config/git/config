@@ -91,10 +91,15 @@
   submodule = log
   # Highlight whitespace errors on both sides of the diff.
   wsErrorHighlight = all
-  tool = nvimdiff
+  tool = nvim_difftool
 
 [difftool]
   prompt = false
+
+# Neovim's own folder diff: with `git difftool -d` (`git dt`), a list of the
+# changed files and each one old and new side by side.
+[difftool "nvim_difftool"]
+  cmd = nvim -c \"packadd nvim.difftool\" -d \"$LOCAL\" \"$REMOTE\"
 
 [apply]
   whitespace = fix
@@ -260,7 +265,7 @@
   d = diff
   ds = diff --staged
   dw = diff --word-diff=color
-  dt = difftool
+  dt = difftool -d
   # Everything this branch changed relative to the default branch.
   dbranch = "!git diff \"$(git merge-base HEAD \"origin/$(git dbr)\")\"..HEAD"
   changed = diff --name-only

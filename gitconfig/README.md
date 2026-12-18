@@ -34,7 +34,8 @@ from.
 - Conflicts show the common ancestor (`zdiff3`), and rerere replays
   resolutions you have made before.
 - Diffs use the histogram algorithm, colour moved lines and detect copies.
-  nvimdiff is the diff and merge tool.
+  Neovim is the diff and merge tool: its folder diff for `git difftool`,
+  nvimdiff for `git mergetool`.
 - On a terminal, diffs render through [delta](https://github.com/dandavison/delta):
   syntax colours from the terminal palette, no `+`/`-` column, and `n` and `N`
   jump between files. `git add -p` and lazygit use it too. Piped output stays
@@ -91,7 +92,7 @@ branch (main, master, trunk or develop) even when `origin/HEAD` is unset.
 | Alias | Does |
 |---|---|
 | `d`, `ds`, `dw` | Diff; staged diff; word diff. |
-| `dt` | `difftool` (nvimdiff). |
+| `dt` | `difftool -d`: every changed file in one Neovim, as a list with old and new side by side. `]q` and `[q` step through the list, and an edit on the right is an edit of the working file. Takes what `git diff` takes, such as `--staged` or two commits. |
 | `dbranch` | Everything this branch changed against the default branch. |
 | `changed`, `changed-branch` | Changed file names, in the working tree or on this branch. |
 | `l`, `lg`, `lga` | Graph log, one line per commit; `lga` includes every branch. |
