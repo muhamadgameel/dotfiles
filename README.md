@@ -43,12 +43,23 @@ enables services.
 
 `setup/` isn't stowed. It holds the package lists (`setup/packages/*.txt`, with
 `aur/` marking AUR packages), the units to enable (`services.txt`), the system
-files (`system/`), GTK settings (`dconf/`) and the Brewfile (`macos/`).
+files (`system/`), GTK settings (`dconf/`), the Brewfile (`macos/`) and the
+answer file for archinstall (`archinstall.json`).
 
 ## Fresh install
 
-1. Install Arch with NetworkManager, systemd-boot and git; archinstall is fine.
-   Use LUKS2 disk encryption next time: the current install has none.
+1. Boot the Arch ISO, connect to the network and start archinstall with this
+   repo's answer file (written for archinstall 4.5):
+
+   ```bash
+   archinstall --config-url https://raw.githubusercontent.com/muhamadgameel/dotfiles/main/setup/archinstall.json
+   ```
+
+   It presets systemd-boot, both kernels, NetworkManager, the US locale and
+   git, and leaves swap to `setup.sh`. The menu opens with those filled in and
+   asks for the rest: the disk (take the default layout with Btrfs, and turn on
+   disk encryption: the current install has neither), the host name, the time
+   zone, and a user with sudo.
 2. Clone the repo and let `setup.sh` bring the machine in line:
 
    ```bash

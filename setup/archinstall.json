@@ -1,0 +1,16 @@
+{
+  "bootloader_config": {
+    "bootloader": "Systemd-boot",
+    "uki": false,
+    "removable": false
+  },
+  "kernels": ["linux", "linux-lts"],
+  "network_config": { "type": "nm" },
+  "locale_config": {
+    "kb_layout": "us",
+    "sys_enc": "UTF-8",
+    "sys_lang": "en_US"
+  },
+  "swap": false,
+  "packages": ["git"]
+}
