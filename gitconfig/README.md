@@ -37,8 +37,9 @@ from.
   Neovim is the diff and merge tool: its folder diff for `git difftool`,
   nvimdiff for `git mergetool`.
 - On a terminal, diffs render through [delta](https://github.com/dandavison/delta):
-  syntax colours from the terminal palette, no `+`/`-` column, and `n` and `N`
-  jump between files. `git add -p` and lazygit use it too. Piped output stays
+  syntax colours from the terminal palette, no `+`/`-` column, line numbers,
+  and `n` and `N` jump between files. A file name is a link: a click opens the
+  file in the default app. `git add -p` and lazygit use it too. Piped output stays
   plain, and without delta installed git falls back to no pager.
 - GitHub remotes cloned over HTTPS push over SSH. HTTPS credentials come from
   the keyring (libsecret).

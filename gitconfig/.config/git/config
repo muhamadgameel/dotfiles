@@ -113,6 +113,9 @@
   navigate = true
   # Syntax colours from the terminal palette, as bat does.
   syntax-theme = base16
+  line-numbers = true
+  # File names and line numbers are links to the file.
+  hyperlinks = true
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Custom diff drivers
