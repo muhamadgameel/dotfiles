@@ -109,6 +109,19 @@ return {
         grep = { hidden = true },
         todo_comments = { hidden = true },
         explorer = { hidden = true },
+        projects = {
+          dev = { '~/Projects' }, -- Every folder there, opened before or not
+          -- The other project's session replaces the open one and closes every
+          -- buffer, unsaved or not: refuse while one is unsaved, and keep the
+          -- open session first.
+          confirm = function(picker, item)
+            if #vim.fn.getbufinfo { bufmodified = 1, buflisted = 1 } > 0 then
+              return Snacks.notify.warn 'Save or discard your changes before opening another project'
+            end
+            require('auto-session').auto_save_session()
+            Snacks.picker.actions.load_session(picker, item)
+          end,
+        },
         buffers = {
           layout = 'select',
           current = false,
@@ -154,6 +167,27 @@ return {
         Snacks.picker.files()
       end,
       desc = 'Find Files',
+    },
+    {
+      '<leader>of',
+      function()
+        Snacks.picker.recent()
+      end,
+      desc = 'Recent Files',
+    },
+    {
+      '<leader>op',
+      function()
+        Snacks.picker.projects()
+      end,
+      desc = 'Projects',
+    },
+    {
+      '<leader>oe',
+      function()
+        Snacks.explorer()
+      end,
+      desc = 'File Tree',
     },
     {
       '<leader>os',
