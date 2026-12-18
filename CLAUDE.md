@@ -130,7 +130,9 @@ loads a panel only while it is open.
   theme switch recolours Hyprland live through `paint()` in
   `settings/look.lua`, so a new colour option goes in that function.
 - Theme names: the command palette's list in `settings/keybinds.lua` repeats
-  the themes of `core/Themes.qml`.
+  the themes of `core/Themes.qml`, and so does `schemes` in Neovim's
+  `lua/plugins/colorscheme.lua`, which gives each a colour scheme. It reads
+  the name from `theme-name`, which `services/ThemeSync.qml` writes.
 - Shell keys: a bind calls `hl.dsp.global("quickshell:<name>")` in
   `settings/keybinds.lua`, and `<name>` is a key of `shortcuts` in
   `modules/ipc/Shortcuts.qml`.

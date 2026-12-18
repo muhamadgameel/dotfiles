@@ -121,6 +121,8 @@ fixing and 2 when the Qt 6 tools are missing.
   terminals recolour on a theme switch; `fuzzel.ini` includes the second.
 - `fzf-colors`: the same colours as fzf options. zsh points
   `FZF_DEFAULT_OPTS_FILE` at it, and fzf reads it each time it starts.
+- `theme-name`: the active theme's name. Neovim watches it and switches to
+  the matching colour scheme, in every open instance.
   fuzzel won't start while its file is missing, so `./setup.sh install` creates
   an empty one and the shell fills it in.
 

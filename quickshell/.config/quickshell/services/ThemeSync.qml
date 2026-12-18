@@ -8,7 +8,7 @@ import "../config" as Config
 import "../core" as Core
 
 /**
-* ThemeSync - carries the shell's theme to Hyprland, hyprlock, Alacritty, fuzzel and fzf
+* ThemeSync - carries the shell's theme to Hyprland, hyprlock, Alacritty, fuzzel, fzf and Neovim
 *
 * The shell owns the palettes and which one is active. Hyprland's borders and
 * the lock screen kept their own hardcoded copies, so switching theme recoloured
@@ -20,6 +20,7 @@ import "../core" as Core
 *   alacritty-colors.toml   for alacritty.toml to import; Alacritty reloads it live
 *   fuzzel-colors.ini       for fuzzel.ini to include; read at every launch
 *   fzf-colors              fzf's FZF_DEFAULT_OPTS_FILE, set in zsh; read at every start
+*   theme-name              the theme's name; Neovim watches it and picks a colour scheme
 *
 * All only override: each config defines its own colours first, so a missing
 * file - a fresh install, the shell not running - changes nothing. A switch
@@ -38,6 +39,7 @@ Singleton {
   readonly property string alacrittyPath: `${Config.Settings.directory}/alacritty-colors.toml`
   readonly property string fuzzelPath: `${Config.Settings.directory}/fuzzel-colors.ini`
   readonly property string fzfPath: `${Config.Settings.directory}/fzf-colors`
+  readonly property string namePath: `${Config.Settings.directory}/theme-name`
 
   // "rrggbb", or "rrggbbaa" with an alpha. hyprlang and Hyprland's Lua config
   // both take rgb(...) / rgba(...) around these.
@@ -123,6 +125,8 @@ border=${_hex(Core.Theme.overlayLight, 1)}
 --color=bg+:#${_hex(Core.Theme.selection)},fg+:#${_hex(Core.Theme.text)},hl:#${_hex(Core.Theme.accent)},hl+:#${_hex(Core.Theme.accent)},prompt:#${_hex(Core.Theme.accent)},pointer:#${_hex(Core.Theme.accent)},spinner:#${_hex(Core.Theme.accent)},info:#${_hex(Core.Theme.textMuted)},header:#${_hex(Core.Theme.textMuted)},border:#${_hex(Core.Theme.overlayLight)},marker:#${_hex(Core.Theme.success)},gutter:-1
 `
 
+  readonly property string _nameText: `${Core.Theme.name}\n`
+
   // Dark or light for everything outside the shell: GTK 4 and browsers read the
   // colour scheme, GTK 3 goes by the theme's name, and Papirus has a set for each.
   readonly property var _gtk: Core.Theme.isDark ? ["prefer-dark", "Adwaita-dark", "Papirus-Dark"] : ["prefer-light", "Adwaita", "Papirus-Light"]
@@ -152,6 +156,9 @@ border=${_hex(Core.Theme.overlayLight, 1)}
     if (fzfFile.text() !== root._fzfText)
       fzfFile.setText(root._fzfText);
 
+    if (nameFile.text() !== root._nameText)
+      nameFile.setText(root._nameText);
+
     if (hyprlandFile.text() === root._hyprlandText)
       return;
 
@@ -166,6 +173,7 @@ border=${_hex(Core.Theme.overlayLight, 1)}
   on_AlacrittyTextChanged: Qt.callLater(root.sync)
   on_FuzzelTextChanged: Qt.callLater(root.sync)
   on_FzfTextChanged: Qt.callLater(root.sync)
+  on_NameTextChanged: Qt.callLater(root.sync)
   on_GtkChanged: Qt.callLater(root._syncGtk)
 
   Connections {
@@ -207,6 +215,13 @@ border=${_hex(Core.Theme.overlayLight, 1)}
   FileView {
     id: fzfFile
     path: root.fzfPath
+    blockLoading: true
+    printErrors: false
+  }
+
+  FileView {
+    id: nameFile
+    path: root.namePath
     blockLoading: true
     printErrors: false
   }
