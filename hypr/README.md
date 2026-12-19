@@ -191,7 +191,9 @@ it, a tab dragged off the bar leaves it, the wheel over the bar switches tabs,
 and a middle click closes one.
 
 On the touchpad, a three-finger horizontal swipe switches workspace, a
-three-finger swipe up shows or hides the scratchpad, and SUPER + two-finger
+three-finger swipe up shows or hides the scratchpad, a three-finger swipe down
+opens or closes the launcher, a four-finger swipe left or right takes the
+focused window to the next or previous workspace, and SUPER + two-finger
 pinch toggles a 3x zoom at the cursor. Hyprland acts on a
 gesture without taking it from the app under the pointer, so the zoom needs
 SUPER: a plain pinch is the app's own zoom. With SUPER held, a browser page

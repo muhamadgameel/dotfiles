@@ -27,6 +27,21 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 -- Three fingers up: show or hide the scratchpad, as SUPER+S does.
 hl.gesture({ fingers = 3, direction = "up", action = "special", workspace_name = "magic" })
 
+-- A gesture takes a function, not a dispatcher, and runs it once when the fingers lift.
+local function run(dispatcher)
+	return function()
+		hl.dispatch(dispatcher)
+	end
+end
+
+-- Three fingers down: open or close the launcher, as SUPER+D does.
+local menu = require("settings.theme").apps.menu
+hl.gesture({ fingers = 3, direction = "down", action = run(hl.dsp.exec_cmd("pkill " .. menu .. " || " .. menu)) })
+
+-- Four fingers left/right: take the window to the next or previous workspace and follow it.
+hl.gesture({ fingers = 4, direction = "left", action = run(hl.dsp.window.move({ workspace = "r+1", follow = true })) })
+hl.gesture({ fingers = 4, direction = "right", action = run(hl.dsp.window.move({ workspace = "r-1", follow = true })) })
+
 -- SUPER + two-finger pinch, either way, toggles a 3x zoom at the cursor.
 -- Hyprland acts on a gesture without taking it from the app, so the plain pinch stays theirs.
 hl.gesture({ fingers = 2, mods = "SUPER", direction = "pinch", action = "cursor_zoom", zoom_level = 3 })
