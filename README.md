@@ -103,6 +103,11 @@ over on a USB stick.
   exactly those package groups, with no hardware detection.
 - `./setup.sh lint` runs bash -n, shellcheck, shfmt, zsh -n, stylua and
   `qs-fmt --strict`.
+- `./setup.sh stale` names the packages in `setup/packages/` that the
+  repositories or the AUR no longer have. GitHub runs it and the lint every
+  Monday in an Arch container (`.github/workflows/check.yml`), so a renamed
+  package shows up before the next installation. GitHub switches a scheduled
+  check off after 60 days without a push; the Actions tab turns it back on.
 - `./setup.sh pack` and `./setup.sh unpack` write and restore the moving box
   ([Fresh install](#fresh-install)).
 - A new package goes in a list under `setup/packages/`; a new config becomes a

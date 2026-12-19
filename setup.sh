@@ -8,6 +8,8 @@
 #   ./setup.sh install [-y] [step]   fix what check reports, asking per item;
 #                                    -y answers yes and passes --noconfirm on
 #   ./setup.sh lint                  syntax and style checks for the repo
+#   ./setup.sh stale                 name the listed packages that the repositories
+#                                    or the AUR no longer have; needs the network
 #   ./setup.sh pack                  write ~/moving-box.tar.gpg, one encrypted file
 #                                    with what the repo can't hold: SSH and GPG
 #                                    keys, git identity, home networks, the
@@ -144,6 +146,25 @@ yay_tidy_ok() { [[ $(yay -Pg 2>/dev/null) == *'"cleanAfter": true'* ]]; }
 yay_tidy() { run yay --save --cleanafter --removemake; }
 aur_ok() { [[ -z $(aur_missing "$1") ]]; }
 aur_add() { run yay -S --needed $(noconfirm) $(aur_missing "$1"); }
+
+every_listed() {
+  local f
+  for f in setup/packages/*.txt; do
+    [[ $f == */code-extensions.txt ]] || list "$(basename "$f" .txt)"
+  done | sort -u
+}
+# These print the listed names that are gone, and fail when there are any.
+repo_gone() { ! comm -23 <(every_listed | grep -v '^aur/') <(pacman -Slq | sort -u) | grep .; }
+aur_gone() {
+  local names have
+  mapfile -t names < <(every_listed | sed -n 's|^aur/||p')
+  have=$(curl -fsS -G https://aur.archlinux.org/rpc/v5/info $(printf -- '--data-urlencode arg[]=%s ' "${names[@]}") |
+    jq -r '.results[].Name' | sort) || {
+    echo "the AUR did not answer (this needs curl and jq)"
+    return 1
+  }
+  ! comm -23 <(printf '%s\n' "${names[@]}") <(echo "$have") | grep .
+}
 
 # --- configs ------------------------------------------------------------------
 
@@ -415,6 +436,13 @@ lint() {
   summary
   ((missing == 0))
 }
+stale() {
+  step $'\uf1b2' "package names"
+  lint_one "the repositories have every listed package" repo_gone
+  lint_one "the AUR has every listed package" aur_gone
+  summary
+  ((missing == 0))
+}
 
 mac() {
   brew_ok() { command -v brew >/dev/null; }
@@ -440,7 +468,7 @@ case ${1:-check} in
     shift
     for a; do if [[ $a == -y ]]; then yes=1; else steps+=("$a"); fi; done
     ;;
-  lint) if lint; then exit 0; else exit 1; fi ;;
+  lint | stale) if $1; then exit 0; else exit 1; fi ;;
   pack | unpack)
     $1
     exit

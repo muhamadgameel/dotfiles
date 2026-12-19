@@ -1,0 +1,27 @@
+name: Weekly check
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    env:
+      TERM: linux # plain marks: the log has no Nerd Font
+    steps:
+      - name: Install the tools
+        run: |
+          printf '[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >>/etc/pacman.conf
+          pacman -Syu --noconfirm git jq shellcheck shfmt stylua zsh qt6-declarative quickshell
+      - uses: actions/checkout@v7
+      - name: Lint
+        run: ./setup.sh lint
+      - name: Every listed package still exists
+        if: ${{ !cancelled() }}
+        run: ./setup.sh stale
