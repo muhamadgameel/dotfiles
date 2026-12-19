@@ -8,8 +8,9 @@ import "." as Components
 * QuickToggle - a quick-settings tile
 *
 * Tap the tile to toggle the setting; tap the chevron (or right-click) to open
-* the full panel for it. Filled with the accent while on, so the state reads at
-* a glance across a grid of them.
+* the full panel for it. While on, the tile is tinted with the accent and its
+* icon sits on an accent square, so the state reads at a glance without a grid
+* of them turning into a block of colour.
 *
 * Usage:
 *   QuickToggle {
@@ -40,20 +41,17 @@ Components.Card {
   signal toggled
   signal detailsRequested
 
-  // Foreground on the accent fill when on, on the surface when off.
-  readonly property color _fg: root.active ? Core.Theme.bg : Core.Theme.text
-  readonly property color _fgDim: root.active ? Core.Theme.alpha(Core.Theme.bg, 0.72) : Core.Theme.textDim
+  readonly property int _pad: (Core.Style.controlHeightL - Core.Style.controlHeightS) / 2
 
-  implicitHeight: Core.Style.controlHeightL + Core.Style.spaceS
+  implicitHeight: Core.Style.controlHeightL
   radius: Core.Style.radiusM
 
   interactive: !root.busy
   opacity: root.enabled ? 1 : Core.Style.opacityDisabled
 
-  backgroundColor: root.active ? Core.Theme.accent : Core.Theme.cardBg
-  // On the accent fill, the same hover and press as a primary button.
-  hoverColor: root.active ? Core.Theme.accentHover : Core.Theme.surface
-  activeColor: root.active ? Core.Theme.accentPressed : Core.Theme.surfaceActive
+  backgroundColor: root.active ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTint) : Core.Theme.cardBg
+  hoverColor: root.active ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong) : Core.Theme.surface
+  activeColor: root.active ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong + Core.Style.opacityHover) : Core.Theme.surfaceActive
 
   acceptedButtons: Qt.LeftButton | Qt.RightButton
   onClicked: button => {
@@ -65,14 +63,26 @@ Components.Card {
 
   RowLayout {
     anchors.fill: parent
-    anchors.leftMargin: Core.Style.spaceM
-    anchors.rightMargin: root.hasDetails ? Core.Style.spaceXS : Core.Style.spaceM
+    anchors.leftMargin: root._pad
+    anchors.rightMargin: root.hasDetails ? Core.Style.spaceXS : root._pad
     spacing: Core.Style.spaceS
 
-    Components.Icon {
-      icon: root.icon
-      size: Core.Style.fontXL
-      color: root._fg
+    Rectangle {
+      Layout.preferredWidth: Core.Style.controlHeightS
+      Layout.preferredHeight: Core.Style.controlHeightS
+      radius: Core.Style.radiusM
+      color: root.active ? Core.Theme.accent : Core.Theme.alpha(Core.Theme.text, Core.Style.opacityHover)
+
+      Behavior on color {
+        Components.AnimFast {}
+      }
+
+      Components.Icon {
+        anchors.centerIn: parent
+        icon: root.icon
+        size: Core.Style.fontXL
+        color: root.active ? Core.Theme.bg : Core.Theme.textDim
+      }
     }
 
     ColumnLayout {
@@ -82,8 +92,7 @@ Components.Card {
       Components.Text {
         Layout.fillWidth: true
         text: root.label
-        weight: Core.Style.weightBold
-        color: root._fg
+        weight: Core.Style.weightMedium
       }
 
       Components.Text {
@@ -91,22 +100,22 @@ Components.Card {
         visible: root.subtitle !== ""
         text: root.subtitle
         size: Core.Style.fontXS
-        color: root._fgDim
+        color: Core.Theme.textDim
       }
     }
 
     Components.Spinner {
       visible: root.busy
       size: Core.Style.fontM
-      color: root._fg
     }
 
     Components.Button {
       visible: root.hasDetails
+      Layout.preferredHeight: Core.Style.controlHeightS
       icon: "chevron-right"
       iconSize: Core.Style.fontM
-      iconColor: root._fg
-      hoverColor: Core.Theme.alpha(root._fg, 0.14)
+      iconColor: Core.Theme.textDim
+      padding: Core.Style.spaceXS
       tooltipText: "More settings"
       onClicked: root.detailsRequested()
     }
