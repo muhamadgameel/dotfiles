@@ -214,115 +214,110 @@ Components.SlidingPanel {
     }
   }
 
-  // === Power mode ===
-  // Talks to power-profiles-daemon through Quickshell's UPower module, so there
-  // is no powerprofilesctl process to spawn. Performance only appears when the
-  // hardware offers it.
-  RowLayout {
+  // === Sliders and power mode ===
+  ColumnLayout {
     Layout.fillWidth: true
-    spacing: Core.Style.spaceXS
+    spacing: Core.Style.spaceM
 
-    Repeater {
-      model: [
-        {
-          profile: PowerProfile.PowerSaver,
-          label: "Saver",
-          icon: "battery-medium"
-        },
-        {
-          profile: PowerProfile.Balanced,
-          label: "Balanced",
-          icon: "gauge"
-        },
-        {
-          profile: PowerProfile.Performance,
-          label: "Performance",
-          icon: "rocket"
-        },
-      ]
+    SliderRow {
+      Layout.fillWidth: true
 
-      delegate: Components.Button {
-        id: modeButton
+      icon: Services.Audio.muted ? "volume-mute" : Services.Audio.getVolumeIcon()
+      iconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.text
+      iconTooltip: Services.Audio.muted ? "Unmute" : "Mute"
+      value: Services.Audio.volume
+      maxValue: Services.Audio.maxVolume
+      tint: Services.Audio.muted ? Core.Theme.error : Services.Audio.isBoosted(Services.Audio.volume) ? Core.Theme.warning : Core.Theme.accent
 
-        required property var modelData
+      onIconClicked: Services.Audio.toggleMute()
+      onValueUpdated: value => Services.Audio.setVolume(value)
+    }
 
-        readonly property bool current: PowerProfiles.profile === modeButton.modelData.profile
+    SliderRow {
+      Layout.fillWidth: true
+      visible: Services.Brightness.ready
 
-        Layout.fillWidth: true
-        visible: modeButton.modelData.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile
-        variant: modeButton.current ? "primary" : "secondary"
-        icon: modeButton.modelData.icon
-        iconSize: Core.Style.fontM
-        text: modeButton.modelData.label
-        textSize: Core.Style.fontS
-        tooltipText: `${modeButton.modelData.label} power mode`
-        onClicked: PowerProfiles.profile = modeButton.modelData.profile
+      icon: Services.Brightness.getIcon()
+      value: Services.Brightness.brightness
+
+      onValueUpdated: value => Services.Brightness.set(value)
+    }
+
+    // Night light. The bar runs warmest-to-the-right, so it reads as how much
+    // filter rather than as a colour temperature going down; the icon turns it
+    // on and off, the way the volume icon mutes.
+    SliderRow {
+      id: nightLight
+
+      readonly property int span: Services.NightLight.temperatureMin + Services.NightLight.temperatureMax
+
+      Layout.fillWidth: true
+      visible: Services.NightLight.available
+
+      icon: "moon"
+      iconColor: Services.NightLight.active ? Core.Theme.warning : Core.Theme.text
+      iconTooltip: Services.NightLight.enabled ? "Turn night light off" : "Turn night light on"
+      minValue: Services.NightLight.temperatureMin
+      maxValue: Services.NightLight.temperatureMax
+      value: Services.NightLight.enabled ? nightLight.span - Services.NightLight.temperature : nightLight.minValue
+      tint: Services.NightLight.active ? Core.Theme.warning : Core.Theme.textMuted
+      valueText: Services.NightLight.enabled ? `${Services.NightLight.temperature}K` : "Night light off"
+
+      onIconClicked: Services.NightLight.toggle()
+      onValueUpdated: value => {
+        Services.NightLight.setTemperature(nightLight.span - value);
+        Services.NightLight.setEnabled(true);
       }
     }
-  }
 
-  // === Sliders ===
-  Components.Card {
-    Layout.fillWidth: true
-    implicitHeight: sliderColumn.implicitHeight + Core.Style.spaceM * 2
-    radius: Core.Style.radiusM
-    hoverEnabled: false
+    // Talks to power-profiles-daemon through Quickshell's UPower module, so there
+    // is no powerprofilesctl process to spawn. Performance only appears when the
+    // hardware offers it.
+    Rectangle {
+      Layout.fillWidth: true
+      implicitHeight: Core.Style.px(34)
+      radius: Core.Style.radiusM
+      color: Core.Theme.cardBg
 
-    ColumnLayout {
-      id: sliderColumn
+      RowLayout {
+        anchors.fill: parent
+        anchors.margins: Core.Style.px(3)
+        spacing: 0
+        uniformCellSizes: true
 
-      anchors.fill: parent
-      anchors.margins: Core.Style.spaceM
-      spacing: Core.Style.spaceM
+        Repeater {
+          model: [
+            {
+              profile: PowerProfile.PowerSaver,
+              label: "Saver"
+            },
+            {
+              profile: PowerProfile.Balanced,
+              label: "Balanced"
+            },
+            {
+              profile: PowerProfile.Performance,
+              label: "Performance"
+            },
+          ]
 
-      SliderRow {
-        Layout.fillWidth: true
+          delegate: Components.Button {
+            id: modeButton
 
-        icon: Services.Audio.muted ? "volume-mute" : Services.Audio.getVolumeIcon()
-        iconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.text
-        iconTooltip: Services.Audio.muted ? "Unmute" : "Mute"
-        value: Services.Audio.volume
-        maxValue: Services.Audio.maxVolume
-        progressColor: Services.Audio.muted ? Core.Theme.error : Services.Audio.isBoosted(Services.Audio.volume) ? Core.Theme.warning : Core.Theme.accent
+            required property var modelData
 
-        onIconClicked: Services.Audio.toggleMute()
-        onMoved: value => Services.Audio.setVolume(value)
-      }
+            readonly property bool current: PowerProfiles.profile === modeButton.modelData.profile
 
-      SliderRow {
-        Layout.fillWidth: true
-        visible: Services.Brightness.ready
-
-        icon: Services.Brightness.getIcon()
-        value: Services.Brightness.brightness
-
-        onMoved: value => Services.Brightness.set(value)
-      }
-
-      // Night light. The slider runs warmest-to-the-right, so it reads as how
-      // much filter rather than as a colour temperature going down; the icon
-      // turns it on and off, the way the volume icon mutes.
-      SliderRow {
-        id: nightLight
-
-        readonly property int span: Services.NightLight.temperatureMin + Services.NightLight.temperatureMax
-
-        Layout.fillWidth: true
-        visible: Services.NightLight.available
-
-        icon: Services.NightLight.enabled ? "moon" : "sun"
-        iconColor: Services.NightLight.active ? Core.Theme.warning : Core.Theme.text
-        iconTooltip: Services.NightLight.enabled ? "Night light off" : "Night light on"
-        minValue: Services.NightLight.temperatureMin
-        maxValue: Services.NightLight.temperatureMax
-        value: nightLight.span - Services.NightLight.temperature
-        progressColor: Services.NightLight.active ? Core.Theme.warning : Core.Theme.textMuted
-        valueText: Services.NightLight.enabled ? `${Services.NightLight.temperature}K` : "Off"
-
-        onIconClicked: Services.NightLight.toggle()
-        onMoved: value => {
-          Services.NightLight.setTemperature(nightLight.span - value);
-          Services.NightLight.setEnabled(true);
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: modeButton.modelData.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile
+            backgroundColor: modeButton.current ? Core.Theme.surfaceHover : Core.Theme.transparent
+            text: modeButton.modelData.label
+            textSize: Core.Style.fontS
+            textColor: modeButton.current ? Core.Theme.text : Core.Theme.textDim
+            tooltipText: `${modeButton.modelData.label} power mode`
+            onClicked: PowerProfiles.profile = modeButton.modelData.profile
+          }
         }
       }
     }
@@ -424,24 +419,27 @@ Components.SlidingPanel {
   }
 
   // --- Slider Row ---
-  component SliderRow: RowLayout {
+  component SliderRow: Components.Slider {
     id: sliderRow
 
     property string icon: ""
     property color iconColor: Core.Theme.text
     property string iconTooltip: ""
-    property real value: 0
-    property real minValue: 0
-    property real maxValue: 1.0
-    property color progressColor: Core.Theme.accent
+    property color tint: Core.Theme.accent
     property string valueText: Math.round(sliderRow.value * 100) + "%"
 
     signal iconClicked
-    signal moved(real value)
 
-    spacing: Core.Style.spaceS
+    trackHeight: Core.Style.px(34)
+    handleSize: 0
+    trackRadius: Core.Style.radiusM
+    trackColor: Core.Theme.cardBg
+    progressColor: Core.Theme.alpha(sliderRow.tint, 0.3)
 
     Components.Button {
+      anchors.left: parent.left
+      anchors.leftMargin: Core.Style.px(2)
+      anchors.verticalCenter: parent.verticalCenter
       icon: sliderRow.icon
       iconColor: sliderRow.iconColor
       tooltipText: sliderRow.iconTooltip
@@ -451,18 +449,10 @@ Components.SlidingPanel {
       onClicked: sliderRow.iconClicked()
     }
 
-    Components.Slider {
-      Layout.fillWidth: true
-      value: sliderRow.value
-      minValue: sliderRow.minValue
-      maxValue: sliderRow.maxValue
-      progressColor: sliderRow.progressColor
-      onValueUpdated: newValue => sliderRow.moved(newValue)
-    }
-
     Components.Text {
-      Layout.preferredWidth: Core.Style.controlHeightM
-      horizontalAlignment: Text.AlignRight
+      anchors.right: parent.right
+      anchors.rightMargin: Core.Style.spaceM
+      anchors.verticalCenter: parent.verticalCenter
       text: sliderRow.valueText
       size: Core.Style.fontS
       color: Core.Theme.textDim

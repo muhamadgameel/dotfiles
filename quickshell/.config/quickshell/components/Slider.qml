@@ -45,6 +45,8 @@ Item {
   property color handleDragColor: Core.Theme.accent
   property int trackHeight: Core.Style.px(8)
   property int handleSize: Core.Style.px(16)
+  property real trackRadius: Core.Style.radiusFull
+  property color trackColor: Core.Theme.surface
 
   // === Behavior Properties ===
   // Emit valueUpdated while dragging. False emits once, on release.
@@ -107,8 +109,8 @@ Item {
     anchors.centerIn: parent
     width: parent.width
     height: root.trackHeight
-    radius: Core.Style.radiusFull
-    color: Core.Theme.surface
+    radius: root.trackRadius
+    color: root.trackColor
   }
 
   // Normal range marker (100%)
@@ -117,25 +119,32 @@ Item {
     anchors.verticalCenter: track.verticalCenter
     width: Core.Style.px(2)
     x: track.width * (1.0 / root.maxValue) - width / 2
-    height: track.height + Core.Style.px(4)
+    height: Math.min(track.height + Core.Style.px(4), root.height)
     radius: width / 2
     color: Core.Theme.textMuted
     opacity: 0.5
   }
 
   // === Progress Fill ===
-  Rectangle {
-    id: progress
+  // With no handle to cover its end, the fill is cut out of a full-width
+  // shape, so it follows the track's corners however narrow it is.
+  Item {
     anchors.left: track.left
     anchors.verticalCenter: track.verticalCenter
     width: track.width * root.normalizedValue
     height: track.height
-    radius: track.radius
-    color: root.progressColor
+    clip: root.handleSize === 0
 
     Behavior on width {
       enabled: root.animateValue && !root.dragging
       AnimFast {}
+    }
+
+    Rectangle {
+      width: parent.clip ? track.width : parent.width
+      height: track.height
+      radius: track.radius
+      color: root.progressColor
     }
   }
 

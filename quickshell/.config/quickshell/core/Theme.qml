@@ -96,8 +96,7 @@ Singleton {
   readonly property color cardBg: alpha(surface, 0.5)
 
   // === Accent States ===
-  // Hover and press on an accent fill: primary buttons and switched-on quick
-  // toggles, which used to lighten by 0.10 and 0.08 for the same interaction.
+  // Hover on an accent fill: primary buttons.
   //
   // Deliberately not stateLayer(). That mixes a fixed share of white in, which
   // is a big step on a dark surface but a tiny one on a light accent: measured on
@@ -105,7 +104,6 @@ Singleton {
   // only x1.08 - hover you can barely see. Lightening by 10% gives x1.21, which
   // reads as the same strength as the card.
   readonly property color accentHover: Qt.lighter(accent, 1.10)
-  readonly property color accentPressed: Qt.lighter(accent, 1.16)
 
   // === Focus ===
   readonly property color focusRing: accent
