@@ -70,6 +70,8 @@ RowLayout {
       text: root.title
       size: Core.Style.fontXL
       font.weight: Core.Style.weightBold
+      wrapMode: Text.Wrap
+      maximumLineCount: 2
     }
 
     Components.Text {
