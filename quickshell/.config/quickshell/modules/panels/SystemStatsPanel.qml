@@ -12,11 +12,12 @@ import "../../services" as Services
 /**
 * SystemStatsPanel - the system monitor
 *
-* The header is a verdict in words and the row under it one dial per resource;
-* the sections below hold the detail:
-* - CPU clocks and history, with per-core breakdown and top apps
-* - Memory history, swap and top apps
-* - GPU history, VRAM, power and VRAM by process (NVIDIA)
+* The header is a verdict in words, the row under it one dial per resource,
+* and the list under that the largest apps with their CPU, memory and GPU
+* memory. The sections below hold the detail:
+* - CPU clocks and history, with per-core breakdown
+* - Memory history and swap
+* - GPU history, VRAM and power (NVIDIA)
 * - Battery health and cycles
 * - Network throughput
 * - Disk I/O
@@ -64,6 +65,76 @@ Components.SlidingPanel {
       value: Services.SystemStats.diskPercent / 100
       detail: Core.Utils.formatBytes(Services.SystemStats.diskTotal - Services.SystemStats.diskUsed, 0) + " free"
       status: Services.SystemStats.diskStatus
+    }
+  }
+
+  Components.Divider {}
+
+  ColumnLayout {
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceXXS
+
+    RowLayout {
+      Layout.fillWidth: true
+      Layout.leftMargin: Core.Style.spaceXS
+      Layout.rightMargin: Core.Style.spaceXS + root._endWidth + Core.Style.spaceXS
+      spacing: Core.Style.spaceXS
+
+      Components.Text {
+        Layout.fillWidth: true
+        text: "App"
+        size: Core.Style.fontS
+        color: Core.Theme.textDim
+      }
+
+      Repeater {
+        model: root._columns
+
+        Components.Text {
+          id: sortHeader
+
+          required property string modelData
+
+          readonly property bool current: root._sortKey === sortHeader.modelData
+
+          Layout.preferredWidth: root._columnWidths[sortHeader.modelData]
+          Layout.preferredHeight: Core.Style.px(22)
+          horizontalAlignment: Text.AlignRight
+          verticalAlignment: Text.AlignVCenter
+          text: (sortHeader.current ? Core.Icons.get("arrow-down") + " " : "") + root._columnLabels[sortHeader.modelData]
+          size: Core.Style.fontS
+          color: sortHeader.current || sortHover.hovered ? Core.Theme.text : Core.Theme.textDim
+
+          TapHandler {
+            onTapped: root.sortKey = sortHeader.modelData
+          }
+
+          HoverHandler {
+            id: sortHover
+
+            cursorShape: Qt.PointingHandCursor
+          }
+        }
+      }
+    }
+
+    Repeater {
+      model: root._shown.length
+
+      AppRow {
+        required property int index
+
+        app: root._appsByName[root._shown[index]] ?? root._noApp
+      }
+    }
+
+    HoverHandler {
+      id: appListHover
+
+      onHoveredChanged: {
+        if (!hovered)
+          root._rank();
+      }
     }
   }
 
@@ -134,23 +205,6 @@ Components.SlidingPanel {
     }
   }
 
-  Components.Collapsible {
-    title: "Top Apps"
-    Layout.fillWidth: true
-
-    Repeater {
-      model: Services.SystemStats.topCpuApps.length
-
-      AppRow {
-        required property int index
-
-        app: Services.SystemStats.topCpuApps[index] ?? root._noApp
-        detail: root._appDetail(app.value < 0.1 ? "<0.1%" : app.value.toFixed(1) + "%", app.count)
-        fraction: app.value / 100
-      }
-    }
-  }
-
   // ═══════════════════════════════════════════════════════════════════
   // MEMORY SECTION
   // ═══════════════════════════════════════════════════════════════════
@@ -190,23 +244,6 @@ Components.SlidingPanel {
     progressColor: Services.SystemStats.swapPercent > 50 ? Core.Theme.warning : Core.Theme.accentAlt
     progressHeight: Core.Style.progressHeightM
     showPercentage: false
-  }
-
-  Components.Collapsible {
-    title: "Top Apps"
-    Layout.fillWidth: true
-
-    Repeater {
-      model: Services.SystemStats.topMemoryApps.length
-
-      AppRow {
-        required property int index
-
-        app: Services.SystemStats.topMemoryApps[index] ?? root._noApp
-        detail: root._appDetail(Core.Utils.formatBytes(app.value, 1), app.count)
-        fraction: app.value / Services.SystemStats.memTotal
-      }
-    }
   }
 
   // ═══════════════════════════════════════════════════════════════════
@@ -261,29 +298,6 @@ Components.SlidingPanel {
     text: Services.SystemStats.gpuThrottle
     size: Core.Style.fontS
     color: Core.Theme.warning
-  }
-
-  Components.Collapsible {
-    title: "VRAM by Process"
-    Layout.fillWidth: true
-    visible: Services.SystemStats.hasGpuDetails
-
-    Repeater {
-      model: Services.SystemStats.gpuProcesses.length
-
-      Components.ProgressRow {
-        required property int index
-
-        readonly property var client: Services.SystemStats.gpuProcesses[index]
-
-        label: client?.name ?? ""
-        labelInfo: Core.Utils.formatBytes(client?.memory ?? 0, 0)
-        value: (client?.memory ?? 0) / Services.SystemStats.gpuMemTotal
-        progressColor: Core.Theme.accentAlt
-        progressHeight: Core.Style.progressHeightS
-        showPercentage: false
-      }
-    }
   }
 
   // ═══════════════════════════════════════════════════════════════════
@@ -451,10 +465,65 @@ Components.SlidingPanel {
 
   readonly property var _noApp: ({
       name: "",
-      value: 0,
-      count: 1,
+      cpu: 0,
+      memory: 0,
+      gpu: 0,
       pids: []
     })
+
+  readonly property var _columns: Services.SystemStats.hasGpuDetails ? ["cpu", "memory", "gpu"] : ["cpu", "memory"]
+  readonly property var _columnLabels: ({
+      cpu: "CPU",
+      memory: "Memory",
+      gpu: "GPU"
+    })
+  readonly property var _columnWidths: ({
+      cpu: Core.Style.px(44),
+      memory: Core.Style.px(58),
+      gpu: Core.Style.px(56)
+    })
+  readonly property int _endWidth: Core.Style.px(18)
+
+  // The column the user clicked; until then the list follows the verdict.
+  property string sortKey: ""
+  readonly property string _sortKey: root.sortKey || (root._concern === "memory" ? "memory" : root._concern === "gpuTemp" ? "gpu" : "cpu")
+
+  // GPU memory is counted per client and joins an app by its name.
+  readonly property var _appsByName: {
+    const gpu = {};
+    for (const client of Services.SystemStats.gpuProcesses)
+      gpu[client.name] = client.memory;
+    const apps = {};
+    for (const app of Services.SystemStats.apps)
+      apps[app.name] = Object.assign({
+        gpu: gpu[app.name] ?? 0
+      }, app);
+    return apps;
+  }
+
+  // The names of the rows. The order holds while the pointer is on the list,
+  // so a row cannot move from under a click.
+  property var _shown: []
+
+  function _rank() {
+    const key = root._sortKey;
+    root._shown = Object.values(root._appsByName).filter(app => app[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 5).map(app => app.name);
+  }
+
+  on_AppsByNameChanged: {
+    if (!appListHover.hovered)
+      root._rank();
+  }
+  on_SortKeyChanged: root._rank()
+  Component.onCompleted: root._rank()
+
+  function _share(percent) {
+    return percent <= 0 ? "0%" : percent < 0.1 ? "<0.1%" : percent.toFixed(1) + "%";
+  }
+
+  function _size(bytes) {
+    return bytes > 0 ? Core.Utils.formatBytes(bytes, bytes >= 1073741824 ? 1 : 0) : "–";
+  }
 
   function _cpuDetail() {
     const parts = [];
@@ -481,15 +550,14 @@ Components.SlidingPanel {
     return parts.join(" · ");
   }
 
-  function _appDetail(value, count) {
-    return count > 1 ? `${value} · ${count} processes` : value;
-  }
-
   // Ending an app takes a second click, as the power actions do.
   property string pendingKill: ""
   property real _armedAt: 0
 
-  onClosed: root.pendingKill = ""
+  onClosed: {
+    root.pendingKill = "";
+    root.sortKey = "";
+  }
 
   function endApp(app) {
     if (root.pendingKill !== app.name) {
@@ -514,41 +582,72 @@ Components.SlidingPanel {
     onTriggered: root.pendingKill = ""
   }
 
-  component AppRow: RowLayout {
+  component AppRow: Rectangle {
     id: appRow
 
     required property var app
-    required property string detail
-    required property real fraction
 
     readonly property bool armed: root.pendingKill !== "" && root.pendingKill === appRow.app.name
+    readonly property bool blamed: root._culprit !== "" && root._culprit === appRow.app.name
+    readonly property bool marked: appRow.armed || appRow.blamed
+    readonly property color _tone: appRow.armed ? Core.Theme.error : Core.Theme.statusColor(Services.SystemStats.healthStatus)
 
     Layout.fillWidth: true
-    spacing: Core.Style.spaceXS
+    implicitHeight: cells.implicitHeight + Core.Style.spaceXS * 2
+    radius: Core.Style.radiusS
+    color: appRow.marked ? Core.Theme.alpha(appRow._tone, Core.Style.opacityTint) : rowHover.hovered ? Core.Theme.surface : Core.Theme.transparent
 
-    Components.ProgressRow {
-      Layout.fillWidth: true
-      label: appRow.armed ? `End ${appRow.app.name}?` : appRow.app.name
-      labelInfo: appRow.armed ? "Click again to confirm" : appRow.detail
-      value: appRow.fraction
-      progressColor: appRow.armed ? Core.Theme.error : Core.Theme.accentAlt
-      progressHeight: Core.Style.progressHeightS
-      showPercentage: false
-    }
+    RowLayout {
+      id: cells
 
-    Components.Button {
-      icon: "close"
-      iconSize: Core.Style.fontS
-      padding: Core.Style.spaceXXS
-      iconColor: appRow.armed ? Core.Theme.error : Core.Theme.textDim
-      // Kept in the layout, so hovering a row does not shift the bars.
-      opacity: appRow.app.pids.length > 0 && (hover.hovered || appRow.armed) ? 1 : 0
-      enabled: opacity > 0
-      onClicked: root.endApp(appRow.app)
+      anchors.fill: parent
+      anchors.leftMargin: Core.Style.spaceXS
+      anchors.rightMargin: Core.Style.spaceXS
+      spacing: Core.Style.spaceXS
+
+      Components.Text {
+        Layout.fillWidth: true
+        text: appRow.armed ? `End ${appRow.app.name}?` : appRow.app.name
+        color: appRow.marked ? appRow._tone : Core.Theme.text
+      }
+
+      Components.Text {
+        visible: appRow.armed
+        text: "Click again to confirm"
+        size: Core.Style.fontS
+        color: appRow._tone
+      }
+
+      Repeater {
+        model: root._columns
+
+        Components.Text {
+          required property string modelData
+
+          Layout.preferredWidth: root._columnWidths[modelData]
+          visible: !appRow.armed
+          horizontalAlignment: Text.AlignRight
+          text: modelData === "cpu" ? root._share(appRow.app.cpu) : root._size(appRow.app[modelData])
+          color: appRow.blamed ? appRow._tone : root._sortKey === modelData ? Core.Theme.text : Core.Theme.textDim
+        }
+      }
+
+      Components.Button {
+        Layout.preferredWidth: root._endWidth
+        Layout.preferredHeight: root._endWidth
+        icon: "close"
+        iconSize: Core.Style.fontS
+        padding: Core.Style.spaceXXS
+        iconColor: appRow.armed ? Core.Theme.error : Core.Theme.textDim
+        // Kept in the layout, so hovering a row does not shift the columns.
+        opacity: appRow.app.pids.length > 0 && (rowHover.hovered || appRow.armed) ? 1 : 0
+        enabled: opacity > 0
+        onClicked: root.endApp(appRow.app)
+      }
     }
 
     HoverHandler {
-      id: hover
+      id: rowHover
     }
   }
 
@@ -575,13 +674,11 @@ Components.SlidingPanel {
     })
 
   readonly property string _verdict: {
-    const s = Services.SystemStats;
-    const app = root._concern === "cpu" ? root._culprit(s.topCpuApps, s.cpuUsage) : root._culprit(s.topMemoryApps, s.memUsed);
     switch (root._concern) {
     case "cpu":
-      return app ? `${app} is straining the CPU` : "The CPU is under strain";
+      return root._culprit ? `${root._culprit} is straining the CPU` : "The CPU is under strain";
     case "memory":
-      return app ? `${app} is filling the memory` : "Memory is nearly full";
+      return root._culprit ? `${root._culprit} is filling the memory` : "Memory is nearly full";
     case "cpuTemp":
       return "The CPU is running hot";
     case "gpuTemp":
@@ -609,8 +706,15 @@ Components.SlidingPanel {
     return "Up " + Core.Utils.formatUptime(s.uptime) + (s.hasBattery ? " · " + root._batteryText() : "");
   }
 
-  function _culprit(apps, inUse) {
-    return apps.length > 0 && apps[0].value >= inUse / 2 ? apps[0].name : "";
+  // The app the verdict names: the largest, when it takes at least half of
+  // what is in use.
+  readonly property string _culprit: {
+    const s = Services.SystemStats;
+    const key = root._concern;
+    if (key !== "cpu" && key !== "memory")
+      return "";
+    const top = s.apps.reduce((a, b) => b[key] > a[key] ? b : a, root._noApp);
+    return top[key] >= (key === "cpu" ? s.cpuUsage : s.memUsed) / 2 ? top.name : "";
   }
 
   // " for 40 s": how long the latest samples have stayed at or above a level.

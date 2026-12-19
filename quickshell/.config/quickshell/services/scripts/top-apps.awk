@@ -6,7 +6,8 @@
 # children, less what those children were already charged, so a build of
 # short-lived compilers is not invisible.
 #
-# Run with -v top=<rows> -v interval=<seconds>.
+# Run with -v interval=<seconds>. Each report is one row per app, "app", CPU
+# percent, memory bytes, process count, pids and name, then "end".
 
 function sample(   line, f, n, colon, pid, open, cmd, missing, stale) {
   getline line < "/proc/stat"
@@ -63,7 +64,7 @@ function sample(   line, f, n, colon, pid, open, cmd, missing, stale) {
   }
 }
 
-function report(   pid, app, cpu, mem, count) {
+function report(   pid, app, cpu, mem, count, name) {
   split("", roots)
   for (pid in comm) {
     app = pid
@@ -86,23 +87,10 @@ function report(   pid, app, cpu, mem, count) {
         app = ppid[app]
       cpu[comm[app]] -= before[pid]
     }
-  emit("cpu", cpu, count, 100 / elapsed, "%.2f")
-  emit("memory", mem, count, 1, "%.0f")
+  for (name in count)
+    print "app", sprintf("%.2f", cpu[name] * 100 / elapsed), sprintf("%.0f", mem[name]), count[name], substr(roots[name], 2), name
   print "end"
   fflush()
-}
-
-function emit(kind, values, count, scale, format,   i, name, best, used) {
-  for (i = 0; i < top; i++) {
-    best = ""
-    for (name in values)
-      if (!(name in used) && values[name] > 0 && (best == "" || values[name] > values[best]))
-        best = name
-    if (best == "")
-      return
-    used[best] = 1
-    print kind, sprintf(format, values[best] * scale), count[best], substr(roots[best], 2), best
-  }
 }
 
 BEGIN {

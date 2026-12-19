@@ -129,13 +129,12 @@ Singleton {
   readonly property real diskHistoryPeak: Math.max(1, ...diskReadHistory, ...diskWriteHistory)
 
   // === Apps ===
-  // [{ name, value, count, pids }] largest first, while the System Monitor is
-  // open. value is percent of all CPUs, or bytes of private memory. A helper
-  // process counts toward the app that started it when both run the same
-  // executable, and pids holds the app's own processes - the ones endApp()
-  // signals. Kernel threads are one row with no pids.
-  property var topCpuApps: []
-  property var topMemoryApps: []
+  // [{ name, cpu, memory, count, pids }] for every app, in no order, while the
+  // System Monitor is open. cpu is percent of all CPUs, memory bytes of private
+  // memory. A helper process counts toward the app that started it when both
+  // run the same executable, and pids holds the app's own processes - the ones
+  // endApp() signals. Kernel threads are one row with no pids.
+  property var apps: []
 
   // Detection flags
   readonly property bool hasCpuTemp: cpuTemp > 0
@@ -189,11 +188,8 @@ Singleton {
   // pid -> process name, for the GPU clients seen in the last sample.
   property var _gpuClients: ({})
 
-  // Rows of the report top-apps.awk is printing, until its "end" line.
-  property var _topApps: ({
-      cpu: [],
-      memory: []
-    })
+  // The report top-apps.awk is printing, by app name, until its "end" line.
+  property var _apps: ({})
 
   // CPU stats delta tracking
   property var _prevCpuStats: null
@@ -863,37 +859,46 @@ Singleton {
   }
 
   // Parsing every process takes ~10 ms, so it happens in awk rather than on
-  // the UI thread, and only the top rows come back.
+  // the UI thread.
   Process {
-    command: ["awk", "-v", "top=5", "-v", "interval=" + root.pollingInterval / 1000, "-f", Quickshell.shellPath("services/scripts/top-apps.awk")]
+    command: ["awk", "-v", "interval=" + root.pollingInterval / 1000, "-f", Quickshell.shellPath("services/scripts/top-apps.awk")]
     running: root._monitorOpen
 
     stdout: SplitParser {
-      onRead: line => root._readTopApp(line)
+      onRead: line => root._readApp(line)
     }
   }
 
-  // "cpu|memory <tab> value <tab> count <tab> pids <tab> name", then "end".
-  function _readTopApp(line) {
+  // "app <tab> cpu <tab> memory <tab> count <tab> pids <tab> name", then "end".
+  // Two process names can belong to one app, so rows add up under its name.
+  function _readApp(line) {
     const fields = line.split("\t");
     if (fields[0] === "end") {
-      root.topCpuApps = root._topApps.cpu;
-      root.topMemoryApps = root._topApps.memory;
-      root._topApps = {
-        cpu: [],
-        memory: []
-      };
-    } else if (fields.length >= 5 && fields[0] in root._topApps) {
-      // A process name may itself contain a tab, and an empty one matches an
-      // arbitrary desktop entry.
-      const comm = fields.slice(4).join("\t");
-      root._topApps[fields[0]].push({
-        name: (comm !== "" && DesktopEntries.heuristicLookup(comm)?.name) || comm,
-        value: parseFloat(fields[1]),
-        count: parseInt(fields[2], 10),
-        pids: fields[3] === "" ? [] : fields[3].split(",")
-      });
+      root.apps = Object.values(root._apps);
+      root._apps = {};
+      return;
     }
+    if (fields.length < 6)
+      return;
+
+    // A process name may itself contain a tab, and an empty one matches an
+    // arbitrary desktop entry.
+    const comm = fields.slice(5).join("\t");
+    const name = (comm !== "" && DesktopEntries.heuristicLookup(comm)?.name) || comm;
+    let app = root._apps[name];
+    if (!app)
+      app = root._apps[name] = {
+        name: name,
+        cpu: 0,
+        memory: 0,
+        count: 0,
+        pids: []
+      };
+    app.cpu += Math.max(0, parseFloat(fields[1]));
+    app.memory += parseFloat(fields[2]);
+    app.count += parseInt(fields[3], 10);
+    if (fields[4] !== "")
+      app.pids = app.pids.concat(fields[4].split(","));
   }
 
   /**
