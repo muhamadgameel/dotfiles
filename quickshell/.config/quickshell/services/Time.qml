@@ -36,6 +36,7 @@ Singleton {
   // calendar showed "18:05" in its header over "06:05:12 PM" in its body.
   readonly property string timeShort: Qt.formatTime(minuteClock.date, "hh:mm AP")
   readonly property string dateLong: Qt.formatDate(minuteClock.date, "dddd, MMMM d, yyyy")
+  readonly property string dateShort: Qt.formatDate(minuteClock.date, "ddd, MMMM d")
 
   // Current only while secondsWanted. Read it only from something that is
   // itself counted in secondsWanted, or it shows a frozen time.

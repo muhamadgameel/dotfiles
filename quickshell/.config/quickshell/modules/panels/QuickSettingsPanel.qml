@@ -25,21 +25,44 @@ Components.SlidingPanel {
 
   panelId: "quicksettings"
 
-  headerIcon: "dashboard"
-  headerIconColor: Core.Theme.accent
-  headerTitle: "Quick Settings"
-  headerSubtitle: Services.Time.dateLong
-
   function _openPanel(id) {
     Services.Panels.open(id, root.screen);
   }
 
+  function _batteryText(b, onBattery) {
+    if (b?.type !== UPowerDeviceType.Battery || !b.ready)
+      return "";
+    const charge = `Battery ${Math.round(b.percentage * 100)}%`;
+    if (!onBattery)
+      return `${charge}, ${b.state === UPowerDeviceState.Charging ? "charging" : "plugged in"}`;
+    return b.timeToEmpty > 0 ? `${charge}, ${Core.Utils.formatDuration(b.timeToEmpty)} left` : charge;
+  }
+
   onOpened: Services.ChargeLimit.refresh()
 
-  // === Panels with no bar widget of their own ===
-  RowLayout {
+  // === Header, with the panels that have no bar widget of their own ===
+  pinned: RowLayout {
     Layout.fillWidth: true
     spacing: Core.Style.spaceXS
+
+    ColumnLayout {
+      Layout.fillWidth: true
+      spacing: 0
+
+      Components.Text {
+        Layout.fillWidth: true
+        text: Services.Time.dateShort
+        size: Core.Style.fontL
+      }
+
+      Components.Text {
+        Layout.fillWidth: true
+        visible: text !== ""
+        text: root._batteryText(UPower.displayDevice, UPower.onBattery)
+        size: Core.Style.fontS
+        color: Core.Theme.textDim
+      }
+    }
 
     PanelButton {
       panel: "settings"
@@ -64,6 +87,14 @@ Components.SlidingPanel {
       icon: "power"
       iconColor: Core.Theme.error
       tooltipText: "Power menu"
+    }
+
+    Components.Button {
+      icon: "close"
+      iconColor: Core.Theme.textDim
+      tooltipText: "Close"
+      tooltipDirection: "left"
+      onClicked: root.close()
     }
   }
 
@@ -389,8 +420,6 @@ Components.SlidingPanel {
   component PanelButton: Components.Button {
     required property string panel
 
-    Layout.fillWidth: true
-    variant: "secondary"
     onClicked: root._openPanel(panel)
   }
 
