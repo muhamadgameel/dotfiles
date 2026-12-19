@@ -31,8 +31,8 @@ Components.Card {
   property string subtitle: ""
   property bool active: false
 
-  // Waiting on the change to land (a systemctl call, say): shows a spinner and
-  // refuses further taps until it does.
+  // Waiting on the change to land (a systemctl call, say): the icon gives way
+  // to a spinner, and further taps are refused until it does.
   property bool busy: false
 
   // Show the chevron that opens the full panel for this setting.
@@ -79,9 +79,17 @@ Components.Card {
 
       Components.Icon {
         anchors.centerIn: parent
+        visible: !root.busy
         icon: root.icon
         size: Core.Style.fontXL
         color: root.active ? Core.Theme.bg : Core.Theme.textDim
+      }
+
+      Components.Spinner {
+        anchors.centerIn: parent
+        visible: root.busy
+        size: Core.Style.fontL
+        color: root.active ? Core.Theme.bg : Core.Theme.accent
       }
     }
 
@@ -102,11 +110,6 @@ Components.Card {
         size: Core.Style.fontXS
         color: Core.Theme.textDim
       }
-    }
-
-    Components.Spinner {
-      visible: root.busy
-      size: Core.Style.fontM
     }
 
     Components.Button {

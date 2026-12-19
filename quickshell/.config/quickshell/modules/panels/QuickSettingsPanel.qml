@@ -155,14 +155,15 @@ Components.SlidingPanel {
       onToggled: Services.Idle.toggle()
     }
 
-    // Full width: a seventh toggle in a two-column grid would sit alone.
+    // Full width without Battery Protect beside it: a seventh toggle in a
+    // two-column grid would sit alone.
     Components.QuickToggle {
       Layout.fillWidth: true
-      Layout.columnSpan: 2
+      Layout.columnSpan: Services.ChargeLimit.supported ? 1 : 2
 
       icon: "gamepad"
       label: "Game Mode"
-      subtitle: Services.GameMode.active ? `${Services.GameMode.reason} - popups held, Performance power` : "Off"
+      subtitle: Services.GameMode.reason
       active: Services.GameMode.active
 
       onToggled: Services.GameMode.toggle()
@@ -170,12 +171,11 @@ Components.SlidingPanel {
 
     Components.QuickToggle {
       Layout.fillWidth: true
-      Layout.columnSpan: 2
       visible: Services.ChargeLimit.supported
 
       icon: "shield"
       label: "Battery Protect"
-      subtitle: Services.ChargeLimit.active ? "Charging stops before full" : "Off - charges to full"
+      subtitle: Services.ChargeLimit.active ? "Stops before full" : "Charges to full"
       active: Services.ChargeLimit.active
       busy: Services.ChargeLimit.busy
 
