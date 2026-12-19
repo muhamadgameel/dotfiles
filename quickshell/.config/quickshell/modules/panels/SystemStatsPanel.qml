@@ -12,12 +12,13 @@ import "../../services" as Services
 /**
 * SystemStatsPanel - the system monitor
 *
-* The header is a verdict in words, the row under it one dial per resource,
-* and the list under that the largest apps with their CPU, memory and GPU
-* memory. The sections below hold the detail:
-* - CPU clocks and history, with per-core breakdown
-* - Memory history and swap
-* - GPU history, VRAM and power (NVIDIA)
+* The header is a verdict in words, and under it come one dial per resource,
+* the last two minutes of CPU, memory and GPU on one chart, and the largest
+* apps with their CPU, memory and GPU memory. The sections below hold the
+* detail:
+* - CPU clocks, with per-core breakdown
+* - Swap
+* - GPU VRAM and power (NVIDIA)
 * - Battery health and cycles
 * - Network throughput
 * - Disk I/O
@@ -65,6 +66,123 @@ Components.SlidingPanel {
       value: Services.SystemStats.diskPercent / 100
       detail: Core.Utils.formatBytes(Services.SystemStats.diskTotal - Services.SystemStats.diskUsed, 0) + " free"
       status: Services.SystemStats.diskStatus
+    }
+  }
+
+  Components.Divider {}
+
+  ColumnLayout {
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceXS
+
+    RowLayout {
+      Layout.fillWidth: true
+      spacing: Core.Style.spaceS
+
+      Components.Text {
+        Layout.fillWidth: true
+        text: timelineHover.hovered ? root._ago(root._timelineAge) : "Last " + Core.Utils.formatDuration(Services.SystemStats.historyLength * Services.SystemStats.pollingInterval / 1000)
+        size: Core.Style.fontS
+        color: Core.Theme.textDim
+      }
+
+      Repeater {
+        model: root._series.length
+
+        RowLayout {
+          id: legend
+
+          required property int index
+
+          readonly property var series: root._series[legend.index]
+
+          visible: !legend.series.hidden
+          spacing: Core.Style.spaceXS
+
+          Components.StatusDot {
+            size: Core.Style.px(6)
+            color: legend.series.color
+          }
+
+          Components.Text {
+            text: legend.series.label + (timelineHover.hovered ? ` ${Math.round(legend.series.values[root._timelineIndex] ?? 0)}%` : "")
+            size: Core.Style.fontS
+            color: timelineHover.hovered ? Core.Theme.text : Core.Theme.textDim
+          }
+        }
+      }
+    }
+
+    Item {
+      id: timeline
+
+      // A reading's place on the chart, as Sparkline draws it.
+      readonly property real step: timeline.width / (Services.SystemStats.historyLength - 1)
+      readonly property real stroke: Core.Style.px(1.5)
+
+      Layout.fillWidth: true
+      implicitHeight: Core.Style.px(64)
+
+      // 100% and 50%; Sparkline draws the floor.
+      Repeater {
+        model: 2
+
+        Rectangle {
+          required property int index
+
+          y: index * timeline.height / 2
+          width: timeline.width
+          height: Core.Style.borderThin
+          color: Core.Theme.surface
+        }
+      }
+
+      Repeater {
+        model: root._series.length
+
+        Components.Sparkline {
+          required property int index
+
+          anchors.fill: parent
+          visible: !root._series[index].hidden
+          values: root._series[index].values
+          count: Services.SystemStats.historyLength
+          color: root._series[index].color
+          strokeWidth: timeline.stroke
+          scaleMax: 100
+          fillOpacity: 0
+        }
+      }
+
+      Rectangle {
+        visible: timelineHover.hovered
+        x: root._timelineIndex * timeline.step
+        width: Core.Style.borderThin
+        height: parent.height
+        color: Core.Theme.textMuted
+      }
+
+      Repeater {
+        model: timelineHover.hovered ? root._series.length : 0
+
+        Rectangle {
+          required property int index
+
+          readonly property real value: Math.max(0, Math.min(100, root._series[index].values[root._timelineIndex] ?? 0))
+
+          visible: !root._series[index].hidden
+          x: root._timelineIndex * timeline.step - width / 2
+          y: timeline.stroke / 2 + (1 - value / 100) * (timeline.height - timeline.stroke) - height / 2
+          width: Core.Style.px(7)
+          height: width
+          radius: width / 2
+          color: root._series[index].color
+        }
+      }
+
+      HoverHandler {
+        id: timelineHover
+      }
     }
   }
 
@@ -155,18 +273,6 @@ Components.SlidingPanel {
     }
   }
 
-  Components.Sparkline {
-    id: cpuGraph
-
-    Layout.fillWidth: true
-    values: Services.SystemStats.cpuHistory
-    count: Services.SystemStats.historyLength
-    color: Core.Theme.statusColor(Services.SystemStats.cpuUsageStatus)
-    // A quiet window stays low instead of magnifying the idle wobble.
-    minimumSpan: 10
-    label: `peak ${Math.round(cpuGraph.peak)}%`
-  }
-
   Components.Text {
     text: root._cpuDetail()
     size: Core.Style.fontXS
@@ -221,21 +327,6 @@ Components.SlidingPanel {
     }
   }
 
-  // RAM never approaches zero, so this axis holds the window's own range.
-  Components.Sparkline {
-    id: memGraph
-
-    Layout.fillWidth: true
-    values: Services.SystemStats.memHistory
-    count: Services.SystemStats.historyLength
-    color: Core.Theme.statusColor(Services.SystemStats.memStatus)
-    zoomToRange: true
-    minimumSpan: Services.SystemStats.memTotal * 0.05
-    // The floor is not zero here, so an area beneath the line would mean nothing.
-    fillOpacity: 0
-    label: `${Core.Utils.formatBytes(memGraph.axisMin, 1)} – ${Core.Utils.formatBytes(memGraph.axisMax, 1)}`
-  }
-
   Components.ProgressRow {
     visible: Services.SystemStats.swapUsed > 0
     label: "Swap"
@@ -260,17 +351,6 @@ Components.SlidingPanel {
       size: Core.Style.fontXS
       color: Core.Theme.textDim
     }
-  }
-
-  Components.Sparkline {
-    id: gpuGraph
-
-    Layout.fillWidth: true
-    visible: Services.SystemStats.hasGpuDetails
-    values: Services.SystemStats.gpuHistory
-    count: Services.SystemStats.historyLength
-    minimumSpan: 10
-    label: `peak ${Math.round(gpuGraph.peak)}%`
   }
 
   Components.ProgressRow {
@@ -437,24 +517,6 @@ Components.SlidingPanel {
     }
   }
 
-  // ═══════════════════════════════════════════════════════════════════
-  // FOOTER
-  // ═══════════════════════════════════════════════════════════════════
-
-  Components.Divider {
-    Layout.topMargin: Core.Style.spaceS
-  }
-
-  RowLayout {
-    Layout.fillWidth: true
-
-    Components.Text {
-      text: "Updates every " + (Services.SystemStats.pollingInterval / 1000) + "s · graphs show " + Math.round(Services.SystemStats.historyLength * Services.SystemStats.pollingInterval / 60000) + " min"
-      size: Core.Style.fontXS
-      color: Core.Theme.textMuted
-    }
-  }
-
   Components.Spacer {
     size: Core.Style.spaceL
   }
@@ -483,6 +545,42 @@ Components.SlidingPanel {
       gpu: Core.Style.px(56)
     })
   readonly property int _endWidth: Core.Style.px(18)
+
+  // CPU, memory and GPU as percentages, so that one axis holds all three.
+  readonly property var _series: {
+    const s = Services.SystemStats;
+    return [
+      {
+        label: "CPU",
+        color: Core.Theme.accent,
+        values: s.cpuHistory
+      },
+      {
+        label: "Memory",
+        color: Core.Theme.accentAlt,
+        values: s.memHistory.map(bytes => bytes / s.memTotal * 100)
+      },
+      {
+        label: "GPU",
+        color: Core.Theme.success,
+        values: s.gpuHistory,
+        hidden: !s.hasGpuDetails
+      }
+    ];
+  }
+
+  // The reading under the pointer; past the newest one, the newest.
+  readonly property int _timelineIndex: Math.max(0, Math.min(Services.SystemStats.cpuHistory.length - 1, Math.round(timelineHover.point.position.x / timeline.step)))
+  readonly property int _timelineAge: (Services.SystemStats.cpuHistory.length - 1 - root._timelineIndex) * Services.SystemStats.pollingInterval / 1000
+
+  function _ago(seconds) {
+    const parts = [];
+    if (seconds >= 60)
+      parts.push(`${Math.floor(seconds / 60)} min`);
+    if (seconds % 60 > 0)
+      parts.push(`${seconds % 60} s`);
+    return parts.length > 0 ? parts.join(" ") + " ago" : "Now";
+  }
 
   // The column the user clicked; until then the list follows the verdict.
   property string sortKey: ""
