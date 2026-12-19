@@ -15,7 +15,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `services/scripts/` | The shell and awk programs the system stats service runs. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the sliding panel frame. |
 | `modules/bar/` | `BarWindow` and the bar widgets. |
-| `modules/panels/` | The 12 sliding panels. |
+| `modules/panels/` | The 11 sliding panels, and the power menu: a row in the middle of the screen with one key per action. |
 | `modules/popups/` | The OSD, the notification popups and the tooltip window. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |

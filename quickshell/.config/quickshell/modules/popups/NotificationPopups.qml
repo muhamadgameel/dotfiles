@@ -66,8 +66,9 @@ Variants {
       // While a panel is open on this screen the stack sits to its left, a
       // spaceM gap from the panel's surface (SlidingPanel's width and inset).
       // The window is sized for the widest panel and never moves; only the
-      // stack slides inside it, which needs no compositor round trip.
-      readonly property bool besidePanel: Services.Panels.openPanel !== "" && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData)
+      // stack slides inside it, which needs no compositor round trip. The power
+      // menu is in the middle of the screen, so nothing moves for it.
+      readonly property bool besidePanel: !["", "power"].includes(Services.Panels.openPanel) && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData)
       readonly property int panelShift: shiftFor(Services.Panels.openPanelWidth)
 
       function shiftFor(panelWidth) {

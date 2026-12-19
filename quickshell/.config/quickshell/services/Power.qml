@@ -23,32 +23,32 @@ Singleton {
       id: "lock",
       label: "Lock",
       icon: "lock",
-      description: "Lock the screen",
+      key: "L",
       destructive: false,
       // hypridle answers with its lock_cmd, so hyprlock never runs inside the shell's unit.
       command: ["loginctl", "lock-session"]
     },
     {
-      id: "logout",
-      label: "Log out",
-      icon: "logout",
-      description: "End the session",
-      destructive: true,
-      command: ["uwsm", "stop"]
-    },
-    {
       id: "suspend",
       label: "Suspend",
       icon: "moon",
-      description: "Sleep, keeping session state",
+      key: "S",
       destructive: false,
       command: ["systemctl", "suspend"]
+    },
+    {
+      id: "logout",
+      label: "Log out",
+      icon: "logout",
+      key: "O",
+      destructive: true,
+      command: ["uwsm", "stop"]
     },
     {
       id: "reboot",
       label: "Restart",
       icon: "refresh",
-      description: "Reboot the machine",
+      key: "R",
       destructive: true,
       command: ["systemctl", "reboot"]
     },
@@ -56,7 +56,7 @@ Singleton {
       id: "poweroff",
       label: "Shut down",
       icon: "power",
-      description: "Power off the machine",
+      key: "P",
       destructive: true,
       command: ["systemctl", "poweroff"]
     }
@@ -70,7 +70,7 @@ Singleton {
   * Run a power action by id.
   *
   * Callers are responsible for confirming destructive actions first - see
-  * PowerPanel, which requires a second click for anything that ends the
+  * PowerPanel, which requires a second press for anything that ends the
   * session.
   */
   function run(id) {
