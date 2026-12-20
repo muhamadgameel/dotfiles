@@ -32,6 +32,32 @@ Singleton {
   readonly property bool doNotDisturb: Config.Config.doNotDisturb || Services.GameMode.active
   property alias unreadCount: saved.unread
 
+  // When the saved Do Not Disturb ends by itself, in ms since the epoch; 0 while
+  // it is off or has no end.
+  readonly property real quietUntil: Config.Config.doNotDisturb ? Config.Config.doNotDisturbUntil : 0
+  readonly property string quietUntilText: root.quietUntil > 0 ? Qt.formatTime(new Date(root.quietUntil), "hh:mm AP") : ""
+  readonly property int morningHour: 7
+
+  // "off", "hour", "morning" or "on": the saved choice, whatever game mode adds.
+  readonly property string quietChoice: {
+    if (!Config.Config.doNotDisturb)
+      return "off";
+    if (root.quietUntil === 0)
+      return "on";
+    const end = new Date(root.quietUntil);
+    return end.getHours() === root.morningHour && end.getMinutes() === 0 ? "morning" : "hour";
+  }
+
+  // Off the wall clock: a Timer would run late by however long the laptop slept.
+  // Ended a tick later: turning it off from inside this binding's own change is
+  // a binding loop, which leaves quietOver stuck at true.
+  readonly property bool quietOver: root.quietUntil > 0 && Services.Time.now >= root.quietUntil
+  onQuietOverChanged: Qt.callLater(root._endQuiet)
+  Component.onCompleted: Qt.callLater(root._endQuiet)
+
+  // Rows that arrived after this are new to the user. It moves when the panel closes.
+  readonly property real seenAt: Number(saved.seenAt)
+
   // Active notifications with no room on screen. Derived, so the popup stack's
   // counter can never drift out of step with what is actually queued.
   readonly property int hiddenCount: Math.max(0, activeList.count - maxVisible)
@@ -39,6 +65,9 @@ Singleton {
   // === Models ===
   property ListModel activeList: ListModel {}
   property ListModel historyList: ListModel {}
+
+  // The history as plain rows, newest first, for a view that groups and filters.
+  property var history: []
 
   // === Internal ===
   property var _active: ({})  // id -> {notification, watcher, meta}
@@ -52,12 +81,17 @@ Singleton {
 
     property string history: "[]"
     property int unread: 0
+    property string seenAt: "0"
 
+    // The notifications themselves do not survive a reload, so no row is live.
     onReloaded: {
       for (const row of JSON.parse(history))
         root.historyList.append(Object.assign(row, {
-          timestamp: new Date(row.timestamp)
+          timestamp: new Date(row.timestamp),
+          live: false,
+          held: row.held === true
         }));
+      Qt.callLater(root._saveHistory);
     }
   }
 
@@ -127,7 +161,16 @@ Singleton {
 
   // === Public API ===
 
-  function dismiss(id) {
+  // Takes the pop-up away. A notification with actions stays open while its
+  // history row is there to run them; any other is closed, and the app is told.
+  function hidePopup(id) {
+    Core.Utils.removeFromModel(activeList, "id", id);
+    const kept = _active[id]?.notification?.actions?.length > 0 && Core.Utils.findInModel(historyList, "id", id) >= 0;
+    if (!kept)
+      close(id);
+  }
+
+  function close(id) {
     const entry = _active[id];
     if (!entry)
       return;
@@ -139,6 +182,30 @@ Singleton {
     } else {
       _remove(id);
     }
+  }
+
+  function markSeen() {
+    saved.seenAt = String(Date.now());
+  }
+
+  function setQuiet(choice) {
+    const minute = 60000;
+    if (choice === "hour") {
+      Config.Config.setDoNotDisturb(true, Math.floor(Date.now() / minute + 60) * minute);
+    } else if (choice === "morning") {
+      const end = new Date();
+      if (end.getHours() >= root.morningHour)
+        end.setDate(end.getDate() + 1);
+      end.setHours(root.morningHour, 0, 0, 0);
+      Config.Config.setDoNotDisturb(true, end.getTime());
+    } else {
+      Config.Config.setDoNotDisturb(choice === "on");
+    }
+  }
+
+  function _endQuiet() {
+    if (root.quietOver)
+      Config.Config.setDoNotDisturb(false);
   }
 
   function invokeAction(id, actionId) {
@@ -176,13 +243,25 @@ Singleton {
     if (Core.Utils.removeFromModel(historyList, "id", id)) {
       unreadCount = Math.max(0, unreadCount - 1);
       Qt.callLater(root._saveHistory);
+      _closeUnlessShown(id);
     }
   }
 
   function clearHistory() {
+    const ids = [];
+    for (let i = 0; i < historyList.count; i++)
+      ids.push(historyList.get(i).id);
     historyList.clear();
     unreadCount = 0;
     Qt.callLater(root._saveHistory);
+    for (const id of ids)
+      _closeUnlessShown(id);
+  }
+
+  // A row that is gone has no use for its notification, unless the pop-up still shows it.
+  function _closeUnlessShown(id) {
+    if (Core.Utils.findInModel(activeList, "id", id) < 0)
+      close(id);
   }
 
   function markAllRead() {
@@ -193,11 +272,17 @@ Singleton {
 
   function _handleNotification(n) {
     const data = _createData(n);
-    _addToHistory(_lasting(n, data));
+    const shown = !doNotDisturb || data.urgency === Core.Enums.Urgency.Critical;
+    const kept = shown || (n.actions || []).length > 0;
 
-    if (!doNotDisturb || data.urgency === Core.Enums.Urgency.Critical) {
-      _addActive(n, data);
-    }
+    _addToHistory(Object.assign({}, _lasting(n, data), {
+      live: kept,
+      held: !shown
+    }));
+    if (kept)
+      _track(n, data);
+    if (shown)
+      _show(data);
   }
 
   function _createData(n) {
@@ -267,7 +352,8 @@ Singleton {
     return "";
   }
 
-  function _addActive(notification, data) {
+  // Keeps the notification open: its pop-up and its history row act through it.
+  function _track(notification, data) {
     const watcher = watcherComponent.createObject(root, {
       notification: notification,
       dataId: data.id,
@@ -294,22 +380,20 @@ Singleton {
     const onClosed = () => root._remove(data.id);
     _active[data.id].onClosed = onClosed;
     notification.closed.connect(onClosed);
+  }
 
+  function _show(data) {
     activeList.insert(0, data);
     root._waiting = false;
 
     // Only the backstop is enforced here. Everything between maxVisible and
-    // maxActive stays in the model and is counted by hiddenCount.
-    //
-    // The ids are collected first. This used to be `while (count > maxActive)
-    // dismiss(last)`, which only terminates because dismiss() shrinks the model
-    // synchronously through the closed signal - true today, but the loop would
-    // spin forever the day that signal is queued instead.
+    // maxActive stays in the model and is counted by hiddenCount. The ids are
+    // collected first, so the loop does not walk a model it is shrinking.
     const overflow = [];
     for (let i = maxActive; i < activeList.count; i++)
       overflow.push(activeList.get(i).id);
     for (const id of overflow)
-      dismiss(id);
+      hidePopup(id);
   }
 
   function _calculateDuration(data) {
@@ -346,6 +430,10 @@ Singleton {
     if (!_active[id])
       return;
     Core.Utils.removeFromModel(activeList, "id", id);
+    if (Core.Utils.updateModelItem(historyList, "id", id, {
+      live: false
+    }))
+      Qt.callLater(root._saveHistory);
     _cleanup(id);
   }
 
@@ -422,7 +510,9 @@ Singleton {
     unreadCount++;
 
     while (historyList.count > maxHistory) {
+      const last = historyList.get(historyList.count - 1).id;
       historyList.remove(historyList.count - 1);
+      _closeUnlessShown(last);
     }
     Qt.callLater(root._saveHistory);
   }
@@ -432,5 +522,9 @@ Singleton {
     for (let i = 0; i < historyList.count; i++)
       rows.push(historyList.get(i));
     saved.history = JSON.stringify(rows);
+    root.history = JSON.parse(saved.history).map(row => Object.assign(row, {
+        time: Date.parse(row.timestamp),
+        actions: Core.Utils.parseJson(row.actionsJson, [])
+      }));
   }
 }

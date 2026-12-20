@@ -45,6 +45,8 @@ Singleton {
   // Minutes since midnight, for anything that acts at a time of day rather
   // than displaying one.
   readonly property int minuteOfDay: minuteClock.date.getHours() * 60 + minuteClock.date.getMinutes()
+  // The time as of the last minute, in ms since the epoch: read it to be re-run each minute.
+  readonly property real now: minuteClock.date.getTime()
 
   // Whether anything on screen shows seconds right now.
   readonly property bool secondsWanted: Config.Config.barClockShowSeconds || Services.Panels.openPanel === "calendar"

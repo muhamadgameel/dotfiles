@@ -70,6 +70,14 @@ qsrig stop  <scratch>/rig
   `systemd-run` finds the program on the caller's PATH, so a unit started that way runs
   the stand-in too; give the stand-in a fixed log path, because the unit has the user
   manager's environment, not yours.
+- A real sender for a notification's actions, on the private bus:
+  `notify-send -A default=Open -A edit=Edit …` waits and prints the action it was
+  answered with, or nothing when the notification is closed. No pop-up window exists in
+  a rig, so a scene function has to call what the pop-up calls when it leaves.
+- A real panel window out of sight: on a headless output (see the hyprland-lua skill),
+  start the rig with `QSRIG_PLATFORM=wayland`, put the panel in `Scene.qml` and call
+  `Services.Panels.open("<id>", Quickshell.screens.find(s => s.name === "<output>"))`;
+  `grim -o <output>` captures it with the real icons and the real scroll area.
 - An `IpcHandler` block copied from `modules/ipc/Ipc.qml` into `Scene.qml` answers
   `qs -p <rig>/cfg ipc call <target> …`, so a reply is read off the real block.
 - A stand-in proves only what its author assumed about the real object. When a result
@@ -226,6 +234,12 @@ reload says `Configuration Loaded`. The argument is the edited file's directory.
   fires for it.
 - **A setting is written 400 ms after it changes;** a reload inside that window reads
   the old value.
+- **A change handler that undoes its own cause is a binding loop.** Turning Do Not
+  Disturb off from `onQuietOverChanged` left `quietOver` stuck at true, with only a
+  "Binding loop detected" warning in the log. Do it a tick later: `Qt.callLater(fn)`.
+- **`Quickshell.iconPath(name, true)` returns a path for an icon the theme lacks,** on
+  the real platform, and the image then draws as a magenta checkerboard. Offscreen the
+  same name gives nothing. Test icons with names that exist (`steam`, `chromium`).
 - **Icon glyphs are private-use characters** that tools drop silently. Use
   `Core.Icons.get(name)`; when a literal is needed, check its code point.
 - **Text from outside is shown as plain text.** Window titles, network and device

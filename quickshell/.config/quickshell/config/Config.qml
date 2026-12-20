@@ -100,6 +100,8 @@ Singleton {
 
   // === Notifications ===
   readonly property bool doNotDisturb: Settings.get("doNotDisturb", false)
+  // When Do Not Disturb turns itself off, in ms since the epoch; 0 for never.
+  readonly property real doNotDisturbUntil: Settings.get("doNotDisturbUntil", 0)
   readonly property int notificationHistoryLimit: Settings.get("notificationHistoryLimit", 100)
 
   // === Tooltip Configuration ===
@@ -180,12 +182,13 @@ Singleton {
     Settings.set("uiScale", Core.Utils.clamp(scale, 0.5, 2.0));
   }
 
-  function setDoNotDisturb(enabled) {
-    Settings.set("doNotDisturb", enabled);
+  function setDoNotDisturb(enabled, until) {
+    Settings.set("doNotDisturbUntil", enabled && until ? until : 0);
+    return Settings.set("doNotDisturb", enabled);
   }
 
   function toggleDoNotDisturb() {
-    return Settings.set("doNotDisturb", !root.doNotDisturb);
+    return root.setDoNotDisturb(!root.doNotDisturb);
   }
 
   function setNetworkBackend(name) {

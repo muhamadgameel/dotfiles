@@ -158,6 +158,15 @@ Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 (`modules/ipc/Shortcuts.qml`; see [hypr/README.md](../hypr/README.md#keybinds)).
 `hyprctl globalshortcuts` lists the 19 the shell registers.
 
+The notification panel lists what arrived, one group per app: urgent ones on
+top until removed, then New, since the panel was last closed, and Earlier. A
+notification with actions stays open after its pop-up leaves, so a click on its
+line runs its default action and its buttons still work; removing the line
+closes it. One without actions is closed when its pop-up leaves. A reload keeps
+the list but not the open notifications, and a restart empties it. Do Not
+Disturb can end by itself, after an hour or at 07:00; `doNotDisturbUntil` in
+`settings.json` holds the end.
+
 The weather shows in the tooltip of the bar's clock and as five days at the
 bottom of the calendar panel. It is off until a city is set, and asks nothing
 until then. Setting one sends its name to open-meteo.com once, to find its

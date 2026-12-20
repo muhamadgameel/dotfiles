@@ -137,7 +137,7 @@ Variants {
               // rather than sliding around inside the stack.
               slideFrom: "right"
 
-              onHideFinished: Services.Notification.dismiss(card.notificationId)
+              onHideFinished: Services.Notification.hidePopup(card.notificationId)
             }
 
             // Entry is driven by having room, not just by being constructed: a

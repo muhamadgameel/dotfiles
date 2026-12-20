@@ -29,7 +29,6 @@ Components.Card {
 
   // === Properties ===
   property var notificationData: null
-  property bool compact: false
 
   // Extracted data (with fallbacks)
   readonly property string summary: notificationData?.summary ?? "No summary"
@@ -46,9 +45,9 @@ Components.Card {
 
   // === Card Configuration ===
   radius: Core.Style.radiusL
-  borderColor: root.compact ? Core.Theme.alpha(Core.Theme.overlay, 0.5) : Core.Theme.overlay
+  borderColor: Core.Theme.overlay
   borderWidth: Core.Style.borderThin
-  backgroundColor: root.compact ? Core.Theme.surface : Core.Theme.bg
+  backgroundColor: Core.Theme.bg
   hoverColor: Core.Theme.surfaceHover
 
   implicitHeight: contentColumn.implicitHeight + Core.Style.spaceM * 2
@@ -65,17 +64,17 @@ Components.Card {
       Layout.fillWidth: true
       spacing: Core.Style.spaceM
       Layout.leftMargin: Core.Style.spaceXS
-      Layout.topMargin: root.compact ? Core.Style.spaceXXS : Core.Style.spaceXS
-      Layout.bottomMargin: root.compact ? Core.Style.spaceXXS : Core.Style.spaceXS
+      Layout.topMargin: Core.Style.spaceXS
+      Layout.bottomMargin: Core.Style.spaceXS
 
       // App icon
       Components.Icon {
         Layout.alignment: Qt.AlignTop
         icon: root.image || "bell"
-        size: Core.Style.px(root.compact ? 32 : 40)
-        padding: Core.Style.px(root.compact ? 4 : 8)
+        size: Core.Style.px(40)
+        padding: Core.Style.px(8)
         radius: Core.Style.radiusM
-        backgroundColor: root.compact ? Core.Theme.bgAlt : Core.Theme.surface
+        backgroundColor: Core.Theme.surface
         color: Core.Theme.text
       }
 
@@ -97,7 +96,7 @@ Components.Card {
 
           Components.Text {
             text: root.appName
-            size: root.compact ? Core.Style.fontXS : Core.Style.fontS
+            size: Core.Style.fontS
             font.weight: Font.Bold
             color: Core.Theme.accent
           }
@@ -113,11 +112,11 @@ Components.Card {
         // Summary
         Components.Text {
           text: root.summary
-          size: root.compact ? Core.Style.fontM : Core.Style.fontL
+          size: Core.Style.fontL
           font.weight: Font.Medium
           color: Core.Theme.text
           wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-          maximumLineCount: root.compact ? 1 : 2
+          maximumLineCount: 2
           visible: text.length > 0
           Layout.fillWidth: true
         }
@@ -125,10 +124,10 @@ Components.Card {
         // Body
         Components.Text {
           text: root.body
-          size: root.compact ? Core.Style.fontS : Core.Style.fontM
+          size: Core.Style.fontM
           color: Core.Theme.textDim
           wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-          maximumLineCount: root.compact ? 2 : 4
+          maximumLineCount: 4
           visible: text.length > 0
           Layout.fillWidth: true
         }
@@ -138,7 +137,7 @@ Components.Card {
           Layout.fillWidth: true
           spacing: Core.Style.spaceXS
           Layout.topMargin: Core.Style.spaceS
-          visible: root.actions.length > 0 && !root.compact
+          visible: root.actions.length > 0
 
           Repeater {
             model: root.actions
@@ -157,22 +156,11 @@ Components.Card {
         }
       }
 
-      // === Trash Button ===
-      Components.Button {
-        id: trashButton
-        Layout.alignment: Qt.AlignCenter
-        visible: root.compact
-        icon: "trash"
-        variant: "danger"
-        onClicked: root.closeClicked()
-      }
-
       // === Close Button ===
       Components.Button {
         id: closeButton
         Layout.alignment: Qt.AlignTop
         Layout.rightMargin: Core.Style.spaceXS
-        visible: !root.compact
         icon: "close"
         variant: "danger"
         onClicked: root.closeClicked()

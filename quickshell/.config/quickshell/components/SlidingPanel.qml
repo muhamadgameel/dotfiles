@@ -74,6 +74,10 @@ Item {
   property alias pinned: pinnedColumn.data
   readonly property bool hasPinned: pinnedColumn.children.length > 0
 
+  // The same under the body: it stays at the panel's bottom edge.
+  property alias footer: footerColumn.data
+  readonly property bool hasFooter: footerColumn.children.length > 0
+
   // Gap above the body: the usual padding, or - under a pinned area - half the
   // content spacing, with the other half above the scroll hairline. Together
   // they make the same gap as between any two rows.
@@ -399,6 +403,18 @@ Item {
               width: scrollArea.width - Core.Style.panelPadding * 2
               spacing: root.contentSpacing
             }
+          }
+
+          // === Optional Footer ===
+          ColumnLayout {
+            id: footerColumn
+
+            Layout.fillWidth: true
+            Layout.leftMargin: Core.Style.panelPadding
+            Layout.rightMargin: Core.Style.panelPadding
+            Layout.bottomMargin: Core.Style.panelPadding
+            visible: root.hasFooter
+            spacing: root.contentSpacing
           }
         }
       }
