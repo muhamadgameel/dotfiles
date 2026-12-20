@@ -190,12 +190,13 @@ group that way. With the mouse, a window dragged onto a group joins
 it, a tab dragged off the bar leaves it, the wheel over the bar switches tabs,
 and a middle click closes one.
 
-ALT+Tab switches windows in order of last use, across every workspace. A quick
-press swaps the last two windows. Held for longer than 150 ms, ALT shows a row
-of window previews in the middle of the screen: Tab moves on, SHIFT+Tab moves
-back, letting go of ALT focuses the pick, and Escape leaves without switching.
-`settings/keybinds.lua` keeps the order and the pick; the shell only draws the
-row.
+ALT+Tab switches windows in order of last use, across every workspace but the
+scratchpad. A quick press swaps the last two windows. Held for longer than
+150 ms, ALT shows a row of window previews in the middle of the screen: Tab or
+the right arrow moves on, SHIFT+Tab or the left arrow moves back, letting go of
+ALT focuses the pick, and Escape leaves without switching. Switching away from
+the open scratchpad hides it. `settings/keybinds.lua` keeps the order and the
+pick; the shell only draws the row.
 
 On the touchpad, a three-finger horizontal swipe switches workspace, a
 three-finger swipe up shows or hides the scratchpad, a three-finger swipe down
@@ -212,6 +213,7 @@ under the pointer still zooms along.
 | `ALT + Print` | Screenshot a window to file |
 | `ALT + SHIFT + Tab` | Switch windows, backwards |
 | `ALT + Tab` | Switch windows by last use |
+| `ALT + arrows` | Step left or right in the window switcher |
 | `CTRL + Print` | Record a region, or stop recording |
 | `CTRL + SHIFT + Print` | Record the screen, or stop recording |
 | `Print` | Screenshot region to file |

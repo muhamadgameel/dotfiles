@@ -77,20 +77,32 @@ bind(
 -- The shell draws the row from the "switcher" event (modules/popups/WindowSwitcher.qml).
 
 local switcher = { windows = {}, index = 1 }
-local leaveSwitcher
+local switcherKeys = {}
+
+local function setSwitcherKeys(enabled)
+	for _, key in ipairs(switcherKeys) do
+		key:set_enabled(enabled)
+	end
+end
 
 local function endSwitch(focus)
 	local address = switcher.windows[switcher.index]
 	if not address then
 		return
 	end
-	local moved = switcher.index > 1
 	switcher.windows = {}
-	leaveSwitcher:set_enabled(false)
+	setSwitcherKeys(false)
 	hl.dispatch(hl.dsp.event("switcher"))
-	if focus and moved then
-		hl.dispatch(hl.dsp.focus({ window = "address:" .. address }))
+	local active = hl.get_active_window()
+	if not focus or (active and active.address == address) then
+		return
 	end
+	-- Focusing a window under an open scratchpad would leave the scratchpad on top of it.
+	local workspace = active and active.workspace
+	if workspace and workspace.special then
+		hl.dispatch(hl.dsp.workspace.toggle_special((workspace.name:gsub("^special:", ""))))
+	end
+	hl.dispatch(hl.dsp.focus({ window = "address:" .. address }))
 end
 
 local function switch(step)
@@ -101,15 +113,18 @@ local function switch(step)
 				return a.focus_history_id < b.focus_history_id
 			end)
 			for _, window in ipairs(windows) do
-				if window.mapped then
+				if window.mapped and not (window.workspace and window.workspace.special) then
 					table.insert(switcher.windows, window.address)
 				end
 			end
 			if #switcher.windows == 0 then
 				return
 			end
-			switcher.index = 1
-			leaveSwitcher:set_enabled(true)
+			-- From the scratchpad or an empty workspace, the first step is the last used window.
+			local active = hl.get_active_window()
+			local onFirst = active and active.address == switcher.windows[1]
+			switcher.index = (onFirst or step < 0) and 1 or 0
+			setSwitcherKeys(true)
 		end
 		switcher.index = (switcher.index - 1 + step) % #switcher.windows + 1
 		hl.dispatch(hl.dsp.event(("switcher %d %s"):format(switcher.index, table.concat(switcher.windows, " "))))
@@ -118,10 +133,14 @@ end
 
 hl.bind("ALT + Tab", switch(1), { repeating = true, description = "Switch windows by last use" })
 hl.bind("ALT + SHIFT + Tab", switch(-1), { repeating = true, description = "Switch windows, backwards" })
-leaveSwitcher = hl.bind("ALT + Escape", function()
-	endSwitch(false)
-end, { description = "Leave the window switcher" })
-leaveSwitcher:set_enabled(false)
+switcherKeys = {
+	hl.bind("ALT + right", switch(1), { repeating = true, description = "Step left or right in the window switcher" }),
+	hl.bind("ALT + left", switch(-1), { repeating = true, description = "Step left or right in the window switcher" }),
+	hl.bind("ALT + Escape", function()
+		endSwitch(false)
+	end, { description = "Leave the window switcher" }),
+}
+setSwitcherKeys(false)
 
 -- By key code: a release bind on Alt does not run while Tab is still down.
 hl.on("input.keyboard.key", function(code, _, state)
