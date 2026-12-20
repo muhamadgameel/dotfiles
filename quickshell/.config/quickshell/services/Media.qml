@@ -24,6 +24,8 @@ Singleton {
 
   readonly property var players: Mpris.players.values.filter(p => p && p.canControl)
   readonly property bool hasPlayer: active !== null
+  // The players not on show.
+  readonly property var others: players.filter(p => p.dbusName !== (active?.dbusName ?? ""))
 
   // dbusName of the player on show, and of the playing ones in the order they started.
   property string shownId: ""
@@ -171,6 +173,12 @@ Singleton {
   function stop() {
     if (active)
       active.stop();
+  }
+
+  // Bring the player's own window forward, where it offers that.
+  function raise() {
+    if (active?.canRaise)
+      active.raise();
   }
 
   /**

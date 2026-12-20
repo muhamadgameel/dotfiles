@@ -184,6 +184,14 @@ the network in use, and the saved ones in range would not show. A network
 with a login page gets a button that opens NetworkManager's check address in
 the browser.
 
+The media panel names the track in its header and shows one player in a card:
+the cover, the seek bar and the transport, with the player's own volume under
+it. Every other player is listed below by what it plays, with its own play
+button, and a click on its row moves it into the card. A click on the cover
+brings the player's window forward where the app allows it. While the panel
+is open, Space plays or pauses, the left and right arrows seek five seconds,
+and up and down change the volume.
+
 The weather shows in the tooltip of the bar's clock and as five days at the
 bottom of the calendar panel. It is off until a city is set, and asks nothing
 until then. Setting one sends its name to open-meteo.com once, to find its

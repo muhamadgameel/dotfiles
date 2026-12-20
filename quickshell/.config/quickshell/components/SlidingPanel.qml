@@ -87,6 +87,8 @@ Item {
   // === Signals ===
   signal opened
   signal closed
+  // A key nothing inside the panel took. Set event.accepted to keep it.
+  signal keyPressed(var event)
 
   // === State ===
   readonly property var screen: Services.Panels.targetScreen
@@ -306,6 +308,7 @@ Item {
         focus: root.isOpen
 
         Keys.onEscapePressed: root.close()
+        Keys.onPressed: event => root.keyPressed(event)
 
         // Whether a click belongs to the panel, for Panels.dismiss(). On the
         // surface rather than on the input region beside it: hover events go to

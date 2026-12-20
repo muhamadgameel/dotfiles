@@ -118,6 +118,9 @@ qsrig stop  <scratch>/rig
   `components/SlidingPanel.qml` in the copy with a window-less stand-in that has the
   same properties. `QSRIG_PLATFORM=wayland qsrig start` uses the real platform when
   layer-shell behaviour is the question; the probe's window then stays hidden.
+- `components/RoundedImage` draws nothing offscreen (it is a `MultiEffect`), so a cover
+  or a wallpaper thumbnail shows as an empty box there. Look at those in the real window
+  on a headless output.
 - A rig with nothing animating can sit idle until the next event: a `Timer` started over
   `qs ipc` may never fire, animations crawl, and a `grab` is written late. After a grab,
   wake it with a few `qsrig call <rig> js 1`. For logic, set `animationsEnabled` to

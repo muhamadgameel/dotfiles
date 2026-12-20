@@ -10,22 +10,56 @@ import "../../core" as Core
 import "../../services" as Services
 
 /**
-* MediaPanel - full transport for the active MPRIS player
+* MediaPanel - what is playing, and its controls
 *
-* The now-playing card takes its colour from the album art: ColorQuantizer boils
-* the cover down to a handful of colours, and the most vivid of them tints the
-* card, the seek bar and the play button, cross-fading as tracks change. A cover
-* with no usable colour (near-black, greyscale) falls back to the theme accent.
+* The header names the track. The card takes its colour from the album art:
+* ColorQuantizer boils the cover down to a handful of colours, and the most
+* vivid of them tints the card, the seek bar and the play button, cross-fading
+* as tracks change. A cover with no usable colour (near-black, greyscale) falls
+* back to the theme accent. Other players are listed under the card.
 */
 Components.SlidingPanel {
   id: root
 
   panelId: "media"
+  contentSpacing: Core.Style.spaceM
 
-  headerIcon: "music"
+  readonly property int _coverSize: Core.Style.px(88)
+
+  headerIcon: !Services.Media.hasPlayer ? "music" : Services.Media.isPlaying ? "play" : "pause"
   headerIconColor: Services.Media.isPlaying ? root.artColor : Core.Theme.textDim
-  headerTitle: "Media"
-  headerSubtitle: Services.Media.identity || "Nothing playing"
+  headerTitle: !Services.Media.hasPlayer ? "Nothing playing" : Services.Media.trackTitle || Services.Media.identity || "Unknown track"
+  headerSubtitle: {
+    if (!Services.Media.hasPlayer)
+      return "";
+    const by = [Services.Media.trackArtist, Services.Media.trackAlbum].filter(part => part !== "").join(" · ");
+    return by !== "" || Services.Media.trackTitle === "" ? by : Services.Media.identity;
+  }
+
+  onKeyPressed: event => {
+    if (!Services.Media.hasPlayer)
+      return;
+    switch (event.key) {
+    case Qt.Key_Space:
+      Services.Media.playPause();
+      break;
+    case Qt.Key_Left:
+      Services.Media.seekBy(-5);
+      break;
+    case Qt.Key_Right:
+      Services.Media.seekBy(5);
+      break;
+    case Qt.Key_Up:
+      Services.Media.setVolume(Services.Media.volume + 0.05);
+      break;
+    case Qt.Key_Down:
+      Services.Media.setVolume(Services.Media.volume - 0.05);
+      break;
+    default:
+      return;
+    }
+    event.accepted = true;
+  }
 
   // === Album-art colour ===
   ColorQuantizer {
@@ -64,15 +98,14 @@ Components.SlidingPanel {
     Layout.fillWidth: true
     visible: !Services.Media.hasPlayer
     icon: "music"
-    message: "Nothing playing"
-    hint: "Start a player and it will appear here"
+    message: "Start a player and it shows here"
   }
 
   // === Now playing ===
   Rectangle {
     Layout.fillWidth: true
     visible: Services.Media.hasPlayer
-    implicitHeight: heroColumn.implicitHeight + Core.Style.spaceM * 2
+    implicitHeight: hero.implicitHeight + Core.Style.spaceM * 2
 
     radius: Core.Style.radiusL
     border.width: Core.Style.borderThin
@@ -90,22 +123,21 @@ Components.SlidingPanel {
       }
     }
 
-    ColumnLayout {
-      id: heroColumn
+    RowLayout {
+      id: hero
 
       anchors {
         left: parent.left
         right: parent.right
-        top: parent.top
+        verticalCenter: parent.verticalCenter
         margins: Core.Style.spaceM
       }
       spacing: Core.Style.spaceM
 
-      // --- Album art ---
+      // --- Album art: a click brings the player's window forward ---
       Item {
-        Layout.fillWidth: true
-        // Square, as covers are: the old 0.6 crop cut the top and bottom off.
-        Layout.preferredHeight: width
+        Layout.preferredWidth: root._coverSize
+        Layout.preferredHeight: root._coverSize
 
         Rectangle {
           anchors.fill: parent
@@ -132,8 +164,8 @@ Components.SlidingPanel {
           anchors.fill: parent
           radius: Core.Style.radiusM
           source: Services.Media.trackArtUrl
-          // Album covers can be much larger than the panel; bound decoded size.
-          sourceSize: Qt.size(root.panelWidth, root.panelWidth)
+          // Album covers can be much larger than the tile; bound decoded size.
+          sourceSize: Qt.size(root._coverSize * 2, root._coverSize * 2)
 
           // A new track's art fades in over the old frame instead of flashing
           // the placeholder between the two.
@@ -143,43 +175,20 @@ Components.SlidingPanel {
             Components.AnimNormal {}
           }
         }
-      }
 
-      // --- Track info ---
-      ColumnLayout {
-        Layout.fillWidth: true
-        spacing: Core.Style.spaceXXS
-
-        Components.Text {
-          Layout.fillWidth: true
-          text: Services.Media.trackTitle || "Unknown track"
-          size: Core.Style.fontL
-          weight: Core.Style.weightBold
-        }
-
-        Components.Text {
-          Layout.fillWidth: true
-          visible: Services.Media.trackArtist !== ""
-          text: Services.Media.trackArtist
-          size: Core.Style.fontM
-          color: Core.Theme.textDim
-        }
-
-        Components.Text {
-          Layout.fillWidth: true
-          visible: Services.Media.trackAlbum !== ""
-          text: Services.Media.trackAlbum
-          size: Core.Style.fontS
-          color: Core.Theme.textMuted
+        MouseArea {
+          anchors.fill: parent
+          enabled: Services.Media.active?.canRaise ?? false
+          cursorShape: Qt.PointingHandCursor
+          onClicked: Services.Media.raise()
         }
       }
 
-      // --- Seek bar ---
       ColumnLayout {
         Layout.fillWidth: true
-        spacing: Core.Style.spaceXXS
-        visible: Services.Media.lengthSupported
+        spacing: Core.Style.spaceXS
 
+        // --- Seek bar ---
         // Seeks once, on release. Seeking on every step of a drag sent a
         // SetPosition per pixel, and the position poll dragged the handle back
         // under the pointer between them.
@@ -187,6 +196,7 @@ Components.SlidingPanel {
           id: seekBar
 
           Layout.fillWidth: true
+          visible: Services.Media.lengthSupported
           enabled: Services.Media.canSeek
           value: Services.Media.progress
           liveUpdate: false
@@ -200,6 +210,7 @@ Components.SlidingPanel {
 
         RowLayout {
           Layout.fillWidth: true
+          visible: Services.Media.lengthSupported
 
           // Follows the handle while dragging, so the time you will land on
           // shows before you let go.
@@ -217,131 +228,189 @@ Components.SlidingPanel {
             color: Core.Theme.textMuted
           }
         }
-      }
 
-      // --- Transport ---
-      RowLayout {
-        Layout.fillWidth: true
-        Layout.alignment: Qt.AlignHCenter
-        spacing: Core.Style.spaceM
+        // --- Transport ---
+        RowLayout {
+          Layout.fillWidth: true
+          spacing: Core.Style.spaceXS
 
-        Components.Button {
-          icon: "shuffle"
-          iconSize: Core.Style.fontM
-          visible: Services.Media.shuffleSupported
-          iconColor: Services.Media.active?.shuffle ? root.artColor : Core.Theme.textDim
-          tooltipText: "Shuffle"
-          onClicked: Services.Media.toggleShuffle()
-        }
-
-        Components.Spacer {}
-
-        Components.Button {
-          icon: "skip-previous"
-          iconSize: Core.Style.fontXL
-          enabled: Services.Media.canGoPrevious
-          tooltipText: "Previous"
-          onClicked: Services.Media.previous()
-        }
-
-        Components.Button {
-          variant: "primary"
-          icon: Services.Media.statusIcon
-          iconSize: Core.Style.fontXL
-          padding: Core.Style.spaceM
-          backgroundColor: root.artColor
-          hoverColor: Qt.lighter(root.artColor, 1.15)
-          tooltipText: Services.Media.isPlaying ? "Pause" : "Play"
-          enabled: Services.Media.isPlaying ? Services.Media.canPause : Services.Media.canPlay
-          onClicked: Services.Media.playPause()
-        }
-
-        Components.Button {
-          icon: "skip-next"
-          iconSize: Core.Style.fontXL
-          enabled: Services.Media.canGoNext
-          tooltipText: "Next"
-          onClicked: Services.Media.next()
-        }
-
-        Components.Spacer {}
-
-        Components.Button {
-          icon: {
-            if (!Services.Media.active)
-              return "repeat";
-            return Services.Media.active.loopState === MprisLoopState.Track ? "repeat-one" : "repeat";
+          Components.Button {
+            icon: "shuffle"
+            iconSize: Core.Style.fontM
+            visible: Services.Media.shuffleSupported
+            iconColor: Services.Media.active?.shuffle ? root.artColor : Core.Theme.textDim
+            tooltipText: "Shuffle"
+            onClicked: Services.Media.toggleShuffle()
           }
-          iconSize: Core.Style.fontM
-          visible: Services.Media.loopSupported
-          iconColor: (Services.Media.active?.loopState ?? MprisLoopState.None) !== MprisLoopState.None ? root.artColor : Core.Theme.textDim
-          tooltipText: "Repeat"
-          onClicked: Services.Media.cycleLoop()
+
+          Components.Spacer {}
+
+          Components.Button {
+            icon: "skip-previous"
+            iconSize: Core.Style.fontL
+            enabled: Services.Media.canGoPrevious
+            tooltipText: "Previous"
+            onClicked: Services.Media.previous()
+          }
+
+          Components.Button {
+            variant: "primary"
+            icon: Services.Media.statusIcon
+            iconSize: Core.Style.fontL
+            backgroundColor: root.artColor
+            hoverColor: Qt.lighter(root.artColor, 1.15)
+            tooltipText: Services.Media.isPlaying ? "Pause" : "Play"
+            enabled: Services.Media.isPlaying ? Services.Media.canPause : Services.Media.canPlay
+            onClicked: Services.Media.playPause()
+          }
+
+          Components.Button {
+            icon: "skip-next"
+            iconSize: Core.Style.fontL
+            enabled: Services.Media.canGoNext
+            tooltipText: "Next"
+            onClicked: Services.Media.next()
+          }
+
+          Components.Spacer {}
+
+          Components.Button {
+            icon: (Services.Media.active?.loopState ?? MprisLoopState.None) === MprisLoopState.Track ? "repeat-one" : "repeat"
+            iconSize: Core.Style.fontM
+            visible: Services.Media.loopSupported
+            iconColor: (Services.Media.active?.loopState ?? MprisLoopState.None) !== MprisLoopState.None ? root.artColor : Core.Theme.textDim
+            tooltipText: "Repeat"
+            onClicked: Services.Media.cycleLoop()
+          }
         }
       }
     }
   }
 
-  // === Player volume ===
-  // A slider, not a read-out: this is the player's own PipeWire stream, so it
-  // is the one volume control that works for a player that ignores MPRIS
-  // Volume (see the note in services/Media.qml).
-  RowLayout {
+  // === The player's own volume ===
+  // The player's PipeWire stream, so it is the one volume control that works
+  // for a player that ignores MPRIS Volume (see the note in services/Media.qml).
+  Components.Slider {
+    id: volumeBar
+
     Layout.fillWidth: true
     visible: Services.Media.hasPlayer && Services.Media.volumeSupported
-    spacing: Core.Style.spaceS
+    value: Services.Media.volume
+    maxValue: 1.0
+    trackHeight: Core.Style.px(34)
+    handleSize: 0
+    trackRadius: Core.Style.radiusM
+    trackColor: Core.Theme.cardBg
+    progressColor: Core.Theme.alpha(Services.Media.volumeMuted ? Core.Theme.error : root.tint, 0.3)
+    onValueUpdated: newValue => Services.Media.setVolume(newValue)
 
     Components.Button {
+      id: muteButton
+
+      anchors.left: parent.left
+      anchors.leftMargin: Core.Style.px(2)
+      anchors.verticalCenter: parent.verticalCenter
       icon: Services.Media.volumeMuted ? "volume-mute" : "volume-high"
-      iconSize: Core.Style.fontM
       iconColor: Services.Media.volumeMuted ? Core.Theme.error : Core.Theme.text
       tooltipText: Services.Media.volumeMuted ? "Unmute this player" : "Mute this player"
       enabled: Services.Media.stream !== null
+      // Keep the icon at full strength when it is not a button here.
+      opacity: 1
       onClicked: Services.Media.toggleVolumeMute()
     }
 
-    Components.Slider {
-      Layout.fillWidth: true
-      value: Services.Media.volume
-      maxValue: 1.0
-      progressColor: Services.Media.volumeMuted ? Core.Theme.error : root.tint
-      onValueUpdated: newValue => Services.Media.setVolume(newValue)
+    Components.Text {
+      anchors.left: muteButton.right
+      anchors.right: volumeText.left
+      anchors.rightMargin: Core.Style.spaceS
+      anchors.verticalCenter: parent.verticalCenter
+      text: Services.Media.identity
+    }
+
+    Components.Text {
+      id: volumeText
+
+      anchors.right: parent.right
+      anchors.rightMargin: Core.Style.spaceM
+      anchors.verticalCenter: parent.verticalCenter
+      text: Services.Media.volumeMuted ? "Muted" : `${Math.round(Services.Media.volume * 100)}%`
+      size: Core.Style.fontS
+      color: Core.Theme.textDim
     }
   }
 
-  // === Player picker ===
-  Components.Collapsible {
+  // === The other players ===
+  ColumnLayout {
     Layout.fillWidth: true
-    title: "Players"
-    icon: "playlist"
-    visible: Services.Media.players.length > 1
+    visible: Services.Media.others.length > 0
+    spacing: Core.Style.spaceXXS
+
+    Components.Text {
+      Layout.leftMargin: Core.Style.spaceXS
+      Layout.bottomMargin: Core.Style.spaceXXS
+      text: "Also open"
+      size: Core.Style.fontS
+      color: Core.Theme.textMuted
+    }
 
     Repeater {
-      model: Services.Media.players
+      model: ScriptModel {
+        values: Services.Media.others
+      }
 
-      delegate: Components.ListRow {
-        id: playerCard
+      delegate: Rectangle {
+        id: other
 
         required property var modelData
 
-        readonly property bool isActive: Services.Media.active?.dbusName === modelData.dbusName
+        Layout.fillWidth: true
+        implicitHeight: otherCells.implicitHeight + Core.Style.spaceXS * 2
+        radius: Core.Style.radiusS
+        color: otherHover.hovered ? Core.Theme.surface : Core.Theme.transparent
 
-        dense: true
-        interactive: !isActive
-        hoverEnabled: !isActive
+        // A click moves this player into the card.
+        MouseArea {
+          anchors.fill: parent
+          cursorShape: Qt.PointingHandCursor
+          onClicked: Services.Media.selectPlayer(other.modelData.dbusName)
+        }
 
-        backgroundColor: isActive ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTint) : Core.Theme.transparent
-        borderColor: isActive ? Core.Theme.accent : Core.Theme.transparent
-        borderWidth: isActive ? Core.Style.borderThin : 0
+        RowLayout {
+          id: otherCells
 
-        icon: modelData.isPlaying ? "play" : "pause"
-        iconSize: Core.Style.fontM
-        iconColor: isActive ? Core.Theme.accent : Core.Theme.textDim
-        title: modelData.identity || modelData.dbusName
-        titleColor: isActive ? Core.Theme.accent : Core.Theme.text
-        trailingIcon: isActive ? "check" : ""
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          anchors.leftMargin: Core.Style.spaceXS
+          anchors.rightMargin: Core.Style.spaceS
+          spacing: Core.Style.spaceS
 
-        onClicked: Services.Media.selectPlayer(playerCard.modelData.dbusName)
+          Components.Button {
+            variant: "secondary"
+            icon: other.modelData.isPlaying ? "pause" : "play"
+            iconSize: Core.Style.fontM
+            padding: Core.Style.spaceXS
+            tooltipText: other.modelData.isPlaying ? "Pause" : "Play"
+            onClicked: other.modelData.togglePlaying()
+          }
+
+          Components.Text {
+            Layout.fillWidth: true
+            text: other.modelData.trackTitle || other.modelData.identity
+            weight: Core.Style.weightBold
+          }
+
+          Components.Text {
+            visible: other.modelData.trackTitle !== ""
+            text: other.modelData.identity
+            size: Core.Style.fontS
+            color: Core.Theme.textMuted
+          }
+        }
+
+        HoverHandler {
+          id: otherHover
+        }
       }
     }
   }
