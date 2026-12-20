@@ -36,8 +36,19 @@ probed on 0.56.2:
   `^quickshell-.*`. A pattern that matches nothing raises no error.
 - `release = true` is a bind option. A modifier's state can change between a press and
   its release, so a hold-to-act pair belongs on a key without modifiers.
+- A release bind on a modifier (`"Alt_L"`) is unreliable: it does not run after
+  another bind took a key while the modifier was held, unless it has
+  `transparent = true`, and never while another key is still down. A release bind in
+  a submap is matched against the submap at the key's press. For "the modifier was let
+  go", use the key event below.
+- `hl.bind` returns the bind: `set_enabled(false)` parks it, `remove()` deletes it.
+- `hl.dispatch(hl.dsp.event("text"))` reaches the shell as the raw event `custom` with
+  `text` as its data, spaces included.
+- While a layer surface with exclusive keyboard focus is mapped, Hyprland refuses to
+  focus a window.
 - `hl.on("input.keyboard.key", fn)` hands `fn` a key code, a time in ms and a state
-  (1 down, 0 up) for every keyboard device.
+  (1 down, 0 up) for every keyboard device. It runs before binds and before the app
+  gets the key, and the code is the evdev code plus 8 (left Alt 64, right Alt 108).
 - `hl.dsp.exec_cmd` hands its string to a shell whole: a script of several lines works.
 - `hl.dispatch(x)` runs a dispatcher object or a function, also from `hyprctl eval`. A
   dispatcher object is a plain value: the one handed to `hl.bind` can be kept in a

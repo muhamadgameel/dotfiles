@@ -54,7 +54,9 @@ hl = {
   dsp = node("hl.dsp"),
   bind = function(keys, action, opts)
     calls[#calls + 1] = { keys = keys, action = action, opts = opts or {} }
+    return { set_enabled = function() end }
   end,
+  on = function() end,
   dispatch = function(action)
     dispatched[#dispatched + 1] = action
   end,

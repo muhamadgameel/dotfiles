@@ -73,6 +73,63 @@ bind(
 	{ description = "Move tab back in group" }
 )
 
+-- Alt+Tab walks the windows by last use, and letting go of Alt focuses the pick.
+-- The shell draws the row from the "switcher" event (modules/popups/WindowSwitcher.qml).
+
+local switcher = { windows = {}, index = 1 }
+local leaveSwitcher
+
+local function endSwitch(focus)
+	local address = switcher.windows[switcher.index]
+	if not address then
+		return
+	end
+	local moved = switcher.index > 1
+	switcher.windows = {}
+	leaveSwitcher:set_enabled(false)
+	hl.dispatch(hl.dsp.event("switcher"))
+	if focus and moved then
+		hl.dispatch(hl.dsp.focus({ window = "address:" .. address }))
+	end
+end
+
+local function switch(step)
+	return function()
+		if #switcher.windows == 0 then
+			local windows = hl.get_windows()
+			table.sort(windows, function(a, b)
+				return a.focus_history_id < b.focus_history_id
+			end)
+			for _, window in ipairs(windows) do
+				if window.mapped then
+					table.insert(switcher.windows, window.address)
+				end
+			end
+			if #switcher.windows == 0 then
+				return
+			end
+			switcher.index = 1
+			leaveSwitcher:set_enabled(true)
+		end
+		switcher.index = (switcher.index - 1 + step) % #switcher.windows + 1
+		hl.dispatch(hl.dsp.event(("switcher %d %s"):format(switcher.index, table.concat(switcher.windows, " "))))
+	end
+end
+
+hl.bind("ALT + Tab", switch(1), { repeating = true, description = "Switch windows by last use" })
+hl.bind("ALT + SHIFT + Tab", switch(-1), { repeating = true, description = "Switch windows, backwards" })
+leaveSwitcher = hl.bind("ALT + Escape", function()
+	endSwitch(false)
+end, { description = "Leave the window switcher" })
+leaveSwitcher:set_enabled(false)
+
+-- By key code: a release bind on Alt does not run while Tab is still down.
+hl.on("input.keyboard.key", function(code, _, state)
+	if state == 0 and (code == 64 or code == 108) then
+		endSwitch(true)
+	end
+end)
+
 -- Picture-in-picture the active window; a second press puts it back.
 local pip_saved = {} -- window address -> where a floating window was
 

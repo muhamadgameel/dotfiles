@@ -3,3 +3,4 @@ module modules.popups
 NotificationPopups 1.0 NotificationPopups.qml
 OSD 1.0 OSD.qml
 TooltipWindow 1.0 TooltipWindow.qml
+WindowSwitcher 1.0 WindowSwitcher.qml

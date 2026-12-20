@@ -17,9 +17,9 @@ import "services" as Services
 /**
 * shell.qml - entry point
 *
-* Builds the four things that exist for the whole session: the bar (one window
-* per screen, which owns the panels), the OSD, the notification popups, and the
-* external-control surfaces. Everything else is a service singleton pulled in on
+* Builds the five things that exist for the whole session: the bar (one window
+* per screen, which owns the panels), the OSD, the notification popups, the
+* window switcher, and the external-control surfaces. Everything else is a service singleton pulled in on
 * first use, or a panel built lazily by BarWindow.
 *
 * This is also where Logger's level is set. Logger cannot read Config itself -
@@ -63,6 +63,9 @@ ShellRoot {
 
   // === Transient notification popups ===
   Popups.NotificationPopups {}
+
+  // === Alt+Tab's row of window previews ===
+  Popups.WindowSwitcher {}
 
   // === The shared tooltip ===
   // Built here and handed to Services.Tooltip, so that service never has to
