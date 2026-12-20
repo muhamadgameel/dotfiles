@@ -4,7 +4,8 @@
 # Prints the reload lines the shell logged in the last 30 seconds (QS_WINDOW to
 # change). With none, and the edited file's directory given, it nudges the file
 # watcher there, since a file replaced by rename can be missed, and looks again.
-# Exit status: 0 the last reload loaded, 1 it failed or none happened.
+# Exit status: 0 the last reload loaded, 1 it failed, left a file unloaded
+# ("X is not a type": reload once more) or none happened.
 
 set -euo pipefail
 window=${QS_WINDOW:-30}
@@ -12,8 +13,8 @@ window=${QS_WINDOW:-30}
 reloads() {
   journalctl --user -u quickshell --since "-$window seconds" --no-pager -o short-precise |
     sed -E 's/\x1b\[[0-9;]*m//g' |
-    grep -E -A8 'Configuration Loaded|Failed to load configuration' |
-    grep -E 'Configuration Loaded|Failed to load configuration|caused by|ERROR' || true
+    grep -E -B8 -A8 'Configuration Loaded|Failed to load configuration' |
+    grep -E 'Configuration Loaded|Failed to load configuration|caused by|ERROR|is not a type' || true
 }
 
 out=$(reloads)
@@ -28,4 +29,5 @@ if [[ -z $out ]]; then
   exit 1
 fi
 cut -c1-220 <<<"$out" | tail -12
-[[ $(grep -E 'Configuration Loaded|Failed to load configuration' <<<"$out" | tail -1) == *'Configuration Loaded'* ]]
+last=$(grep -E 'Configuration Loaded|Failed to load configuration|is not a type' <<<"$out" | tail -2)
+[[ ${last##*$'\n'} == *'Configuration Loaded'* && $last != *'is not a type'* ]]

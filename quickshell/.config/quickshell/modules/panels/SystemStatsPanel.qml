@@ -14,14 +14,14 @@ import "../../services" as Services
 *
 * The header is a verdict in words, and under it come one dial per resource,
 * the last two minutes of CPU, memory and GPU on one chart, and the largest
-* apps with their CPU, memory and GPU memory. The sections below hold the
-* detail:
-* - CPU clocks, with per-core breakdown
-* - Swap
-* - GPU VRAM and power (NVIDIA)
-* - Battery health and cycles
-* - Network throughput
-* - Disk I/O
+* apps with their CPU, memory and GPU memory. A click on a dial puts that
+* resource's detail in the chart's place, and a reading past its warning
+* level does the same by itself:
+* - CPU: load per thread, clocks and load average
+* - Memory: its own history, and swap
+* - GPU: VRAM and power (NVIDIA)
+* - Disk: space, and read and write history
+* The last lines are network and disk activity, and the battery.
 */
 Components.SlidingPanel {
   id: root
@@ -37,13 +37,15 @@ Components.SlidingPanel {
   RowLayout {
     Layout.fillWidth: true
     uniformCellSizes: true
-    spacing: 0
+    spacing: Core.Style.spaceXS
 
     Dial {
       label: "CPU"
       value: Services.SystemStats.cpuUsage / 100
       detail: Services.SystemStats.hasCpuTemp ? Core.Utils.formatTemp(Services.SystemStats.cpuTemp) : "load " + Services.SystemStats.loadAverage[0].toFixed(2)
       status: root._worse(Services.SystemStats.cpuUsageStatus, Services.SystemStats.cpuTempStatus)
+      selected: root._detail === "cpu"
+      onPicked: root._pick("cpu")
     }
 
     Dial {
@@ -51,6 +53,8 @@ Components.SlidingPanel {
       value: Services.SystemStats.memPercent / 100
       detail: Core.Utils.formatBytes(Services.SystemStats.memUsed, 1)
       status: Services.SystemStats.memStatus
+      selected: root._detail === "memory"
+      onPicked: root._pick("memory")
     }
 
     Dial {
@@ -59,6 +63,8 @@ Components.SlidingPanel {
       value: Services.SystemStats.gpuUsage / 100
       detail: Services.SystemStats.hasGpuTemp ? Core.Utils.formatTemp(Services.SystemStats.gpuTemp) : Core.Utils.formatBytes(Services.SystemStats.gpuMemUsed, 1)
       status: Services.SystemStats.gpuTempStatus
+      selected: root._detail === "gpu"
+      onPicked: root._pick("gpu")
     }
 
     Dial {
@@ -66,12 +72,15 @@ Components.SlidingPanel {
       value: Services.SystemStats.diskPercent / 100
       detail: Core.Utils.formatBytes(Services.SystemStats.diskTotal - Services.SystemStats.diskUsed, 0) + " free"
       status: Services.SystemStats.diskStatus
+      selected: root._detail === "disk"
+      onPicked: root._pick("disk")
     }
   }
 
   Components.Divider {}
 
   ColumnLayout {
+    visible: root._detail === "timeline"
     Layout.fillWidth: true
     spacing: Core.Style.spaceXS
 
@@ -81,7 +90,7 @@ Components.SlidingPanel {
 
       Components.Text {
         Layout.fillWidth: true
-        text: timelineHover.hovered ? root._ago(root._timelineAge) : "Last " + Core.Utils.formatDuration(Services.SystemStats.historyLength * Services.SystemStats.pollingInterval / 1000)
+        text: timelineHover.hovered ? root._ago(root._timelineAge) : root._window
         size: Core.Style.fontS
         color: Core.Theme.textDim
       }
@@ -186,6 +195,201 @@ Components.SlidingPanel {
     }
   }
 
+  ColumnLayout {
+    visible: root._detail === "cpu"
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceXS
+
+    DetailHeader {
+      text: root._cpuDetail()
+
+      // Runnable tasks, averaged over 1, 5 and 15 minutes. Past one per thread
+      // the machine has more work than it can run at once.
+      Components.Text {
+        text: "load " + Services.SystemStats.loadAverage.map(v => v.toFixed(2)).join(" · ")
+        size: Core.Style.fontS
+        color: Services.SystemStats.loadAverage[0] > Services.SystemStats.cpuCoreCount ? Core.Theme.warning : Core.Theme.textDim
+      }
+    }
+
+    // One square per thread, brighter with load.
+    //
+    // Bound to cpuCoreCount, not the cpuCores array: the array is replaced on
+    // every poll, which would rebuild every square each time.
+    GridLayout {
+      Layout.fillWidth: true
+      Layout.preferredHeight: Core.Style.px(46)
+      columns: Math.max(1, Math.min(16, Services.SystemStats.cpuCoreCount))
+      rowSpacing: Core.Style.px(3)
+      columnSpacing: Core.Style.px(3)
+      uniformCellWidths: true
+      uniformCellHeights: true
+
+      Repeater {
+        model: Services.SystemStats.cpuCoreCount
+
+        Rectangle {
+          id: thread
+
+          required property int index
+
+          readonly property real usage: Services.SystemStats.cpuCores[thread.index] ?? 0
+
+          Layout.fillWidth: true
+          Layout.fillHeight: true
+          radius: Core.Style.px(3)
+          border.width: root._thread === thread.index ? Core.Style.borderThin : 0
+          border.color: Core.Theme.text
+          color: Core.Theme.alpha(Core.Theme.statusColor(Services.SystemStats.statusLevel(thread.usage, Config.Config.cpuUsageWarning, Config.Config.cpuUsageCritical)), 0.12 + 0.88 * thread.usage / 100)
+
+          // The next square's entry comes before this one's exit.
+          HoverHandler {
+            onHoveredChanged: {
+              if (hovered)
+                root._thread = thread.index;
+              else if (root._thread === thread.index)
+                root._thread = -1;
+            }
+          }
+        }
+      }
+    }
+
+    Components.Text {
+      text: [Services.SystemStats.cpuGovernor, Services.SystemStats.cpuEpp].filter(part => part !== "").join(" · ")
+      size: Core.Style.fontXS
+      color: Core.Theme.textMuted
+    }
+  }
+
+  ColumnLayout {
+    visible: root._detail === "memory"
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceXS
+
+    DetailHeader {
+      text: Core.Utils.formatBytes(Services.SystemStats.memUsed, 1) + " of " + Core.Utils.formatBytes(Services.SystemStats.memTotal, 1)
+
+      Components.Text {
+        text: `${root._window}: ${Core.Utils.formatBytes(memGraph.low, 1)} – ${Core.Utils.formatBytes(memGraph.peak, 1)}`
+        size: Core.Style.fontS
+        color: Core.Theme.textDim
+      }
+    }
+
+    // RAM never approaches zero, so this axis holds the window's own range.
+    Components.Sparkline {
+      id: memGraph
+
+      Layout.fillWidth: true
+      implicitHeight: Core.Style.px(46)
+      values: Services.SystemStats.memHistory
+      count: Services.SystemStats.historyLength
+      color: Core.Theme.accentAlt
+      zoomToRange: true
+      minimumSpan: Services.SystemStats.memTotal * 0.05
+      // The floor is not zero here, so an area beneath the line would mean nothing.
+      fillOpacity: 0
+    }
+
+    Components.Text {
+      visible: Services.SystemStats.hasSwap
+      text: "swap " + Core.Utils.formatBytes(Services.SystemStats.swapUsed, 1) + " of " + Core.Utils.formatBytes(Services.SystemStats.swapTotal, 1)
+      size: Core.Style.fontXS
+      color: Services.SystemStats.swapPercent > 50 ? Core.Theme.warning : Core.Theme.textMuted
+    }
+  }
+
+  ColumnLayout {
+    visible: root._detail === "gpu"
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceXS
+
+    DetailHeader {
+      text: Services.SystemStats.gpuName.replace(/^NVIDIA (GeForce )?/, "")
+
+      Components.Text {
+        text: Services.SystemStats.gpuThrottle
+        size: Core.Style.fontS
+        color: Core.Theme.warning
+      }
+    }
+
+    Components.ProgressRow {
+      label: "VRAM"
+      labelInfo: Core.Utils.formatBytes(Services.SystemStats.gpuMemUsed, 1) + " / " + Core.Utils.formatBytes(Services.SystemStats.gpuMemTotal, 1)
+      value: Services.SystemStats.gpuMemUsed / Services.SystemStats.gpuMemTotal
+      progressColor: Core.Theme.accentAlt
+      progressHeight: Core.Style.progressHeightM
+      showPercentage: false
+    }
+
+    Components.ProgressRow {
+      visible: Services.SystemStats.gpuPowerLimit > 0
+      label: "Power"
+      labelInfo: Math.round(Services.SystemStats.gpuPower) + " / " + Math.round(Services.SystemStats.gpuPowerLimit) + " W"
+      value: Services.SystemStats.gpuPower / Services.SystemStats.gpuPowerLimit
+      progressColor: Core.Theme.accentAlt
+      progressHeight: Core.Style.progressHeightM
+      showPercentage: false
+    }
+
+    Components.ProgressRow {
+      visible: Services.SystemStats.hasGpuTemp
+      label: "Temperature"
+      labelInfo: Core.Utils.formatTemp(Services.SystemStats.gpuTemp) + " · critical at " + Core.Utils.formatTemp(Config.Config.gpuTempCritical)
+      value: Services.SystemStats.gpuTemp / Config.Config.gpuTempCritical
+      progressColor: Core.Theme.statusColor(Services.SystemStats.gpuTempStatus, Core.Theme.accentAlt)
+      progressHeight: Core.Style.progressHeightM
+      showPercentage: false
+    }
+  }
+
+  ColumnLayout {
+    visible: root._detail === "disk"
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceXS
+
+    DetailHeader {
+      text: Core.Utils.formatBytes(Services.SystemStats.diskUsed, 0) + " of " + Core.Utils.formatBytes(Services.SystemStats.diskTotal, 0) + " on " + Services.SystemStats.diskMount
+
+      Components.Text {
+        text: "read " + Core.Utils.formatSpeed(Services.SystemStats.diskReadSpeed)
+        size: Core.Style.fontS
+        color: Core.Theme.success
+      }
+
+      Components.Text {
+        text: "write " + Core.Utils.formatSpeed(Services.SystemStats.diskWriteSpeed)
+        size: Core.Style.fontS
+        color: Core.Theme.accent
+      }
+    }
+
+    // Both directions share one scale, so reads and writes stay comparable.
+    Item {
+      Layout.fillWidth: true
+      implicitHeight: Core.Style.px(64)
+
+      Components.Sparkline {
+        anchors.fill: parent
+        values: Services.SystemStats.diskReadHistory
+        count: Services.SystemStats.historyLength
+        scaleMax: Services.SystemStats.diskHistoryPeak
+        color: Core.Theme.success
+      }
+
+      Components.Sparkline {
+        anchors.fill: parent
+        values: Services.SystemStats.diskWriteHistory
+        count: Services.SystemStats.historyLength
+        scaleMax: Services.SystemStats.diskHistoryPeak
+        color: Core.Theme.accent
+        label: "peak " + Core.Utils.formatSpeed(Services.SystemStats.diskHistoryPeak)
+      }
+    }
+  }
+
   Components.Divider {}
 
   ColumnLayout {
@@ -256,269 +460,36 @@ Components.SlidingPanel {
     }
   }
 
-  // ═══════════════════════════════════════════════════════════════════
-  // CPU SECTION
-  // ═══════════════════════════════════════════════════════════════════
+  Components.Divider {}
 
-  Components.SectionHeader {
-    icon: "cpu"
-    title: "CPU"
-
-    // Runnable tasks, averaged over 1, 5 and 15 minutes. Past one per thread
-    // the machine has more work than it can run at once.
-    Components.Text {
-      text: "load " + Services.SystemStats.loadAverage.map(v => v.toFixed(2)).join(" · ")
-      size: Core.Style.fontXS
-      color: Services.SystemStats.loadAverage[0] > Services.SystemStats.cpuCoreCount ? Core.Theme.warning : Core.Theme.textDim
-    }
-  }
-
-  Components.Text {
-    text: root._cpuDetail()
-    size: Core.Style.fontXS
-    color: Core.Theme.textMuted
-  }
-
-  // Per-core breakdown.
-  //
-  // Bound to cpuCoreCount, not the cpuCores array: the array is replaced on
-  // every poll, which rebuilt every delegate twice a second - and on a machine
-  // with 32+ threads that is the whole section.
-  Components.Collapsible {
-    title: "Per-Core Details"
+  ColumnLayout {
     Layout.fillWidth: true
-    visible: Services.SystemStats.cpuCoreCount > 0
+    spacing: Core.Style.spaceXS
 
-    Repeater {
-      model: Services.SystemStats.cpuCoreCount
+    RowLayout {
+      Layout.fillWidth: true
+      spacing: Core.Style.spaceS
 
-      Components.ProgressRow {
-        id: coreRow
+      Components.Text {
+        Layout.fillWidth: true
+        text: `Network ${Core.Icons.get("arrow-down")} ${Core.Utils.formatSpeed(Services.SystemStats.netDownSpeed)}  ${Core.Icons.get("arrow-up")} ${Core.Utils.formatSpeed(Services.SystemStats.netUpSpeed)}`
+        size: Core.Style.fontXS
+        color: Core.Theme.textDim
+      }
 
-        required property int index
-
-        readonly property real usage: Services.SystemStats.cpuCores[index] ?? 0
-
-        readonly property real freq: Services.SystemStats.cpuFreqs[index] ?? 0
-
-        label: "Core " + index
-        labelInfo: (freq > 0 ? Core.Utils.formatFrequency(freq) + " · " : "") + Math.round(usage) + "%"
-        value: usage / 100
-        progressColor: Core.Theme.statusColor(Services.SystemStats.statusLevel(usage, Config.Config.cpuUsageWarning, Config.Config.cpuUsageCritical), Core.Theme.accentAlt)
-        progressHeight: Core.Style.progressHeightS
-        showPercentage: false
+      Components.Text {
+        text: `Disk read ${Core.Utils.formatSpeed(Services.SystemStats.diskReadSpeed)} · write ${Core.Utils.formatSpeed(Services.SystemStats.diskWriteSpeed)}`
+        size: Core.Style.fontXS
+        color: Core.Theme.textDim
       }
     }
-  }
-
-  // ═══════════════════════════════════════════════════════════════════
-  // MEMORY SECTION
-  // ═══════════════════════════════════════════════════════════════════
-
-  Components.SectionHeader {
-    icon: "memory"
-    title: "Memory"
 
     Components.Text {
-      visible: Services.SystemStats.hasSwap
-      text: "swap " + Core.Utils.formatBytes(Services.SystemStats.swapUsed, 1) + " / " + Core.Utils.formatBytes(Services.SystemStats.swapTotal, 1)
-      size: Core.Style.fontXS
-      color: Services.SystemStats.swapPercent > 50 ? Core.Theme.warning : Core.Theme.textDim
-    }
-  }
-
-  Components.ProgressRow {
-    visible: Services.SystemStats.swapUsed > 0
-    label: "Swap"
-    labelInfo: Core.Utils.formatBytes(Services.SystemStats.swapUsed, 1) + " / " + Core.Utils.formatBytes(Services.SystemStats.swapTotal, 1)
-    value: Services.SystemStats.swapPercent / 100
-    progressColor: Services.SystemStats.swapPercent > 50 ? Core.Theme.warning : Core.Theme.accentAlt
-    progressHeight: Core.Style.progressHeightM
-    showPercentage: false
-  }
-
-  // ═══════════════════════════════════════════════════════════════════
-  // GPU SECTION
-  // ═══════════════════════════════════════════════════════════════════
-
-  Components.SectionHeader {
-    visible: Services.SystemStats.hasGpuDetails
-    icon: "gpu"
-    title: "GPU"
-
-    Components.Text {
-      text: Services.SystemStats.gpuName.replace(/^NVIDIA (GeForce )?/, "")
+      visible: Services.SystemStats.hasBattery
+      text: root._batteryDetail()
       size: Core.Style.fontXS
       color: Core.Theme.textDim
     }
-  }
-
-  Components.ProgressRow {
-    visible: Services.SystemStats.hasGpuDetails
-    label: "VRAM"
-    labelInfo: Core.Utils.formatBytes(Services.SystemStats.gpuMemUsed, 1) + " / " + Core.Utils.formatBytes(Services.SystemStats.gpuMemTotal, 1)
-    value: Services.SystemStats.gpuMemUsed / Services.SystemStats.gpuMemTotal
-    progressColor: Core.Theme.accentAlt
-    progressHeight: Core.Style.progressHeightM
-    showPercentage: false
-  }
-
-  Components.ProgressRow {
-    visible: Services.SystemStats.hasGpuDetails && Services.SystemStats.gpuPowerLimit > 0
-    label: "Power"
-    labelInfo: Math.round(Services.SystemStats.gpuPower) + " / " + Math.round(Services.SystemStats.gpuPowerLimit) + " W"
-    value: Services.SystemStats.gpuPower / Services.SystemStats.gpuPowerLimit
-    progressColor: Core.Theme.accentAlt
-    progressHeight: Core.Style.progressHeightM
-    showPercentage: false
-  }
-
-  Components.Text {
-    visible: Services.SystemStats.hasGpuDetails && Services.SystemStats.gpuThrottle !== ""
-    text: Services.SystemStats.gpuThrottle
-    size: Core.Style.fontS
-    color: Core.Theme.warning
-  }
-
-  // ═══════════════════════════════════════════════════════════════════
-  // BATTERY SECTION
-  // ═══════════════════════════════════════════════════════════════════
-
-  Components.SectionHeader {
-    visible: Services.SystemStats.hasBattery
-    icon: "battery-full"
-    title: "Battery"
-
-    Components.Text {
-      text: Services.SystemStats.batteryStatus
-      size: Core.Style.fontXS
-      color: Core.Theme.textDim
-    }
-  }
-
-  Components.ProgressRow {
-    visible: Services.SystemStats.hasBattery
-    label: "Charge"
-    labelInfo: Math.round(Services.SystemStats.batteryCharge) + "%"
-    value: Services.SystemStats.batteryCharge / 100
-    progressColor: Services.SystemStats.batteryCharge <= 15 && Services.SystemStats.batteryDischarging ? Core.Theme.error : Core.Theme.accent
-    progressHeight: Core.Style.progressHeightL
-    showPercentage: false
-  }
-
-  // What a full charge holds now, against what it held new.
-  Components.ProgressRow {
-    visible: Services.SystemStats.hasBattery
-    label: "Health"
-    labelInfo: `${Services.SystemStats.batteryFull.toFixed(1)} / ${Services.SystemStats.batteryDesign.toFixed(1)} Wh`
-    value: Services.SystemStats.batteryHealth / 100
-    progressColor: Services.SystemStats.batteryHealth < 70 ? Core.Theme.warning : Core.Theme.accentAlt
-    progressHeight: Core.Style.progressHeightM
-    showPercentage: false
-  }
-
-  Components.Text {
-    visible: Services.SystemStats.hasBattery
-    text: root._batteryDetail()
-    size: Core.Style.fontXS
-    color: Core.Theme.textMuted
-  }
-
-  // ═══════════════════════════════════════════════════════════════════
-  // NETWORK SECTION
-  // ═══════════════════════════════════════════════════════════════════
-
-  Components.SectionHeader {
-    icon: "network"
-    title: "Network"
-
-    Components.Text {
-      text: Services.SystemStats.netInterface
-      size: Core.Style.fontXS
-      color: Core.Theme.textDim
-    }
-
-    Components.Text {
-      text: Core.Icons.get("arrow-down") + " " + Core.Utils.formatSpeed(Services.SystemStats.netDownSpeed)
-      size: Core.Style.fontXS
-      color: Core.Theme.success
-    }
-
-    Components.Text {
-      text: Core.Icons.get("arrow-up") + " " + Core.Utils.formatSpeed(Services.SystemStats.netUpSpeed)
-      size: Core.Style.fontXS
-      color: Core.Theme.accent
-    }
-  }
-
-  // Both directions share one scale, so up and down stay comparable.
-  Item {
-    Layout.fillWidth: true
-    implicitHeight: Core.Style.sparklineHeight
-
-    Components.Sparkline {
-      anchors.fill: parent
-      values: Services.SystemStats.netDownHistory
-      count: Services.SystemStats.historyLength
-      scaleMax: Services.SystemStats.netHistoryPeak
-      color: Core.Theme.success
-    }
-
-    Components.Sparkline {
-      anchors.fill: parent
-      values: Services.SystemStats.netUpHistory
-      count: Services.SystemStats.historyLength
-      scaleMax: Services.SystemStats.netHistoryPeak
-      color: Core.Theme.accent
-      label: "peak " + Core.Utils.formatSpeed(Services.SystemStats.netHistoryPeak)
-    }
-  }
-
-  // ═══════════════════════════════════════════════════════════════════
-  // DISK SECTION
-  // ═══════════════════════════════════════════════════════════════════
-
-  Components.SectionHeader {
-    icon: "disk"
-    title: "Storage"
-
-    Components.Text {
-      text: Core.Icons.get("arrow-down") + " " + Core.Utils.formatSpeed(Services.SystemStats.diskReadSpeed)
-      size: Core.Style.fontXS
-      color: Core.Theme.success
-    }
-
-    Components.Text {
-      text: Core.Icons.get("arrow-up") + " " + Core.Utils.formatSpeed(Services.SystemStats.diskWriteSpeed)
-      size: Core.Style.fontXS
-      color: Core.Theme.accent
-    }
-  }
-
-  Item {
-    Layout.fillWidth: true
-    implicitHeight: Core.Style.sparklineHeight
-
-    Components.Sparkline {
-      anchors.fill: parent
-      values: Services.SystemStats.diskReadHistory
-      count: Services.SystemStats.historyLength
-      scaleMax: Services.SystemStats.diskHistoryPeak
-      color: Core.Theme.success
-    }
-
-    Components.Sparkline {
-      anchors.fill: parent
-      values: Services.SystemStats.diskWriteHistory
-      count: Services.SystemStats.historyLength
-      scaleMax: Services.SystemStats.diskHistoryPeak
-      color: Core.Theme.accent
-      label: "peak " + Core.Utils.formatSpeed(Services.SystemStats.diskHistoryPeak)
-    }
-  }
-
-  Components.Spacer {
-    size: Core.Style.spaceL
   }
 
   // ═══════════════════════════════════════════════════════════════════
@@ -573,6 +544,8 @@ Components.SlidingPanel {
   readonly property int _timelineIndex: Math.max(0, Math.min(Services.SystemStats.cpuHistory.length - 1, Math.round(timelineHover.point.position.x / timeline.step)))
   readonly property int _timelineAge: (Services.SystemStats.cpuHistory.length - 1 - root._timelineIndex) * Services.SystemStats.pollingInterval / 1000
 
+  readonly property string _window: "Last " + Core.Utils.formatDuration(Services.SystemStats.historyLength * Services.SystemStats.pollingInterval / 1000)
+
   function _ago(seconds) {
     const parts = [];
     if (seconds >= 60)
@@ -582,9 +555,29 @@ Components.SlidingPanel {
     return parts.length > 0 ? parts.join(" ") + " ago" : "Now";
   }
 
-  // The column the user clicked; until then the list follows the verdict.
+  // The dial the user clicked, or "timeline"; until then the verdict picks.
+  property string detail: ""
+  readonly property string _detail: {
+    if (root.detail !== "")
+      return root.detail;
+    const dial = ({
+        cpu: "cpu",
+        cpuTemp: "cpu",
+        memory: "memory",
+        gpuTemp: "gpu",
+        disk: "disk"
+      })[root._concern];
+    return dial && (dial !== "gpu" || Services.SystemStats.hasGpuDetails) ? dial : "timeline";
+  }
+
+  function _pick(dial) {
+    root.sortKey = "";
+    root.detail = root._detail === dial ? "timeline" : dial;
+  }
+
+  // The column the user clicked; until then the list follows the dial.
   property string sortKey: ""
-  readonly property string _sortKey: root.sortKey || (root._concern === "memory" ? "memory" : root._concern === "gpuTemp" ? "gpu" : "cpu")
+  readonly property string _sortKey: root.sortKey || (root._columns.includes(root._detail) ? root._detail : "cpu")
 
   // GPU memory is counted per client and joins an app by its name.
   readonly property var _appsByName: {
@@ -623,28 +616,22 @@ Components.SlidingPanel {
     return bytes > 0 ? Core.Utils.formatBytes(bytes, bytes >= 1073741824 ? 1 : 0) : "–";
   }
 
+  // The thread under the pointer on the CPU map, or -1.
+  property int _thread: -1
+
   function _cpuDetail() {
-    const parts = [];
-
-    if (Services.SystemStats.cpuFreqAvg > 0)
-      parts.push(Core.Utils.formatFrequency(Services.SystemStats.cpuFreqAvg) + " average");
-    if (Services.SystemStats.cpuGovernor !== "")
-      parts.push(Services.SystemStats.cpuGovernor);
-    if (Services.SystemStats.cpuEpp !== "")
-      parts.push(Services.SystemStats.cpuEpp);
-
-    return parts.join(" · ");
+    const s = Services.SystemStats;
+    if (root._thread < 0)
+      return `${s.cpuCoreCount} threads` + (s.cpuFreqAvg > 0 ? ` · ${Core.Utils.formatFrequency(s.cpuFreqAvg)} average` : "");
+    const freq = Core.Utils.formatFrequency(s.cpuFreqs[root._thread] ?? 0);
+    return `Thread ${root._thread} · ${Math.round(s.cpuCores[root._thread] ?? 0)}%` + (freq ? ` · ${freq}` : "");
   }
 
   function _batteryDetail() {
-    const parts = [`${Math.round(Services.SystemStats.batteryHealth)}% health`, `${Services.SystemStats.batteryCycles} cycles`];
-
-    if (Services.SystemStats.batteryPower > 0)
-      parts.push(`${Services.SystemStats.batteryPower.toFixed(1)} W`);
-
-    if (Services.SystemStats.batteryTimeLeft > 0)
-      parts.push(`${Core.Utils.formatDuration(Services.SystemStats.batteryTimeLeft, true)} left`);
-
+    const s = Services.SystemStats;
+    const parts = [`Battery ${Math.round(s.batteryCharge)}%`, `health ${Math.round(s.batteryHealth)}%`, `${s.batteryCycles} cycles`];
+    if (s.batteryPower > 0)
+      parts.push(`${s.batteryPower.toFixed(1)} W`);
     return parts.join(" · ");
   }
 
@@ -655,6 +642,7 @@ Components.SlidingPanel {
   onClosed: {
     root.pendingKill = "";
     root.sortKey = "";
+    root.detail = "";
   }
 
   function endApp(app) {
@@ -841,13 +829,32 @@ Components.SlidingPanel {
     return [a, b].includes("critical") ? "critical" : [a, b].includes("warning") ? "warning" : "normal";
   }
 
-  component Dial: ColumnLayout {
+  // The line over a dial's detail: what it shows, with readings on the right.
+  component DetailHeader: RowLayout {
+    property alias text: detailTitle.text
+
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceS
+
+    Components.Text {
+      id: detailTitle
+
+      Layout.fillWidth: true
+      size: Core.Style.fontS
+      color: Core.Theme.textDim
+    }
+  }
+
+  component Dial: Rectangle {
     id: dial
 
     required property string label
     required property real value
     required property string detail
     property string status: "normal"
+    property bool selected: false
+
+    signal picked
 
     readonly property color _color: Core.Theme.statusColor(dial.status)
     readonly property color _textColor: dial.status === "normal" ? Core.Theme.text : dial._color
@@ -860,68 +867,89 @@ Components.SlidingPanel {
     }
 
     Layout.fillWidth: true
-    spacing: Core.Style.spaceXXS
+    implicitHeight: dialColumn.implicitHeight + 2 * Core.Style.spaceS
+    radius: Core.Style.radiusS
+    color: Core.Theme.alpha(dial._color, dial.selected ? Core.Style.opacityTint : dialHover.hovered ? Core.Style.opacityTint / 2 : 0)
 
-    Shape {
-      Layout.alignment: Qt.AlignHCenter
-      Layout.preferredWidth: dial._size
-      Layout.preferredHeight: dial._size
-      Layout.bottomMargin: Core.Style.spaceXXS
-      preferredRendererType: Shape.CurveRenderer
+    HoverHandler {
+      id: dialHover
 
-      ShapePath {
-        strokeColor: Core.Theme.surface
-        strokeWidth: dial._stroke
-        fillColor: Core.Theme.transparent
+      cursorShape: Qt.PointingHandCursor
+    }
 
-        PathAngleArc {
-          centerX: dial._size / 2
-          centerY: dial._size / 2
-          radiusX: (dial._size - dial._stroke) / 2
-          radiusY: (dial._size - dial._stroke) / 2
-          startAngle: 0
-          sweepAngle: 360
+    TapHandler {
+      onTapped: dial.picked()
+    }
+
+    ColumnLayout {
+      id: dialColumn
+
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Core.Style.spaceXXS
+
+      Shape {
+        Layout.alignment: Qt.AlignHCenter
+        Layout.preferredWidth: dial._size
+        Layout.preferredHeight: dial._size
+        Layout.bottomMargin: Core.Style.spaceXXS
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+          strokeColor: Core.Theme.alpha(dial._color, 0.2)
+          strokeWidth: dial._stroke
+          fillColor: Core.Theme.transparent
+
+          PathAngleArc {
+            centerX: dial._size / 2
+            centerY: dial._size / 2
+            radiusX: (dial._size - dial._stroke) / 2
+            radiusY: (dial._size - dial._stroke) / 2
+            startAngle: 0
+            sweepAngle: 360
+          }
         }
-      }
 
-      ShapePath {
-        strokeColor: dial._color
-        strokeWidth: dial._stroke
-        fillColor: Core.Theme.transparent
-        capStyle: ShapePath.RoundCap
+        ShapePath {
+          strokeColor: dial._color
+          strokeWidth: dial._stroke
+          fillColor: Core.Theme.transparent
+          capStyle: ShapePath.RoundCap
 
-        PathAngleArc {
-          centerX: dial._size / 2
-          centerY: dial._size / 2
-          radiusX: (dial._size - dial._stroke) / 2
-          radiusY: (dial._size - dial._stroke) / 2
-          startAngle: -90
-          sweepAngle: 360 * dial._shown
+          PathAngleArc {
+            centerX: dial._size / 2
+            centerY: dial._size / 2
+            radiusX: (dial._size - dial._stroke) / 2
+            radiusY: (dial._size - dial._stroke) / 2
+            startAngle: -90
+            sweepAngle: 360 * dial._shown
+          }
+        }
+
+        Components.Text {
+          anchors.centerIn: parent
+          text: Math.round(dial.value * 100) + "%"
+          size: Core.Style.fontL
+          weight: Core.Style.weightBold
+          color: dial._textColor
         }
       }
 
       Components.Text {
-        anchors.centerIn: parent
-        text: Math.round(dial.value * 100) + "%"
-        size: Core.Style.fontL
-        weight: Core.Style.weightBold
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignHCenter
+        text: dial.label
         color: dial._textColor
       }
-    }
 
-    Components.Text {
-      Layout.fillWidth: true
-      horizontalAlignment: Text.AlignHCenter
-      text: dial.label
-      color: dial._textColor
-    }
-
-    Components.Text {
-      Layout.fillWidth: true
-      horizontalAlignment: Text.AlignHCenter
-      text: dial.detail
-      size: Core.Style.fontS
-      color: dial.status === "normal" ? Core.Theme.textDim : dial._color
+      Components.Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignHCenter
+        text: dial.detail
+        size: Core.Style.fontS
+        color: dial.status === "normal" ? Core.Theme.textDim : dial._color
+      }
     }
   }
 }

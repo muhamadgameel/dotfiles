@@ -119,13 +119,10 @@ Singleton {
   property var cpuHistory: []      // percent
   property var memHistory: []      // bytes used, so a zoomed axis can name them
   property var gpuHistory: []      // NVIDIA usage; stepped, see nvidiaPollingInterval
-  property var netDownHistory: []  // bytes/sec
-  property var netUpHistory: []
-  property var diskReadHistory: []
+  property var diskReadHistory: []  // bytes/sec
   property var diskWriteHistory: []
 
-  // Each pair shares one scale, so the two directions stay comparable.
-  readonly property real netHistoryPeak: Math.max(1, ...netDownHistory, ...netUpHistory)
+  // Both share one scale, so reads and writes stay comparable.
   readonly property real diskHistoryPeak: Math.max(1, ...diskReadHistory, ...diskWriteHistory)
 
   // === Apps ===
@@ -296,8 +293,6 @@ Singleton {
     root.cpuHistory = root._appended(root.cpuHistory, root.cpuUsage);
     root.memHistory = root._appended(root.memHistory, root.memUsed);
     root.gpuHistory = root._appended(root.gpuHistory, root.gpuUsage);
-    root.netDownHistory = root._appended(root.netDownHistory, root.netDownSpeed);
-    root.netUpHistory = root._appended(root.netUpHistory, root.netUpSpeed);
     root.diskReadHistory = root._appended(root.diskReadHistory, root.diskReadSpeed);
     root.diskWriteHistory = root._appended(root.diskWriteHistory, root.diskWriteSpeed);
   }
