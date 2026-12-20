@@ -17,9 +17,11 @@ import "../core" as Core
 Singleton {
   id: root
 
-  // Discovery keeps the radio busy and costs power, so it only runs while the
-  // panel is displaying the results.
   readonly property bool panelOpen: Panels.openPanel === "bluetooth"
+
+  // Discovery keeps the radio busy and costs power, so it runs only while the
+  // panel's pairing list asks for it.
+  property bool scanWanted: false
 
   // === Adapter State ===
   readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
@@ -29,6 +31,7 @@ Singleton {
   // adapter; a scan asked for in between fails with "Resource Not Ready".
   readonly property bool _poweredOn: adapter?.state === BluetoothAdapterState.Enabled
   readonly property bool blocked: adapter?.state === BluetoothAdapterState.Blocked
+  readonly property bool turningOn: adapter?.state === BluetoothAdapterState.Enabling || _connectWhenOn !== null
   readonly property bool discovering: adapter?.discovering ?? false
 
   // === Device Collections ===
@@ -46,32 +49,29 @@ Singleton {
     return devices.values.filter(d => d && (d.paired || d.trusted) && !d.connected);
   }
 
-  readonly property var availableDevices: {
+  // Connected first: the ones the user owns, whether or not the radio is on.
+  readonly property var knownDevices: connectedDevices.concat(pairedDevices)
+
+  // In range and not paired, by the name they published. Those without one are
+  // anonymous BLE beacons - phones and watches advertising on rotating random
+  // addresses - and are kept apart so they do not bury the device being looked
+  // for. Each label is worked out once, not per comparison: this re-runs on
+  // every RSSI update while scanning.
+  readonly property var nearbyNamed: {
     if (!devices)
       return [];
-    // Named devices first. The rest are anonymous BLE beacons - phones and
-    // watches advertising on rotating random addresses - and burying the device
-    // you are looking for under a dozen of them made the list unusable.
-    //
-    // Each device's sort key is worked out once, up front, not inside the
-    // comparator. A comparator runs O(n log n) times and this binding re-runs on
-    // every RSSI update while scanning, so deriving the label per comparison
-    // repeated the name lookup - and for an unnamed beacon a chain of regex
-    // tests - many times per device, per update.
-    const candidates = devices.values.filter(d => d && !d.paired && !d.trusted && !d.blocked);
-    const keyed = candidates.map(d => ({
+    const keyed = devices.values.filter(d => root._unpaired(d) && root.isNamed(d)).map(d => ({
           device: d,
-          named: root.isNamed(d),
           label: root.deviceLabel(d)
         }));
-
-    keyed.sort((a, b) => {
-      if (a.named !== b.named)
-        return a.named ? -1 : 1;
-      return a.label.localeCompare(b.label);
-    });
-
+    keyed.sort((a, b) => a.label.localeCompare(b.label));
     return keyed.map(entry => entry.device);
+  }
+
+  readonly property var nearbyUnnamed: devices ? devices.values.filter(d => root._unpaired(d) && !root.isNamed(d)) : []
+
+  function _unpaired(device) {
+    return device && !device.paired && !device.trusted && !device.blocked;
   }
 
   // === Computed Properties ===
@@ -109,6 +109,8 @@ Singleton {
   function setEnabled(state) {
     if (!adapter)
       return;
+    if (!state)
+      root._connectWhenOn = null;
     Core.Logger.i("Bluetooth", `${state ? "Enabling" : "Disabling"} Bluetooth`);
     // BlueZ will not power a radio that rfkill blocks; _unblock powers it on once lifted.
     if (state && blocked)
@@ -164,10 +166,15 @@ Singleton {
 
     if (device.connected) {
       disconnectDevice(device);
-    } else if (device.paired || device.trusted) {
+    } else if (!(device.paired || device.trusted)) {
+      pairDevice(device);
+    } else if (root._poweredOn) {
       connectDevice(device);
     } else {
-      pairDevice(device);
+      // Off: turn the radio on, and connect once it is up.
+      root._connectWhenOn = device;
+      _connectTimeout.restart();
+      setEnabled(true);
     }
   }
 
@@ -182,6 +189,7 @@ Singleton {
     if (!device)
       return;
     Core.Logger.i("Bluetooth", `Pairing: ${device.name || device.address}`);
+    root._pairThenConnect = device;
     device.pair();
   }
 
@@ -275,15 +283,23 @@ Singleton {
     return root._kind(device)[1];
   }
 
+  // "Headphones", "Mouse"; "" for a device that never said what it is.
+  function deviceKind(device) {
+    const label = root._kind(device)[0];
+    return label === "Unknown device" ? "" : label;
+  }
+
   function isDeviceBusy(device) {
     if (!device)
       return false;
-    return device.pairing || device.state === BluetoothDeviceState.Connecting || device.state === BluetoothDeviceState.Disconnecting;
+    return device === root._connectWhenOn || device.pairing || device.state === BluetoothDeviceState.Connecting || device.state === BluetoothDeviceState.Disconnecting;
   }
 
   function getDeviceStatus(device) {
     if (!device)
       return "";
+    if (device === root._connectWhenOn)
+      return "Turning Bluetooth on...";
     if (device.state === BluetoothDeviceState.Connecting)
       return "Connecting...";
     if (device.state === BluetoothDeviceState.Disconnecting)
@@ -303,6 +319,37 @@ Singleton {
     if (!device?.batteryAvailable || device.battery <= 0)
       return "";
     return Math.round(device.battery * 100) + "%";
+  }
+
+  // === Connect from off, and after pairing ===
+
+  // The known device to connect once the radio is up.
+  property var _connectWhenOn: null
+
+  Timer {
+    id: _connectTimeout
+    interval: 15000
+    onTriggered: root._connectWhenOn = null
+  }
+
+  // The device the user asked to pair: it is connected as soon as that lands.
+  property var _pairThenConnect: null
+
+  Connections {
+    target: root._pairThenConnect
+
+    function onPairedChanged() {
+      const device = root._pairThenConnect;
+      if (!device?.paired)
+        return;
+      root._pairThenConnect = null;
+      root.connectDevice(device);
+    }
+
+    function onPairingChanged() {
+      if (root._pairThenConnect && !root._pairThenConnect.pairing && !root._pairThenConnect.paired)
+        root._pairThenConnect = null;
+    }
   }
 
   // === Timers ===
@@ -325,15 +372,27 @@ Singleton {
     }
   }
 
-  onPanelOpenChanged: {
-    if (panelOpen)
+  onScanWantedChanged: {
+    if (scanWanted)
       startDiscovery();
     else
       stopDiscovery();
   }
 
+  onPanelOpenChanged: {
+    if (!panelOpen)
+      root.scanWanted = false;
+  }
+
   on_PoweredOnChanged: {
-    if (_poweredOn && panelOpen)
+    if (!_poweredOn)
+      return;
+    if (scanWanted)
       startDiscovery();
+    if (_connectWhenOn) {
+      const device = _connectWhenOn;
+      _connectWhenOn = null;
+      connectDevice(device);
+    }
   }
 }

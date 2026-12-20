@@ -167,6 +167,12 @@ the list but not the open notifications, and a restart empties it. Do Not
 Disturb can end by itself, after an hour or at 07:00; `doNotDisturbUntil` in
 `settings.json` holds the end.
 
+The Bluetooth panel shows the devices you have paired as tiles, also while the
+radio is off: a tap on one turns Bluetooth on and connects it. The radio scans
+only while the panel's pairing list is open, 30 seconds at a time, and a device
+paired from that list is connected as soon as the pairing lands. Forgetting a
+device takes a second click.
+
 The weather shows in the tooltip of the bar's clock and as five days at the
 bottom of the calendar panel. It is off until a city is set, and asks nothing
 until then. Setting one sends its name to open-meteo.com once, to find its
