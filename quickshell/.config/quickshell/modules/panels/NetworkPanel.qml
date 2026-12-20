@@ -74,8 +74,9 @@ Components.SlidingPanel {
     return saved === 0 ? "No saved network in range" : saved === 1 ? "1 saved network in range" : `${saved} saved networks in range`;
   }
 
-  // Connected, the cached list will do; a scan would stall the connection.
-  onOpened: Services.Network.scan(!Services.Network.isConnected)
+  // One scan per open: connected, NetworkManager remembers little but the
+  // network in use, and the saved ones in range would not show.
+  onOpened: Services.Network.scan(true)
 
   onListOpenChanged: {
     Services.Network.listOpen = root.listOpen;

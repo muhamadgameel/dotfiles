@@ -177,10 +177,10 @@ device takes a second click.
 The network panel says first whether the internet answers. The connection is
 a tile that opens its addresses, saved networks in range are tiles that join
 on a tap, and everyone else's networks sit in a list. A scan stalls the
-connection in use for a moment, so the backends scan in earnest only while
-that list is open or nothing is connected; connected, the panel shows what
-NetworkManager last saw, which is often only the network in use. With the
-native backend, saved networks appear only while the list is open. A network
+connection in use for a moment, so the backends scan once when the panel
+opens, and after that only while that list is open or nothing is connected.
+Without the scan on opening, a connected NetworkManager remembers little but
+the network in use, and the saved ones in range would not show. A network
 with a login page gets a button that opens NetworkManager's check address in
 the browser.
 

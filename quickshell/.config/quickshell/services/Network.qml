@@ -51,13 +51,25 @@ Singleton {
   // The panel's list of other networks is open.
   property bool listOpen: false
 
-  // Someone is looking for a network: the list is open, or nothing is
-  // connected. The backends scan in earnest only then, because a scan stalls
-  // the connection in use for a moment.
-  readonly property bool listShown: panelOpen && (listOpen || !isConnected)
+  // Someone is looking for a network: the list is open, nothing is connected,
+  // or the panel has just opened. The backends scan in earnest only then,
+  // because a scan stalls the connection in use for a moment.
+  readonly property bool listShown: panelOpen && (listOpen || !isConnected || _justOpened)
+
+  // Long enough for one scan, so the saved networks in range show.
+  property bool _justOpened: false
+
+  Timer {
+    id: _openTimer
+    interval: 8000
+    onTriggered: root._justOpened = false
+  }
 
   onPanelOpenChanged: {
-    if (!panelOpen)
+    root._justOpened = panelOpen;
+    if (panelOpen)
+      _openTimer.restart();
+    else
       root.listOpen = false;
   }
 
