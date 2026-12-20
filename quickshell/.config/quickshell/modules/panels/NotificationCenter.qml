@@ -270,7 +270,10 @@ Components.SlidingPanel {
   }
 
   // === Do Not Disturb, and clearing ===
-  footer: [
+  footer: RowLayout {
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceS
+
     Rectangle {
       Layout.fillWidth: true
       implicitHeight: Core.Style.px(34)
@@ -325,22 +328,22 @@ Components.SlidingPanel {
           }
         }
       }
-    },
-    RowLayout {
-      Layout.fillWidth: true
-      visible: root._all.length > 0
-
-      Components.Spacer {}
-
-      Components.Button {
-        text: "Clear all"
-        textSize: Core.Style.fontS
-        textColor: Core.Theme.textDim
-        padding: Core.Style.spaceXS
-        onClicked: Services.Notification.clearHistory()
-      }
     }
-  ]
+
+    Components.Button {
+      Layout.preferredWidth: Core.Style.px(34)
+      Layout.preferredHeight: Core.Style.px(34)
+      visible: root._all.length > 0
+      variant: "danger"
+      radius: Core.Style.radiusM
+      backgroundColor: Core.Theme.cardBg
+      icon: "trash"
+      iconColor: hovered ? Core.Theme.bg : Core.Theme.textDim
+      tooltipText: "Clear all"
+      tooltipDirection: "left"
+      onClicked: Services.Notification.clearHistory()
+    }
+  }
 
   component SectionLabel: Components.Text {
     Layout.leftMargin: Core.Style.spaceXS
