@@ -161,6 +161,9 @@ for _, ws in ipairs({ "w[tv1]s[false]", "f[1]s[false]" }) do
 	})
 end
 
+-- ── Workspace 10: the scrolling layout, on trial ─────────────────────
+hl.workspace_rule({ workspace = "10", layout = "scrolling" })
+
 -- ── Scratchpad ───────────────────────────────────────────────────────
 hl.on("workspace.created", function(ws)
 	if ws.addressable_name == "special:magic" and ws.is_empty then

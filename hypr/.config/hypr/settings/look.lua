@@ -97,4 +97,11 @@ hl.config({
 	},
 })
 
+-- ── Layout: scrolling ────────────────────────────────────────────────
+hl.config({
+	scrolling = {
+		wrap_swapcol = false, -- a column moved past either end stays there
+	},
+})
+
 return { paint = paint }

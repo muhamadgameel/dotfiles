@@ -50,6 +50,10 @@ probed on 0.56.2:
   (1 down, 0 up) for every keyboard device. It runs before binds and before the app
   gets the key, and the code is the evdev code plus 8 (left Alt 64, right Alt 108).
 - `hl.dsp.exec_cmd` hands its string to a shell whole: a script of several lines works.
+- A workspace's layout is a rule: `hl.workspace_rule({ workspace = "10", layout = "scrolling" })`.
+  Added through `eval` it re-tiles a workspace that already has windows, and
+  `workspace.tiled_layout` reads it. A layout message another layout owns is an error
+  (`togglesplit` on scrolling: "no such layoutmsg for scrolling").
 - `hl.dispatch(x)` runs a dispatcher object or a function, also from `hyprctl eval`. A
   dispatcher object is a plain value: the one handed to `hl.bind` can be kept in a
   table and dispatched again and again. `hl.dsp.global` dispatched this way sends a
@@ -96,6 +100,11 @@ stylua --check --allow-hidden --search-parent-directories hypr/.config/hypr/sett
 
 Tabs, per `.editorconfig`. Without `--allow-hidden` stylua skips `.config` and checks
 no file.
+
+Save config files one at a time. Three files copied in the same instant once left the
+session with no workspace rules and no config error: `hyprctl workspacerules -j` printed
+`[]`, and every single-window workspace got gaps. After changing several files, run
+`hyprctl reload` and read that list.
 
 ## Keybinds and the session
 
@@ -145,6 +154,10 @@ python3 .claude/skills/hyprland-lua/scripts/vkbd.py 240 400    # hold an inert k
 - A key that no bind takes goes to whichever window has focus. Press only what is
   bound, or key 240, which types nothing. Read `hyprctl activewindow` before a key an
   app could act on.
+- A second Hyprland in a window gets no keys this way, and `hl.dsp.send_shortcut` to its
+  window does not run its binds. Have its config wrap `hl.bind` before
+  `require("settings.keybinds")` so each action is kept by its keys, and run one with
+  `hyprctl -i <instance> eval 'hl.dispatch(BINDS["SUPER + J"])'`.
 - For a sequence, or two keyboards at once, import `Kbd` from the script. A new device
   needs about two seconds before Hyprland sees it.
 - Pointer and touchpad input is harder. Position with `hl.dsp.cursor.move`, never with

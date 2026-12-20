@@ -60,7 +60,22 @@ bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), { descrip
 bind(mod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "maximized" }), { description = "Maximize" })
 bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
 bind(mod .. " + C", hl.dsp.window.center(), { description = "Center window" })
-bind(mod .. " + J", hl.dsp.layout("togglesplit"), { description = "Toggle split (dwindle)" })
+
+-- The layout that tiles the focused window; nil for a floating one.
+local function tiledLayout()
+	local window = hl.get_active_window()
+	if window and not window.floating and window.workspace then
+		return window.workspace.tiled_layout
+	end
+end
+
+local splitMessage = { dwindle = "togglesplit", scrolling = "colresize +conf" }
+bind(mod .. " + J", function()
+	local message = splitMessage[tiledLayout()]
+	if message then
+		hl.dispatch(hl.dsp.layout(message))
+	end
+end, { description = "Toggle split, or the column width when scrolling" })
 
 -- Window groups: one tile, a tab per window.
 bind(mod .. " + G", hl.dsp.group.toggle(), { description = "Toggle group" })
@@ -197,10 +212,14 @@ end, { description = "Picture-in-picture" })
 -- ── Focus / move ─────────────────────────────────────────────────────
 local resize_step =
 	{ left = { x = -40, y = 0 }, right = { x = 40, y = 0 }, up = { x = 0, y = -40 }, down = { x = 0, y = 40 } }
+local swapcol = { left = "swapcol l", right = "swapcol r" }
 
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
 	bind(mod .. " + " .. dir, hl.dsp.focus({ direction = dir }), { description = "Move focus" })
-	bind(mod .. " + SHIFT + " .. dir, hl.dsp.window.move({ direction = dir }), { description = "Move window" })
+	bind(mod .. " + SHIFT + " .. dir, function()
+		local column = swapcol[dir] and tiledLayout() == "scrolling"
+		hl.dispatch(column and hl.dsp.layout(swapcol[dir]) or hl.dsp.window.move({ direction = dir }))
+	end, { description = "Move window" })
 	bind(
 		mod .. " + ALT + " .. dir,
 		hl.dsp.window.move({ direction = dir, group_aware = true }),

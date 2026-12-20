@@ -11,7 +11,7 @@ systemd user units.
 | `hyprland.lua` | The entry point. It requires each module below; an error in one module aborts only that module. |
 | `settings/theme.lua` | Shared values: colours, border size, default apps. |
 | `settings/monitors.lua` | Outputs. `hyprctl monitors all` lists them. |
-| `settings/look.lua` | Borders, gaps, decoration, the groupbar, and the dwindle and master layouts. |
+| `settings/look.lua` | Borders, gaps, decoration, the groupbar, and the dwindle, master and scrolling layouts. |
 | `settings/behavior.lua` | misc, cursor, render, XWayland and bind options. |
 | `settings/animations.lua` | Curves and animations. |
 | `settings/input.lua` | Keyboard, mouse, touchpad and gestures. |
@@ -198,6 +198,15 @@ ALT focuses the pick, and Escape leaves without switching. Switching away from
 the open scratchpad hides it. `settings/keybinds.lua` keeps the order and the
 pick; the shell only draws the row.
 
+Workspace 10 uses the scrolling layout, on trial. Each window is a column half
+the screen wide on a strip: a new one opens to the right, none shrinks, and the
+strip slides to keep the focused column in view. SUPER+arrows moves along the
+strip, SUPER+SHIFT+left and right move the column, and SUPER+J steps its width
+through two thirds, the whole screen, a third and back to half.
+SUPER+ALT+left and right put the window into the neighbouring column, under the
+window there, and SUPER+T pressed twice gives it a column of its own again.
+SUPER+L leaves this workspace alone. The rule is in `settings/rules.lua`.
+
 On the touchpad, a three-finger horizontal swipe switches workspace, a
 three-finger swipe up shows or hides the scratchpad, a three-finger swipe down
 opens or closes the launcher, a four-finger swipe left or right takes the
@@ -236,7 +245,7 @@ under the pointer still zooms along.
 | `SUPER + Escape` | Lock screen |
 | `SUPER + F` | Fullscreen |
 | `SUPER + G` | Toggle group |
-| `SUPER + J` | Toggle split (dwindle) |
+| `SUPER + J` | Toggle split, or the column width when scrolling |
 | `SUPER + KP_Enter` | Terminal |
 | `SUPER + L` | Cycle layout |
 | `SUPER + P` | Command palette |
