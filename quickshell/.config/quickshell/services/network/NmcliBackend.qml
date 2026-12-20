@@ -26,9 +26,12 @@ Scope {
   // waiting on a password. Empty when no prompt is pending.
   property string passwordRequiredFor: ""
 
-  // Whether the network panel is visible. Gates active rescans, which stall
-  // the current connection briefly and are not worth running unattended.
   property bool panelOpen: false
+
+  // Whether someone is looking at the list of networks. Gates active rescans,
+  // which stall the current connection briefly and are not worth running
+  // unattended.
+  property bool listShown: false
 
   // WiFi
   property bool wifiEnabled: false
@@ -73,13 +76,13 @@ Scope {
   * @param force - Run an active rescan. That makes the radio hop every channel,
   *   which interrupts the current connection for a moment and costs power, so
   *   it is only worth doing while someone is looking at the list. Omit to mean
-  *   "active only if the panel is open".
+  *   "active only while the list is looked at".
   */
   function scan(force) {
     if (!wifiEnabled)
       return;
 
-    const active = force ?? panelOpen;
+    const active = force ?? listShown;
 
     // Queue rather than drop: the scan already running may have started before
     // the change this call is reacting to.
@@ -332,11 +335,11 @@ Scope {
     }
   }
 
-  // Brisk active scans while the panel is open, slow passive cache reads
-  // otherwise.
+  // Brisk active scans while the list is being looked at, slow passive cache
+  // reads otherwise.
   Timer {
     id: _scanTimer
-    interval: root.panelOpen ? 20000 : 120000
+    interval: root.listShown ? 20000 : 120000
     running: root.wifiEnabled
     repeat: true
     onTriggered: root.scan()

@@ -70,6 +70,15 @@ qsrig stop  <scratch>/rig
   `systemd-run` finds the program on the caller's PATH, so a unit started that way runs
   the stand-in too; give the stand-in a fixed log path, because the unit has the user
   manager's environment, not yours.
+- A service that sits on hardware (Bluetooth, the network) is rendered on planted
+  hardware: in the rig's copy make its source a plain property (`property var adapter:
+  null`, `property var backend: null`, with the loaders off) and set it from the scene to
+  a `QtObject` with the same properties and functions. Give devices that need signals
+  their own `Component { QtObject { … } }`. Let each function push what the hardware
+  would do next onto a list, and a `settle()` scene function run one step of it, so a
+  "Connecting" state can be captured before it lands. Then load the unchanged service
+  once, read-only, to see the real types agree; warnings such as "Unable to assign
+  [undefined]" right after the rig loads come from the planted property, not the code.
 - A real sender for a notification's actions, on the private bus:
   `notify-send -A default=Open -A edit=Edit …` waits and prints the action it was
   answered with, or nothing when the notification is closed. No pop-up window exists in
@@ -232,6 +241,8 @@ reload says `Configuration Loaded`. The argument is the edited file's directory.
   row: matched with `objectProp`, the data update every row gets stops the slide.
 - **A program that cannot be started** emits no `exited`, so `Command.onDone` never
   fires for it.
+- **A `Behavior` on opacity makes a hover test lie:** a button that fades in reads
+  opacity 0 in the same call that moved the pointer. Hover in one call, click in the next.
 - **A setting is written 400 ms after it changes;** a reload inside that window reads
   the old value.
 - **A change handler that undoes its own cause is a binding loop.** Turning Do Not

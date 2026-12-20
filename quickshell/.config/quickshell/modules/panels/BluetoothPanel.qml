@@ -129,7 +129,7 @@ Components.SlidingPanel {
     visible: Services.Bluetooth.available
     spacing: Core.Style.spaceXXS
 
-    FoldRow {
+    Components.FoldRow {
       open: root.pairOpen
       text: root.pairOpen ? "Nearby" : "Pair a new device"
       onClicked: root.pairOpen = !root.pairOpen
@@ -175,7 +175,7 @@ Components.SlidingPanel {
       color: Core.Theme.textMuted
     }
 
-    FoldRow {
+    Components.FoldRow {
       visible: root.pairOpen && Services.Bluetooth.nearbyUnnamed.length > 0
       open: root.unnamedOpen
       text: Services.Bluetooth.nearbyUnnamed.length === 1 ? "1 device with no name" : `${Services.Bluetooth.nearbyUnnamed.length} devices with no name`
@@ -204,63 +204,6 @@ Components.SlidingPanel {
     label: "Bluetooth"
     toggleChecked: Services.Bluetooth.enabled
     onToggled: checked => Services.Bluetooth.setEnabled(checked)
-  }
-
-  // A row that opens and closes what is under it; its children sit at its right end.
-  component FoldRow: Rectangle {
-    id: fold
-
-    property bool open: false
-    property alias text: foldText.text
-    default property alias trailing: foldCells.data
-
-    signal clicked
-
-    Layout.fillWidth: true
-    implicitHeight: foldCells.implicitHeight + Core.Style.spaceXS * 2
-    radius: Core.Style.radiusS
-    color: foldHover.hovered ? Core.Theme.surface : Core.Theme.transparent
-
-    MouseArea {
-      anchors.fill: parent
-      cursorShape: Qt.PointingHandCursor
-      onClicked: fold.clicked()
-    }
-
-    RowLayout {
-      id: foldCells
-
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      anchors.leftMargin: Core.Style.spaceXS
-      anchors.rightMargin: Core.Style.spaceXS
-      spacing: Core.Style.spaceS
-
-      Components.Icon {
-        Layout.preferredWidth: Core.Style.iconSize
-        Layout.preferredHeight: Core.Style.iconSize
-        icon: "chevron-right"
-        size: Core.Style.fontM
-        color: Core.Theme.textDim
-        rotation: fold.open ? 90 : 0
-
-        Behavior on rotation {
-          Components.AnimFast {}
-        }
-      }
-
-      Components.Text {
-        id: foldText
-
-        Layout.fillWidth: true
-        color: Core.Theme.textDim
-      }
-    }
-
-    HoverHandler {
-      id: foldHover
-    }
   }
 
   // A device you own: a tap connects or disconnects it.

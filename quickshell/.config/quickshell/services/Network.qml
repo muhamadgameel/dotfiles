@@ -48,6 +48,19 @@ Singleton {
   // after the other has opened, which left this false while it was showing.
   readonly property bool panelOpen: Panels.openPanel === "network"
 
+  // The panel's list of other networks is open.
+  property bool listOpen: false
+
+  // Someone is looking for a network: the list is open, or nothing is
+  // connected. The backends scan in earnest only then, because a scan stalls
+  // the connection in use for a moment.
+  readonly property bool listShown: panelOpen && (listOpen || !isConnected)
+
+  onPanelOpenChanged: {
+    if (!panelOpen)
+      root.listOpen = false;
+  }
+
   // WiFi
   readonly property bool wifiEnabled: backend?.wifiEnabled ?? false
   readonly property bool wifiConnected: backend?.wifiConnected ?? false
@@ -93,8 +106,6 @@ Singleton {
     return wifiSSID;
   }
 
-  readonly property string connectionTypeName: ethernetConnected ? "Ethernet" : wifiConnected ? "Wi-Fi" : "None"
-
   readonly property var sortedNetworks: Object.values(networks).sort((a, b) => {
     if (a.connected !== b.connected)
       return b.connected - a.connected;
@@ -103,12 +114,16 @@ Singleton {
     return (a.ssid ?? "").localeCompare(b.ssid ?? "");
   })
 
-  readonly property string connectivityStatusText: ({
-      "full": "✓ Connected",
-      "limited": "⚠ Limited",
-      "portal": "⚠ Captive Portal",
-      "none": "✗ No Internet"
-    })[connectivityStatus] ?? "Unknown"
+  // Saved networks in range, other than the one in use.
+  readonly property var savedNetworks: sortedNetworks.filter(n => n.known && !n.connected && n.signal > 0)
+
+  // Everyone else's. Below weakSignal they are listed apart.
+  readonly property var otherNetworks: sortedNetworks.filter(n => !n.known && !n.connected)
+  readonly property int weakSignal: 40
+
+  // NetworkManager's own check address. Plain http, so a network's login page
+  // can answer in its place.
+  readonly property string signInUrl: "http://ping.archlinux.org/nm-check.txt"
 
   // === Public API ===
   function getSignalIcon(signal) {
@@ -123,6 +138,10 @@ Singleton {
     backend?.refreshAll();
   }
 
+  function openSignIn() {
+    Quickshell.execDetached(["xdg-open", root.signInUrl]);
+  }
+
   function setWifiEnabled(enabled) {
     backend?.setWifiEnabled(enabled);
   }
@@ -133,7 +152,7 @@ Singleton {
   * @param force - Run an active rescan. That makes the radio hop every channel,
   *   which interrupts the current connection for a moment and costs power, so
   *   it is only worth doing while someone is looking at the list. Omit to mean
-  *   "active only if the panel is open".
+  *   "active only while the list is looked at".
   */
   function scan(force) {
     backend?.scan(force);
@@ -206,6 +225,7 @@ Singleton {
 
     component: Backends.NmcliBackend {
       panelOpen: root.panelOpen
+      listShown: root.listShown
     }
   }
 
@@ -214,7 +234,7 @@ Singleton {
     active: root.backendName === "native"
 
     component: Backends.NativeBackend {
-      panelOpen: root.panelOpen
+      listShown: root.listShown
     }
   }
 }

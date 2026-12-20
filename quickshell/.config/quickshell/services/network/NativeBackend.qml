@@ -21,8 +21,8 @@ import "../../core" as Core
 Scope {
   id: root
 
-  // Whether the network panel is visible. Gates the scanner.
-  property bool panelOpen: false
+  // Whether someone is looking at the list of networks. Gates the scanner.
+  property bool listShown: false
 
   // === State ===
   // Rows are plain values, never the module's WifiNetwork objects: those are
@@ -45,7 +45,7 @@ Scope {
     return map;
   }
 
-  // The scanner runs continuously while the panel is open; there is no one-off
+  // The scanner runs continuously while the list is looked at; there is no one-off
   // scan to start or report on.
   readonly property bool scanning: false
   readonly property bool canScan: false
@@ -97,7 +97,7 @@ Scope {
     Networking.wifiEnabled = enabled;
   }
 
-  // No one-off scan exists; the scanner already runs while the panel is open.
+  // No one-off scan exists; the scanner already runs while the list is looked at.
   function scan(force) {
   }
 
@@ -314,7 +314,7 @@ Scope {
 
   function _syncScanner() {
     if (_wifiDevice)
-      _wifiDevice.scannerEnabled = panelOpen && wifiEnabled;
+      _wifiDevice.scannerEnabled = listShown && wifiEnabled;
   }
 
   // Details are re-read when the link changes; NetworkManager only reports a
@@ -324,8 +324,8 @@ Scope {
 
   // Networks that are neither saved nor connected leave the list the moment
   // the scanner stops, so closing waits until the panel has slid away.
-  onPanelOpenChanged: {
-    if (panelOpen) {
+  onListShownChanged: {
+    if (listShown) {
       _scannerOffDelay.stop();
       _syncScanner();
     } else {

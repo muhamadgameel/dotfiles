@@ -23,16 +23,17 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 
 The network service has two backends, nmcli and Quickshell.Networking
 ("native"). `qs ipc call network backend nmcli` switches between them.
-Native is the default, and `services/network/NmcliBackend.qml` (692 lines)
+Native is the default, and `services/network/NmcliBackend.qml` (689 lines)
 stays as its fallback until native can stand alone:
 
 - It survives a NetworkManager restart. Today its state goes stale until the
   shell restarts.
 - Quickshell's networking crash, upstream issue #1021, is fixed. It is still
   open as of Quickshell 0.3.2.
-- It refreshes the connection details (IP, gateway, DNS) when the panel opens.
-  Today they follow link changes and a right click on the bar's network icon.
-  This one is ours to fix, in `NativeBackend.qml`.
+
+The connection details (IP, gateway, DNS) follow link changes; the panel
+asks for them again when its details open, and so does a right click on the
+bar's network icon.
 
 Then the file goes, with its loader in `services/Network.qml`, the
 `networkBackend` setting and its chooser in the Settings panel, and
@@ -172,6 +173,16 @@ radio is off: a tap on one turns Bluetooth on and connects it. The radio scans
 only while the panel's pairing list is open, 30 seconds at a time, and a device
 paired from that list is connected as soon as the pairing lands. Forgetting a
 device takes a second click.
+
+The network panel says first whether the internet answers. The connection is
+a tile that opens its addresses, saved networks in range are tiles that join
+on a tap, and everyone else's networks sit in a list. A scan stalls the
+connection in use for a moment, so the backends scan in earnest only while
+that list is open or nothing is connected; connected, the panel shows what
+NetworkManager last saw, which is often only the network in use. With the
+native backend, saved networks appear only while the list is open. A network
+with a login page gets a button that opens NetworkManager's check address in
+the browser.
 
 The weather shows in the tooltip of the bar's clock and as five days at the
 bottom of the calendar panel. It is off until a city is set, and asks nothing

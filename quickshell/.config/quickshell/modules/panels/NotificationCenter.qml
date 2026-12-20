@@ -205,51 +205,11 @@ Components.SlidingPanel {
       delegate: Group {}
     }
 
-    Rectangle {
-      id: olderFold
-
-      Layout.fillWidth: true
+    Components.FoldRow {
       visible: root._older.length > 0
-      implicitHeight: foldCells.implicitHeight + Core.Style.spaceXS * 2
-      radius: Core.Style.radiusS
-      color: foldHover.hovered ? Core.Theme.surface : Core.Theme.transparent
-
-      RowLayout {
-        id: foldCells
-
-        anchors.fill: parent
-        anchors.leftMargin: Core.Style.spaceXS
-        anchors.rightMargin: Core.Style.spaceXS
-        spacing: Core.Style.spaceS
-
-        Components.Icon {
-          Layout.preferredWidth: Core.Style.iconSize
-          icon: "chevron-right"
-          size: Core.Style.fontM
-          color: Core.Theme.textDim
-          rotation: root.showOlder ? 90 : 0
-
-          Behavior on rotation {
-            Components.AnimFast {}
-          }
-        }
-
-        Components.Text {
-          Layout.fillWidth: true
-          text: root.showOlder ? "Before today" : `${root._older.length} more from before today`
-          color: Core.Theme.textDim
-        }
-      }
-
-      HoverHandler {
-        id: foldHover
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.showOlder = !root.showOlder
-      }
+      open: root.showOlder
+      text: root.showOlder ? "Before today" : `${root._older.length} more from before today`
+      onClicked: root.showOlder = !root.showOlder
     }
 
     Repeater {
