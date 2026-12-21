@@ -25,6 +25,15 @@ Singleton {
 
   // In step with the unit: asked after every start and stop, and while it runs.
   property bool recording: false
+  // When the running recording began, in ms since the epoch; 0 while none runs.
+  property real startedAt: 0
+
+  onRecordingChanged: {
+    if (root.recording)
+      _since.running = true;
+    else
+      root.startedAt = 0;
+  }
 
   /**
   * Start a recording, or stop the one that is running.
@@ -86,6 +95,15 @@ Singleton {
 
     command: ["systemctl", "--user", "is-active", "--quiet", root.unit]
     onDone: code => root.recording = code === 0
+  }
+
+  // The unit's own start time, so a shell reloaded mid-recording still knows
+  // it. systemd writes it as "@" and seconds.
+  Core.Command {
+    id: _since
+
+    command: ["systemctl", "--user", "show", root.unit, "--timestamp=unix", "-p", "ActiveEnterTimestamp", "--value"]
+    onDone: (code, out) => root.startedAt = (Number(out.trim().slice(1)) || Date.now() / 1000) * 1000
   }
 
   // A recording can also end by itself.

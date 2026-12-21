@@ -11,7 +11,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `shell.qml` | The entry point: the bar (one window per screen, which owns the panels), the OSD, the notification popups, the window switcher, the shared tooltip, and the IPC and shortcut surfaces. |
 | `config/` | `Config.qml` declares every setting with its default inline; `Settings.qml` is the JSON file behind it. |
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
-| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, screenshots and system stats. |
+| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, screenshots, system stats and the keys Hyprland has bound. |
 | `services/scripts/` | The shell and awk programs the system stats service runs. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the sliding panel frame. |
 | `modules/bar/` | `BarWindow` and the bar widgets. |
@@ -199,6 +199,13 @@ and a tap switches. An app that records from a microphone gets a red bar, and
 the header names it. A device is called by its description without the
 profile, so "Built-in Audio Analog Stereo" reads "Built-in Audio". While the
 panel is open, up and down change the volume and M mutes.
+
+The screenshot panel asks what you get first (a saved picture, a copied one,
+the text in an area, or a recording) and then offers the areas, each with the
+key bound to it. `services/Binds.qml` reads those keys from Hyprland by each
+bind's description, so a key changed in `hypr/settings/keybinds.lua` shows in
+the panel. While a recording runs, the header says for how long and a Stop bar
+sits on top. Left and right change what you get.
 
 The wallpaper panel names the picture on screen and says when the next one
 comes. The card at its top shows the picture under the pointer at a larger

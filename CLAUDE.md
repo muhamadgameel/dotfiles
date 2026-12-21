@@ -138,6 +138,9 @@ loads a panel only while it is open.
   `modules/ipc/Shortcuts.qml`.
 - `qs ipc call <target> <function>`: the targets are in `modules/ipc/Ipc.qml`,
   and `qs ipc show` lists them.
+- Key hints: `services/Binds.qml` finds a bind's key by its `description` in
+  `settings/keybinds.lua`, and `offers` in `modules/panels/ScreenshotPanel.qml`
+  repeats those descriptions. A reworded one loses its hint.
 - Games: `games` in `settings/rules.lua` and `_gameClass` in
   `services/GameMode.qml` hold the same regex.
 - Session entry: uwsm launches
