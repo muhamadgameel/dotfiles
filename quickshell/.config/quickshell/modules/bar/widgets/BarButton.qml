@@ -16,6 +16,11 @@ Components.Button {
   property alias dotLoops: statusDot.pulseLoops
 
   implicitHeight: Core.Style.widgetSize
+
+  // A widget that gains or loses its words would shove its neighbours in one frame.
+  Behavior on implicitWidth {
+    Components.AnimFast {}
+  }
   radius: height / 2
 
   Components.StatusDot {

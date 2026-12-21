@@ -148,9 +148,7 @@ Rectangle {
         visible: Config.Config.barShowMedia && Services.Media.hasPlayer
         onPanelRequested: root.panelRequested("media")
       }
-    }
 
-    BarGroup {
       Widgets.Network {
         visible: Config.Config.barShowNetwork
         onPanelRequested: root.panelRequested("network")

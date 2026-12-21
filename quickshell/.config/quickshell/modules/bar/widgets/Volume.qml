@@ -28,7 +28,12 @@ BarButton {
 
   iconColor: Services.Audio.muted ? Core.Theme.textMuted : Core.Theme.text
 
-  text: Services.Audio.hasSink ? Math.round(Services.Audio.volume * 100) + "%" : "--"
+  // The figure only past 100%, where clipping starts; the icon says the rest.
+  text: {
+    if (!Services.Audio.hasSink)
+      return "No output";
+    return !Services.Audio.muted && Services.Audio.isBoosted(Services.Audio.volume) ? Math.round(Services.Audio.volume * 100) + "%" : "";
+  }
 
   textColor: {
     if (Services.Audio.muted)
@@ -38,9 +43,10 @@ BarButton {
   }
 
   tooltipText: {
-    const name = Services.Audio.shortName(Services.Audio.sink);
-    const lines = [Services.Audio.muted ? `${name} (muted)` : name];
-    return lines.join("\n");
+    if (!Services.Audio.hasSink)
+      return "No sound output";
+    const state = Services.Audio.muted ? "Muted" : `Volume ${Math.round(Services.Audio.volume * 100)}%`;
+    return `${state} · ${Services.Audio.shortName(Services.Audio.sink)}\n\nRight click: mute\nScroll: volume`;
   }
 
   acceptedButtons: Qt.LeftButton | Qt.RightButton

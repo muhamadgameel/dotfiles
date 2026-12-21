@@ -15,9 +15,13 @@ RowLayout {
 
   BarButton {
     visible: Services.Recorder.recording
+    readonly property int minutes: Services.Recorder.startedAt > 0 ? Math.floor((Services.Time.now - Services.Recorder.startedAt) / 60000) : 0
+
     icon: "video"
     iconColor: Core.Theme.error
-    tooltipText: "Recording the screen\n\nClick: Stop and save"
+    text: minutes > 0 ? `${minutes} min` : ""
+    textColor: Core.Theme.error
+    tooltipText: "Recording the screen\n\nClick: stop and save"
     onClicked: Services.Recorder.stop()
   }
 

@@ -737,19 +737,7 @@ Components.SlidingPanel {
     }
   }
 
-  // The first reading past its warning level, a cause before a symptom; a
-  // critical one comes first.
-  readonly property string _concern: {
-    const levels = {
-      cpu: Services.SystemStats.cpuUsageStatus,
-      memory: Services.SystemStats.memStatus,
-      cpuTemp: Services.SystemStats.cpuTempStatus,
-      gpuTemp: Services.SystemStats.gpuTempStatus,
-      disk: Services.SystemStats.diskStatus
-    };
-    const keys = Object.keys(levels);
-    return keys.find(k => levels[k] === "critical") ?? keys.find(k => levels[k] === "warning") ?? "";
-  }
+  readonly property string _concern: Services.SystemStats.concern
 
   readonly property var _concernIcons: ({
       cpu: "cpu",
@@ -759,21 +747,7 @@ Components.SlidingPanel {
       disk: "disk"
     })
 
-  readonly property string _verdict: {
-    switch (root._concern) {
-    case "cpu":
-      return root._culprit ? `${root._culprit} is straining the CPU` : "The CPU is under strain";
-    case "memory":
-      return root._culprit ? `${root._culprit} is filling the memory` : "Memory is nearly full";
-    case "cpuTemp":
-      return "The CPU is running hot";
-    case "gpuTemp":
-      return "The GPU is running hot";
-    case "disk":
-      return "The disk is nearly full";
-    }
-    return "All calm";
-  }
+  readonly property string _verdict: Services.SystemStats.verdict
 
   readonly property string _verdictDetail: {
     const s = Services.SystemStats;
@@ -792,16 +766,7 @@ Components.SlidingPanel {
     return "Up " + Core.Utils.formatUptime(s.uptime) + (s.hasBattery ? " · " + root._batteryText() : "");
   }
 
-  // The app the verdict names: the largest, when it takes at least half of
-  // what is in use.
-  readonly property string _culprit: {
-    const s = Services.SystemStats;
-    const key = root._concern;
-    if (key !== "cpu" && key !== "memory")
-      return "";
-    const top = s.apps.reduce((a, b) => b[key] > a[key] ? b : a, root._noApp);
-    return top[key] >= (key === "cpu" ? s.cpuUsage : s.memUsed) / 2 ? top.name : "";
-  }
+  readonly property string _culprit: Services.SystemStats.culprit
 
   // " for 40 s": how long the latest samples have stayed at or above a level.
   function _heldFor(history, level) {

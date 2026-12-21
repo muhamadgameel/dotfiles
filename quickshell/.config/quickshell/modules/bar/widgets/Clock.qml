@@ -6,7 +6,7 @@ import "../../../core" as Core
 import "../../../services" as Services
 
 /**
-* Clock - the time, and the way in to the calendar
+* Clock - the date and the time, and the way in to the calendar
 *
 * Left click opens the calendar panel.
 */
@@ -18,12 +18,24 @@ Item {
   implicitWidth: content.implicitWidth
   implicitHeight: Core.Style.widgetSize
 
-  Components.Text {
+  Row {
     id: content
+
     anchors.centerIn: parent
-    text: Config.Config.barClockShowSeconds ? Services.Time.timeLong : Services.Time.timeShort
-    size: Core.Style.fontL
-    weight: Core.Style.weightBold
+    spacing: Core.Style.spaceS
+
+    Components.Text {
+      anchors.verticalCenter: parent.verticalCenter
+      text: Services.Time.dateBrief
+      color: Core.Theme.textDim
+    }
+
+    Components.Text {
+      anchors.verticalCenter: parent.verticalCenter
+      text: Config.Config.barClockShowSeconds ? Services.Time.timeLong : Services.Time.timeShort
+      size: Core.Style.fontL
+      weight: Core.Style.weightBold
+    }
   }
 
   Component.onDestruction: Services.Tooltip.forget(root)

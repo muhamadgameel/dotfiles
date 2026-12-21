@@ -30,6 +30,7 @@ BarButton {
       lines.push(`— ${m.identity}`);
     if (m.volumeSupported)
       lines.push(`Volume ${Math.round(m.volume * 100)}%`);
+    lines.push("", "Middle click: play or pause", "Right click: next");
     return lines.join("\n");
   }
 

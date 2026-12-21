@@ -22,9 +22,8 @@ Components.SlidingPanel {
 
   readonly property bool _wired: Services.Network.ethernetConnected
   readonly property string _status: Services.Network.connectivityStatus
-  readonly property string _name: root._wired ? "Ethernet" : Services.Network.wifiSSID
   readonly property bool _online: Services.Network.isConnected && root._status === "full"
-  readonly property bool _cutOff: Services.Network.isConnected && ["portal", "limited", "none"].includes(root._status)
+  readonly property bool _cutOff: Services.Network.cutOff
 
   readonly property var _saved: Services.Network.savedNetworks
   readonly property var _strong: Services.Network.otherNetworks.filter(n => n.signal >= Services.Network.weakSignal)
@@ -43,20 +42,7 @@ Components.SlidingPanel {
 
   headerIcon: Services.Network.connectionIcon
   headerIconColor: root._online ? Core.Theme.success : root._cutOff ? Core.Theme.warning : Services.Network.isConnected ? Core.Theme.accent : Core.Theme.textMuted
-  headerTitle: {
-    if (Services.Network.connecting)
-      return `Joining ${Services.Network.connectingTo}`;
-    if (Services.Network.isConnected) {
-      if (root._status === "portal")
-        return `Sign in to ${root._name}`;
-      if (root._online)
-        return `Online through ${root._name}`;
-      return root._cutOff ? `${root._name} has no internet` : `Connected to ${root._name}`;
-    }
-    if (!Services.Network.wifiEnabled)
-      return "Wi-Fi is off";
-    return Services.Network.searching ? "Looking for networks" : "Not connected";
-  }
+  headerTitle: Services.Network.verdict
   headerSubtitle: {
     if (Services.Network.connecting)
       return "";

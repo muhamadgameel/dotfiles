@@ -110,6 +110,25 @@ Singleton {
     return getSignalIcon(wifiSignal);
   }
 
+  // The connection in a sentence, for the panel's header and the bar.
+  readonly property string verdict: {
+    const name = ethernetConnected ? "Ethernet" : wifiSSID;
+    if (connecting)
+      return `Joining ${connectingTo}`;
+    if (isConnected) {
+      if (connectivityStatus === "portal")
+        return `Sign in to ${name}`;
+      if (connectivityStatus === "full")
+        return `Online through ${name}`;
+      return root.cutOff ? `${name} has no internet` : `Connected to ${name}`;
+    }
+    if (!wifiEnabled)
+      return "Wi-Fi is off";
+    return searching ? "Looking for networks" : "Not connected";
+  }
+  // Connected, but NetworkManager's check does not reach the internet.
+  readonly property bool cutOff: isConnected && ["portal", "limited", "none"].includes(connectivityStatus)
+
   readonly property string connectionStatusText: {
     if (!isConnected)
       return searching ? "Searching..." : "Disconnected";

@@ -33,23 +33,25 @@ BarButton {
   }
 
   readonly property string _tooltip: {
-    if (!Services.Bluetooth.available)
-      return "Bluetooth unavailable";
-    if (Services.Bluetooth.blocked)
-      return "Bluetooth blocked";
-    if (!Services.Bluetooth.enabled)
-      return "Bluetooth disabled";
+    const bluetooth = Services.Bluetooth;
+    if (!bluetooth.available)
+      return "No Bluetooth adapter";
+    if (bluetooth.blocked)
+      return "Bluetooth is blocked";
+    if (!bluetooth.enabled)
+      return "Bluetooth is off\n\nMiddle click: turn it on";
 
-    let tip = Services.Bluetooth.hasConnectedDevices ? Services.Bluetooth.statusText : "Bluetooth";
-
-    const battery = Services.Bluetooth.connectedDevices.map(d => Services.Bluetooth.getDeviceBatteryText(d)).find(text => text);
+    let state = "Bluetooth is on";
+    if (bluetooth.connectedCount === 1)
+      state = `${bluetooth.firstConnectedName} connected`;
+    else if (bluetooth.connectedCount > 1)
+      state = `${bluetooth.connectedCount} devices connected`;
+    const battery = bluetooth.connectedDevices.map(d => bluetooth.getDeviceBatteryText(d)).find(text => text);
     if (battery)
-      tip += "\n🔋 " + battery;
-
-    if (Services.Bluetooth.discovering)
-      tip += "\n🔍 Scanning...";
-
-    return tip;
+      state += ` · Battery ${battery}`;
+    if (bluetooth.discovering)
+      state += "\nLooking for devices";
+    return `${state}\n\nMiddle click: turn it off\nRight click: look for devices`;
   }
 
   acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton

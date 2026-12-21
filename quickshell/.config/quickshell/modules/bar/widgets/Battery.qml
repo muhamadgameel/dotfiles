@@ -74,33 +74,18 @@ BarButton {
     if (!isReady)
       return "Battery status unavailable";
 
-    let lines = [];
+    let state = `${isCharging ? "Charging" : "On battery"}, ${Math.round(percent)}%`;
+    if (isDischarging && battery.timeToEmpty > 0)
+      state += ` · ${Core.Utils.formatDuration(battery.timeToEmpty)} left`;
+    else if (isCharging && battery.timeToFull > 0)
+      state += ` · ${Core.Utils.formatDuration(battery.timeToFull)} until full`;
 
-    // Status
-    if (isCharging) {
-      lines.push("Charging (" + Math.round(percent) + "%)");
-    } else {
-      lines.push("On battery (" + Math.round(percent) + "%)");
-    }
-
-    // Time remaining
-    if (isDischarging && battery.timeToEmpty > 0) {
-      lines.push(Core.Icons.get("clock") + "  " + Core.Utils.formatDuration(battery.timeToEmpty) + " remaining");
-    } else if (isCharging && battery.timeToFull > 0) {
-      lines.push(Core.Icons.get("clock") + "  " + Core.Utils.formatDuration(battery.timeToFull) + " until full");
-    }
-
-    // Power rate
-    if (battery.changeRate) {
-      lines.push("⚡ " + Math.abs(battery.changeRate).toFixed(1) + " W");
-    }
-
-    // Health
-    if (battery.healthPercentage > 0) {
-      lines.push(Core.Icons.get("heart") + "   " + "Health: " + Math.round(battery.healthPercentage) + "%");
-    }
-
-    return lines.join("\n");
+    const details = [];
+    if (battery.changeRate)
+      details.push(`${Math.abs(battery.changeRate).toFixed(1)} W`);
+    if (battery.healthPercentage > 0)
+      details.push(`health ${Math.round(battery.healthPercentage)}%`);
+    return details.length > 0 ? `${state}\n${details.join(" · ")}` : state;
   }
 
   // === Click to open panel ===

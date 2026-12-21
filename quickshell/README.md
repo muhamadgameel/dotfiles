@@ -200,6 +200,14 @@ the header names it. A device is called by its description without the
 profile, so "Built-in Audio Analog Stereo" reads "Built-in Audio". While the
 panel is open, up and down change the volume and M mutes.
 
+The bar is quiet while all is well. The centre shows the date and the time.
+On the right, the volume, the network and the system monitor are icons until
+they have news: a figure past 100% volume, "No internet", "Offline" or "Sign
+in", and the reading that crossed its warning level, such as "CPU 92%". A
+running recording shows its minutes. Each tooltip opens with the sentence its
+panel's header shows (`verdict` in `services/Network.qml` and
+`services/SystemStats.qml`), then says what the other clicks do.
+
 The screenshot panel asks what you get first (a saved picture, a copied one,
 the text in an area, or a recording) and then offers the areas, each with the
 key bound to it. `services/Binds.qml` reads those keys from Hyprland by each

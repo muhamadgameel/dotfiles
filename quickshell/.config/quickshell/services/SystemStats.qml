@@ -166,6 +166,50 @@ Singleton {
     return "healthy";
   }
 
+  // The first reading past its warning level, a cause before a symptom; a
+  // critical one comes first. "" while all is calm.
+  readonly property string concern: {
+    const levels = {
+      cpu: cpuUsageStatus,
+      memory: memStatus,
+      cpuTemp: cpuTempStatus,
+      gpuTemp: gpuTempStatus,
+      disk: diskStatus
+    };
+    const keys = Object.keys(levels);
+    return keys.find(k => levels[k] === "critical") ?? keys.find(k => levels[k] === "warning") ?? "";
+  }
+
+  // The app a CPU or memory concern points at: the largest, when it takes at
+  // least half of what is in use.
+  readonly property string culprit: {
+    if (concern !== "cpu" && concern !== "memory")
+      return "";
+    const top = apps.reduce((a, b) => b[concern] > a[concern] ? b : a, ({
+        name: "",
+        cpu: 0,
+        memory: 0
+      }));
+    return top[concern] >= (concern === "cpu" ? cpuUsage : memUsed) / 2 ? top.name : "";
+  }
+
+  // The machine's state in a sentence, for the panel's header and the bar.
+  readonly property string verdict: {
+    switch (concern) {
+    case "cpu":
+      return culprit ? `${culprit} is straining the CPU` : "The CPU is under strain";
+    case "memory":
+      return culprit ? `${culprit} is filling the memory` : "Memory is nearly full";
+    case "cpuTemp":
+      return "The CPU is running hot";
+    case "gpuTemp":
+      return "The GPU is running hot";
+    case "disk":
+      return "The disk is nearly full";
+    }
+    return "All calm";
+  }
+
   readonly property string healthIcon: {
     if (healthStatus === "critical")
       return "fire";

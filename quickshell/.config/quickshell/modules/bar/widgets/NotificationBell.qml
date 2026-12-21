@@ -17,7 +17,17 @@ BarButton {
 
   icon: Services.Notification.doNotDisturb ? "bell-off" : "bell"
   iconColor: Services.Notification.doNotDisturb ? Core.Theme.warning : Core.Theme.text
-  tooltipText: Services.Notification.doNotDisturb ? (Services.GameMode.active && !Config.Config.doNotDisturb ? "Do Not Disturb (game mode)" : "Do Not Disturb") : "Notifications" + (root.unreadCount > 0 ? " (" + root.unreadCount + " unread)" : "")
+  tooltipText: {
+    const service = Services.Notification;
+    let state = root.unreadCount === 0 ? "No new notifications" : `${root.unreadCount} new ${root.unreadCount === 1 ? "notification" : "notifications"}`;
+    if (service.doNotDisturb) {
+      if (service.quietChoice === "off")
+        state = "Quiet while a game runs";
+      else
+        state = service.quietUntil > 0 ? `Quiet until ${service.quietUntilText}` : "Do Not Disturb is on";
+    }
+    return `${state}\n\nRight click: quiet on or off`;
+  }
 
   acceptedButtons: Qt.LeftButton | Qt.RightButton
   onClicked: function (button) {

@@ -24,7 +24,7 @@ import "../config" as Config
 * there is one wakeup per precision no matter how many clocks are on screen.
 *
 * Usage:
-*   Services.Time.timeShort              // "06:05 PM"
+*   Services.Time.timeShort              // "6:05 PM"
 *   Services.Time.formatRelativeTime(d)  // "2 minutes ago"
 */
 Singleton {
@@ -33,13 +33,14 @@ Singleton {
   // === Formatted Strings (reactive) ===
   // timeShort is 12-hour to match timeLong. It used to be 24-hour, so the
   // calendar showed "18:05" in its header over "06:05:12 PM" in its body.
-  readonly property string timeShort: Qt.formatTime(minuteClock.date, "hh:mm AP")
+  readonly property string timeShort: Qt.formatTime(minuteClock.date, "h:mm AP")
   readonly property string dateLong: Qt.formatDate(minuteClock.date, "dddd, MMMM d, yyyy")
   readonly property string dateShort: Qt.formatDate(minuteClock.date, "ddd, MMMM d")
+  readonly property string dateBrief: Qt.formatDate(minuteClock.date, "ddd d MMM")
 
   // Current only while secondsWanted. Read it only from something that is
   // itself counted in secondsWanted, or it shows a frozen time.
-  readonly property string timeLong: Qt.formatTime(secondClock.date, "hh:mm:ss AP")
+  readonly property string timeLong: Qt.formatTime(secondClock.date, "h:mm:ss AP")
 
   // Minutes since midnight, for anything that acts at a time of day rather
   // than displaying one.
