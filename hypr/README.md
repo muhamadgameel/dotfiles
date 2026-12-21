@@ -339,14 +339,16 @@ which sets the borders and the groupbar together.
 ## Wallpapers
 
 awww draws the wallpaper and the shell chooses it from `~/Pictures/Wallpapers`:
-a new one every hour, until you pick one in the Wallpaper panel. "Resume
-cycling" keeps that one and starts the hourly changes again from it. Each
+a new one every hour, until you pick one in the Wallpaper panel or choose
+"Keep this one" there. "Change every hour" starts the hourly changes again
+from the one on screen, and "Next" shows another at once. Each
 change uses the transition set on the Look tab of the Settings panel, a
 one-second fade by default, and at login awww shows the last image again
 before the shell is up.
 
 `awww query` says what is on the screen. `qs ipc call wallpaper set <path>`
-pins one, and `qs ipc call wallpaper shuffle` does what "Resume cycling" does.
+pins one, and `qs ipc call wallpaper shuffle` does what "Change every hour"
+does.
 
 ## Games
 

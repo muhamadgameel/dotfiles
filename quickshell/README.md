@@ -200,6 +200,12 @@ the header names it. A device is called by its description without the
 profile, so "Built-in Audio Analog Stereo" reads "Built-in Audio". While the
 panel is open, up and down change the volume and M mutes.
 
+The wallpaper panel names the picture on screen and says when the next one
+comes. The card at its top shows the picture under the pointer at a larger
+size, with "Next" for another one now and one control for keeping a picture
+or changing it every hour. While the panel is open the arrows move over the
+grid, Enter shows the picture and N is Next.
+
 The settings panel has four tabs, Look, Bar, Display and System, and the left
 and right arrows change tab. The bar's widgets are tiles in bar order: a click
 hides or shows one, and the line under them says when a widget that is on

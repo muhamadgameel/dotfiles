@@ -16,6 +16,8 @@ Singleton {
   id: root
 
   readonly property string directory: Config.Config.wallpaperDirectory
+  // The directory as it is said: "~/Pictures/Wallpapers".
+  readonly property string place: root.directory.replace(Quickshell.env("HOME"), "~")
 
   // Paths in `directory`, sorted by name.
   property var wallpapers: []
@@ -26,6 +28,8 @@ Singleton {
   // The chosen one, or "" while the hourly timer picks.
   readonly property string pinned: Config.Config.wallpaper
   readonly property bool shuffling: root.pinned === ""
+  // When the hourly timer changes the picture, in ms since the epoch; 0 while one is pinned.
+  property real nextAt: 0
 
   property bool busy: false
 
@@ -60,6 +64,32 @@ Singleton {
     Core.Logger.i("Wallpaper", "rotating every hour");
   }
 
+  // Stay on the one on screen.
+  function keep() {
+    if (root.current !== "")
+      Config.Config.setWallpaper(root.current);
+  }
+
+  // Another one now. While one is pinned the new one is pinned in its place;
+  // otherwise the hour starts again.
+  function next() {
+    const others = root.wallpapers.filter(p => p !== root.current);
+    if (others.length === 0)
+      return;
+    const pick = others[Math.floor(Math.random() * others.length)];
+    if (!root.shuffling) {
+      root.set(pick);
+      return;
+    }
+    root._send(pick);
+    _hour.restart();
+    root.nextAt = Date.now() + _hour.interval;
+  }
+
+  function openFolder() {
+    Quickshell.execDetached(["xdg-open", root.directory]);
+  }
+
   // awww shows the last image again by itself, so only a pin it never saw is sent.
   function apply() {
     root._checkPin = true;
@@ -77,12 +107,6 @@ Singleton {
     root._retried = false;
     _set.command = ["awww", "img", "--transition-type", Config.Config.wallpaperTransition, "--transition-duration", "1", path];
     _set.running = true;
-  }
-
-  function _next() {
-    const others = root.wallpapers.filter(p => p !== root.current);
-    if (others.length > 0)
-      root._send(others[Math.floor(Math.random() * others.length)]);
   }
 
   Core.Command {
@@ -153,9 +177,12 @@ Singleton {
   }
 
   Timer {
+    id: _hour
+
     interval: 3600 * 1000
     repeat: true
     running: root.shuffling
-    onTriggered: root._next()
+    onRunningChanged: root.nextAt = running ? Date.now() + interval : 0
+    onTriggered: root.next()
   }
 }
