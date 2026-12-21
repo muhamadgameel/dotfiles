@@ -200,6 +200,12 @@ the header names it. A device is called by its description without the
 profile, so "Built-in Audio Analog Stereo" reads "Built-in Audio". While the
 panel is open, up and down change the volume and M mutes.
 
+The settings panel has four tabs, Look, Bar, Display and System, and the left
+and right arrows change tab. The bar's widgets are tiles in bar order: a click
+hides or shows one, and the line under them says when a widget that is on
+still stays hidden. The bar's position, the night light's warmth and hours and
+the weather city are set there too.
+
 The calendar panel is a month to pick a day from: a click picks one, and the
 pointer previews one. The line under the grid says how far off that day is, and
 the grid always shows six weeks, so the panel keeps its height. The month's

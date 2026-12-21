@@ -234,60 +234,32 @@ Components.SlidingPanel {
     Layout.fillWidth: true
     spacing: Core.Style.spaceS
 
-    Rectangle {
+    Components.Segmented {
       Layout.fillWidth: true
-      implicitHeight: Core.Style.px(34)
-      radius: Core.Style.radiusM
-      color: Core.Theme.cardBg
-
-      RowLayout {
-        anchors.fill: parent
-        anchors.margins: Core.Style.px(3)
-        spacing: 0
-        uniformCellSizes: true
-
-        Repeater {
-          model: [
-            {
-              choice: "off",
-              label: "Notify",
-              tip: "Show every notification"
-            },
-            {
-              choice: "hour",
-              label: "1 hour",
-              tip: "Hold pop-ups back for an hour"
-            },
-            {
-              choice: "morning",
-              label: "Until morning",
-              tip: `Hold pop-ups back until ${Services.Notification.morningHour}:00`
-            },
-            {
-              choice: "on",
-              label: "Quiet",
-              tip: "Hold pop-ups back until you turn this off"
-            },
-          ]
-
-          delegate: Components.Button {
-            id: quietButton
-
-            required property var modelData
-
-            readonly property bool current: Services.Notification.quietChoice === quietButton.modelData.choice
-
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            backgroundColor: quietButton.current ? Core.Theme.surfaceHover : Core.Theme.transparent
-            text: quietButton.modelData.label
-            textSize: Core.Style.fontS
-            textColor: quietButton.current ? Core.Theme.text : Core.Theme.textDim
-            tooltipText: quietButton.modelData.tip
-            onClicked: Services.Notification.setQuiet(quietButton.modelData.choice)
-          }
+      choices: [
+        {
+          value: "off",
+          label: "Notify",
+          tip: "Show every notification"
+        },
+        {
+          value: "hour",
+          label: "1 hour",
+          tip: "Hold pop-ups back for an hour"
+        },
+        {
+          value: "morning",
+          label: "Until morning",
+          tip: `Hold pop-ups back until ${Services.Notification.morningHour}:00`
+        },
+        {
+          value: "on",
+          label: "Quiet",
+          tip: "Hold pop-ups back until you turn this off"
         }
-      }
+      ]
+      current: Services.Notification.quietChoice
+      onChosen: value => Services.Notification.setQuiet(value)
     }
 
     Components.Button {

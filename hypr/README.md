@@ -341,7 +341,7 @@ which sets the borders and the groupbar together.
 awww draws the wallpaper and the shell chooses it from `~/Pictures/Wallpapers`:
 a new one every hour, until you pick one in the Wallpaper panel. "Resume
 cycling" keeps that one and starts the hourly changes again from it. Each
-change uses the transition set under Appearance in the Settings panel, a
+change uses the transition set on the Look tab of the Settings panel, a
 one-second fade by default, and at login awww shows the last image again
 before the shell is up.
 

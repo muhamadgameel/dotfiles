@@ -24,6 +24,7 @@ QuickToggle 1.0 QuickToggle.qml
 RoundedImage 1.0 RoundedImage.qml
 ScanButton 1.0 ScanButton.qml
 ScrollArea 1.0 ScrollArea.qml
+Segmented 1.0 Segmented.qml
 SectionHeader 1.0 SectionHeader.qml
 Slider 1.0 Slider.qml
 SlidingPanel 1.0 SlidingPanel.qml

@@ -225,4 +225,14 @@ Singleton {
   function setNightLightAuto(enabled) {
     Settings.set("nightLightAuto", enabled);
   }
+
+  // Both as "HH:mm".
+  function setNightLightHours(start, end) {
+    Settings.set("nightLightStart", start);
+    Settings.set("nightLightEnd", end);
+  }
+
+  function setBarPosition(position) {
+    Settings.set("barPosition", position);
+  }
 }

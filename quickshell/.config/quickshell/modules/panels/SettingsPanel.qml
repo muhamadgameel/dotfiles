@@ -9,11 +9,11 @@ import "../../core" as Core
 import "../../services" as Services
 
 /**
-* SettingsPanel - the settings that were only reachable over IPC
+* SettingsPanel - the shell's settings, a tab at a time
 *
-* Every row writes through Config, which owns the defaults. Scale is stepped
-* rather than a slider: it drives panelWidth, the padding and every font, so a
-* drag would resize the panel under the pointer.
+* Every control writes through Config, which owns the defaults. Scale is a few
+* fixed steps rather than a slider: it drives panelWidth, the padding and every
+* font, so a drag would resize the panel under the pointer.
 */
 Components.SlidingPanel {
   id: root
@@ -23,305 +23,589 @@ Components.SlidingPanel {
   headerIcon: "settings"
   headerIconColor: Core.Theme.accent
   headerTitle: "Settings"
-  headerSubtitle: Core.Theme.name
+  headerSubtitle: `${root.themeLabel(Core.Theme.name)} · ${Math.round(Config.Config.uiScale * 100)}%`
 
-  readonly property var scales: [0.75, 1.0, 1.25, 1.5]
+  readonly property var tabs: ["look", "bar", "display", "system"]
+  property string tab: "look"
 
-  // In bar order, left to right.
-  readonly property var barKeys: ["barShowLauncher", "barShowWindowTitle", "barShowClock", "barShowTray", "barShowKeyboardLayout", "barShowUpdates", "barShowIdleInhibitor", "barShowVolume", "barShowMicrophone", "barShowMedia", "barShowNetwork", "barShowBluetooth", "barShowSystemStats", "barShowBattery", "barShowNotification"]
+  readonly property var scales: [0.9, 1.0, 1.1, 1.25, 1.5]
 
-  // Widgets that stay hidden even when on, so a toggle that seems to do nothing
-  // says why. Each matches a condition in modules/bar/Bar.qml.
-  readonly property var barNotes: ({
-      barShowKeyboardLayout: "off the first layout",
-      barShowUpdates: "when updates wait",
-      barShowTray: "when filled",
-      barShowIdleInhibitor: "when on",
-      barShowMicrophone: "when recording",
-      barShowMedia: "when playing",
-      barShowBattery: "on battery or charging"
+  // The bar's widgets, left to right. For each flag: what its tile says, its
+  // icon, and when a widget that is on still stays hidden, which matches a
+  // condition in modules/bar/Bar.qml.
+  readonly property var barWidgets: ({
+      barShowLauncher: ["Launcher", "apps", ""],
+      barShowWindowTitle: ["Title", "window", ""],
+      barShowClock: ["Clock", "clock", ""],
+      barShowTray: ["Tray", "grid", "when it holds an icon"],
+      barShowKeyboardLayout: ["Layout", "keyboard", "unless the first layout is active"],
+      barShowUpdates: ["Updates", "refresh", "when updates wait"],
+      barShowIdleInhibitor: ["Stay awake", "eye", "while it is on"],
+      barShowVolume: ["Volume", "volume", ""],
+      barShowMicrophone: ["Microphone", "microphone", "while an app records"],
+      barShowMedia: ["Media", "music", "while something plays"],
+      barShowNetwork: ["Network", "wifi", ""],
+      barShowBluetooth: ["Bluetooth", "bluetooth", ""],
+      barShowSystemStats: ["System", "cpu", ""],
+      barShowBattery: ["Battery", "battery", "on battery or charging"],
+      barShowNotification: ["Bell", "bell", ""]
     })
+  readonly property var barKeys: Object.keys(root.barWidgets)
+  readonly property int hiddenCount: root.barKeys.filter(key => !Config.Config.flag(key)).length
 
-  readonly property int hiddenCount: root.barKeys.filter(k => !Config.Config.flag(k)).length
+  // What the pointer is on, for the lines that read it out: a theme's name, a widget's flag.
+  property string hoverTheme: ""
+  property string hoverWidget: ""
 
-  function barLabel(key) {
-    const name = key.replace("barShow", "").replace(/([A-Z])/g, " $1").trim();
-    return name.charAt(0) + name.slice(1).toLowerCase();
+  function themeLabel(name) {
+    return name.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
   }
 
-  // === Appearance ===
-  Components.SectionHeader {
+  // "20:00" as the clock writes it: "8:00 PM".
+  function clock(time) {
+    const parts = time.split(":");
+    return Qt.formatTime(new Date(2000, 0, 1, parts[0], parts[1]), "h:mm AP");
+  }
+
+  onKeyPressed: event => {
+    const step = event.key === Qt.Key_Right ? 1 : event.key === Qt.Key_Left ? -1 : 0;
+    if (step === 0)
+      return;
+    root.tab = root.tabs[(root.tabs.indexOf(root.tab) + step + root.tabs.length) % root.tabs.length];
+    event.accepted = true;
+  }
+
+  pinned: Components.Segmented {
     Layout.fillWidth: true
-    title: "Appearance"
-    icon: "palette"
+    choices: root.tabs.map(tab => ({
+          value: tab,
+          label: tab.charAt(0).toUpperCase() + tab.slice(1)
+        }))
+    current: root.tab
+    onChosen: value => root.tab = value
   }
 
-  Repeater {
-    model: Core.Themes.names
+  // === Look ===
+  ColumnLayout {
+    Layout.fillWidth: true
+    visible: root.tab === "look"
+    spacing: Core.Style.spaceS
 
-    delegate: Components.Card {
-      id: themeRow
+    Heading {
+      text: "Theme"
+      value: root.themeLabel(root.hoverTheme !== "" ? root.hoverTheme : Core.Theme.name)
+    }
 
-      required property string modelData
-
-      readonly property var colors: Core.Themes.get(themeRow.modelData)
-      readonly property bool current: Core.Theme.name === themeRow.modelData
-
+    GridLayout {
       Layout.fillWidth: true
-      implicitHeight: Core.Style.controlHeightM
-      radius: Core.Style.radiusM
-      interactive: true
-      backgroundColor: themeRow.colors.bg
-      hoverColor: themeRow.colors.surface
-      activeColor: themeRow.colors.surfaceHover
-      borderColor: themeRow.current ? themeRow.colors.accent : Core.Theme.transparent
-      borderWidth: themeRow.current ? Core.Style.borderThin * 2 : 0
+      columns: 5
+      uniformCellWidths: true
+      columnSpacing: Core.Style.spaceXS
+      rowSpacing: Core.Style.spaceXS
 
-      onClicked: Config.Config.setTheme(themeRow.modelData)
+      Repeater {
+        model: Core.Themes.names
 
-      RowLayout {
-        anchors.fill: parent
-        anchors.leftMargin: Core.Style.spaceM
-        anchors.rightMargin: Core.Style.spaceM
-        spacing: Core.Style.spaceS
+        delegate: Rectangle {
+          id: swatch
 
-        Repeater {
-          model: [themeRow.colors.accent, themeRow.colors.accentAlt, themeRow.colors.warning]
+          required property string modelData
 
-          delegate: Rectangle {
-            required property color modelData
+          readonly property var colors: Core.Themes.get(swatch.modelData)
+          readonly property bool current: Core.Theme.name === swatch.modelData
 
-            implicitWidth: Core.Style.px(10)
-            implicitHeight: Core.Style.px(10)
-            radius: Core.Style.radiusFull
-            color: modelData
-          }
-        }
-
-        Components.Text {
           Layout.fillWidth: true
-          Layout.leftMargin: Core.Style.spaceXS
-          text: themeRow.modelData
-          color: themeRow.colors.text
-        }
+          implicitHeight: Core.Style.px(40)
+          radius: Core.Style.radiusM
+          color: swatch.colors.bg
+          border.width: swatch.current ? Core.Style.borderThin * 2 : Core.Style.borderThin
+          border.color: swatch.current ? swatch.colors.accent : swatchHover.hovered ? Core.Theme.textMuted : Core.Theme.surfaceHover
 
-        Components.Icon {
-          visible: themeRow.current
-          icon: "check"
-          size: Core.Style.fontM
-          color: themeRow.colors.accent
+          Row {
+            anchors.centerIn: parent
+            spacing: Core.Style.spaceXS
+
+            Components.Text {
+              text: "Aa"
+              weight: Core.Style.weightBold
+              color: swatch.colors.text
+            }
+
+            Rectangle {
+              anchors.verticalCenter: parent.verticalCenter
+              width: Core.Style.px(7)
+              height: width
+              radius: width / 2
+              color: swatch.colors.accent
+            }
+          }
+
+          // The next swatch's entry comes before this one's exit.
+          HoverHandler {
+            id: swatchHover
+
+            cursorShape: Qt.PointingHandCursor
+            onHoveredChanged: {
+              if (hovered)
+                root.hoverTheme = swatch.modelData;
+              else if (root.hoverTheme === swatch.modelData)
+                root.hoverTheme = "";
+            }
+          }
+
+          TapHandler {
+            onTapped: Config.Config.setTheme(swatch.modelData)
+          }
         }
       }
     }
-  }
 
-  ChoiceRow {
-    label: "Scale"
-    choices: root.scales.map(scale => ({
-          value: scale,
-          text: `${Math.round(scale * 100)}%`
-        }))
-    current: Config.Config.uiScale
-    onChosen: value => Config.Config.setUiScale(value)
-  }
+    Heading {
+      text: "Scale"
+    }
 
-  Components.FormRow {
-    Layout.fillWidth: true
-    label: "Animations"
-    toggleChecked: Config.Config.animationsEnabled
-    onToggled: on => Config.Config.setFlag("animationsEnabled", on)
-  }
+    Components.Segmented {
+      Layout.fillWidth: true
+      choices: root.scales.map(scale => ({
+            value: scale,
+            label: `${Math.round(scale * 100)}%`
+          }))
+      current: Config.Config.uiScale
+      onChosen: value => Config.Config.setUiScale(value)
+    }
 
-  Components.FormRow {
-    Layout.fillWidth: true
-    label: "Shadows"
-    toggleChecked: Config.Config.shadowsEnabled
-    onToggled: on => Config.Config.setFlag("shadowsEnabled", on)
-  }
+    GridLayout {
+      Layout.fillWidth: true
+      Layout.topMargin: Core.Style.spaceXS
+      columns: 2
+      uniformCellWidths: true
+      columnSpacing: Core.Style.spaceS
 
-  ChoiceRow {
-    label: "Wallpaper"
-    choices: ["none", "fade", "wipe", "wave", "grow", "random"].map(type => ({
-          value: type,
-          text: type.charAt(0).toUpperCase() + type.slice(1)
-        }))
-    current: Config.Config.wallpaperTransition
-    onChosen: value => Config.Config.setWallpaperTransition(value)
+      Components.QuickToggle {
+        Layout.fillWidth: true
+        icon: "play"
+        label: "Animations"
+        active: Config.Config.animationsEnabled
+        onToggled: Config.Config.setFlag("animationsEnabled", !active)
+      }
+
+      Components.QuickToggle {
+        Layout.fillWidth: true
+        icon: "layers"
+        label: "Shadows"
+        active: Config.Config.shadowsEnabled
+        onToggled: Config.Config.setFlag("shadowsEnabled", !active)
+      }
+    }
+
+    Heading {
+      text: "Wallpaper change"
+    }
+
+    Components.Segmented {
+      Layout.fillWidth: true
+      choices: ["none", "fade", "wipe", "wave", "grow", "random"].map(type => ({
+            value: type,
+            label: type.charAt(0).toUpperCase() + type.slice(1)
+          }))
+      current: Config.Config.wallpaperTransition
+      onChosen: value => Config.Config.setWallpaperTransition(value)
+    }
   }
 
   // === Bar ===
-  Components.SectionHeader {
+  ColumnLayout {
     Layout.fillWidth: true
-    title: "Bar"
-    icon: "layers"
+    visible: root.tab === "bar"
+    spacing: Core.Style.spaceS
 
-    Components.Text {
-      visible: root.hiddenCount > 0
-      text: `${root.hiddenCount} hidden`
-      size: Core.Style.fontXS
-      color: Core.Theme.textMuted
+    Heading {
+      text: "Position"
     }
-  }
 
-  Components.Collapsible {
-    Layout.fillWidth: true
-    title: "Widgets"
-    icon: "grid"
+    Components.Segmented {
+      Layout.fillWidth: true
+      choices: [
+        {
+          value: "top",
+          label: "Top"
+        },
+        {
+          value: "bottom",
+          label: "Bottom"
+        }
+      ]
+      current: Config.Config.barPosition
+      onChosen: value => Config.Config.setBarPosition(value)
+    }
 
-    Repeater {
-      model: root.barKeys
+    Heading {
+      text: "Widgets, in bar order"
+      value: root.hiddenCount > 0 ? `${root.hiddenCount} hidden` : "all on"
+    }
 
-      delegate: Components.FormRow {
-        id: widgetRow
+    GridLayout {
+      Layout.fillWidth: true
+      columns: 3
+      uniformCellWidths: true
+      columnSpacing: Core.Style.spaceXS
+      rowSpacing: Core.Style.spaceXS
 
-        required property string modelData
+      Repeater {
+        model: root.barKeys
 
-        Layout.fillWidth: true
-        label: root.barLabel(widgetRow.modelData)
-        valueText: root.barNotes[widgetRow.modelData] ?? ""
-        toggleChecked: Config.Config.flag(widgetRow.modelData)
-        onToggled: on => Config.Config.setFlag(widgetRow.modelData, on)
+        delegate: Components.Card {
+          id: widgetTile
+
+          required property string modelData
+
+          readonly property var about: root.barWidgets[widgetTile.modelData]
+          readonly property bool on: Config.Config.flag(widgetTile.modelData)
+
+          Layout.fillWidth: true
+          implicitHeight: Core.Style.px(34)
+          radius: Core.Style.radiusM
+          interactive: true
+          backgroundColor: widgetTile.on ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTint) : Core.Theme.transparent
+          borderColor: Core.Theme.surface
+          borderWidth: widgetTile.on ? 0 : Core.Style.borderThin
+          hoverColor: widgetTile.on ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong) : Core.Theme.surface
+          activeColor: widgetTile.on ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong + Core.Style.opacityHover) : Core.Theme.surfaceActive
+
+          onClicked: Config.Config.setFlag(widgetTile.modelData, !widgetTile.on)
+
+          // The next tile's entry comes before this one's exit.
+          onHoveredChanged: {
+            if (widgetTile.hovered)
+              root.hoverWidget = widgetTile.modelData;
+            else if (root.hoverWidget === widgetTile.modelData)
+              root.hoverWidget = "";
+          }
+
+          RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: Core.Style.spaceS
+            anchors.rightMargin: Core.Style.spaceXS
+            spacing: Core.Style.spaceXS
+
+            Components.Icon {
+              icon: widgetTile.about[1]
+              size: Core.Style.fontL
+              color: widgetTile.on ? Core.Theme.accent : Core.Theme.textMuted
+            }
+
+            Components.Text {
+              Layout.fillWidth: true
+              text: widgetTile.about[0]
+              size: Core.Style.fontS
+              color: widgetTile.on ? Core.Theme.text : Core.Theme.textMuted
+            }
+          }
+        }
       }
     }
-  }
 
-  Components.FormRow {
-    Layout.fillWidth: true
-    label: "Clock seconds"
-    toggleChecked: Config.Config.barClockShowSeconds
-    onToggled: on => Config.Config.setFlag("barClockShowSeconds", on)
-  }
+    // What the tile under the pointer does to the bar.
+    Heading {
+      id: widgetLine
 
-  Components.FormRow {
-    Layout.fillWidth: true
-    label: "Empty workspaces"
-    toggleChecked: Config.Config.workspaceShowEmpty
-    onToggled: on => Config.Config.setFlag("workspaceShowEmpty", on)
+      readonly property var about: root.barWidgets[root.hoverWidget] ?? null
+
+      text: widgetLine.about ? widgetLine.about[0] : "A click hides or shows a widget"
+      value: {
+        if (!widgetLine.about)
+          return "";
+        if (!Config.Config.flag(root.hoverWidget))
+          return "hidden";
+        return widgetLine.about[2] !== "" ? `shows ${widgetLine.about[2]}` : "always shows";
+      }
+    }
+
+    GridLayout {
+      Layout.fillWidth: true
+      Layout.topMargin: Core.Style.spaceXS
+      columns: 2
+      uniformCellWidths: true
+      columnSpacing: Core.Style.spaceS
+
+      Components.QuickToggle {
+        Layout.fillWidth: true
+        icon: "clock"
+        label: "Clock"
+        subtitle: "Show seconds"
+        active: Config.Config.barClockShowSeconds
+        onToggled: Config.Config.setFlag("barClockShowSeconds", !active)
+      }
+
+      Components.QuickToggle {
+        Layout.fillWidth: true
+        icon: "window"
+        label: "Workspaces"
+        subtitle: "Show empty ones"
+        active: Config.Config.workspaceShowEmpty
+        onToggled: Config.Config.setFlag("workspaceShowEmpty", !active)
+      }
+    }
   }
 
   // === Display ===
-  Components.SectionHeader {
+  ColumnLayout {
     Layout.fillWidth: true
-    title: "Display"
-    icon: "monitor"
-  }
+    visible: root.tab === "display"
+    spacing: Core.Style.spaceS
 
-  Components.FormRow {
-    Layout.fillWidth: true
-    label: "On-screen display"
-    toggleChecked: Config.Config.osdEnabled
-    onToggled: on => Config.Config.setFlag("osdEnabled", on)
-  }
+    Heading {
+      text: "Night light"
+      value: {
+        const light = Services.NightLight;
+        if (!light.available)
+          return "hyprsunset is not running";
+        if (light.enabled && light.suspended)
+          return "held off by game mode";
+        return light.enabled ? "on now" : light.scheduled ? `on from ${root.clock(Config.Config.nightLightStart)}` : "off";
+      }
+    }
 
-  Components.FormRow {
-    Layout.fillWidth: true
-    enabled: Services.NightLight.available
-    label: "Night light"
-    valueText: Services.NightLight.available ? `${Services.NightLight.temperature}K` : "hyprsunset off"
-    toggleChecked: Config.Config.nightLight
-    onToggled: on => Services.NightLight.setEnabled(on)
-  }
+    GridLayout {
+      Layout.fillWidth: true
+      enabled: Services.NightLight.available
+      columns: 2
+      uniformCellWidths: true
+      columnSpacing: Core.Style.spaceS
 
-  Components.FormRow {
-    Layout.fillWidth: true
-    enabled: Services.NightLight.available
-    label: "Night light schedule"
-    valueText: `${Config.Config.nightLightStart} - ${Config.Config.nightLightEnd}`
-    toggleChecked: Config.Config.nightLightAuto
-    onToggled: on => Services.NightLight.setSchedule(on)
-  }
+      Components.QuickToggle {
+        Layout.fillWidth: true
+        icon: "moon"
+        label: "Night light"
+        active: Services.NightLight.enabled
+        onToggled: Services.NightLight.setEnabled(!active)
+      }
 
-  Components.FormRow {
-    Layout.fillWidth: true
-    label: "Lower refresh on battery"
-    valueText: `${Config.Config.batteryRefreshRate} Hz`
-    toggleChecked: Config.Config.lowRefreshOnBattery
-    onToggled: on => Config.Config.setFlag("lowRefreshOnBattery", on)
+      Components.QuickToggle {
+        Layout.fillWidth: true
+        icon: "calendar"
+        label: "On a schedule"
+        active: Services.NightLight.scheduled
+        onToggled: Services.NightLight.setSchedule(!active)
+      }
+    }
+
+    // Warmer to the right, so the bar fills as the screen goes orange.
+    Components.BarSlider {
+      Layout.fillWidth: true
+      enabled: Services.NightLight.available
+      icon: "thermometer"
+      label: "Warmth"
+      tint: Core.Theme.warning
+      minValue: Services.NightLight.temperatureMin
+      maxValue: Services.NightLight.temperatureMax
+      value: Services.NightLight.temperatureMin + Services.NightLight.temperatureMax - Services.NightLight.temperature
+      valueText: `${Services.NightLight.temperature} K`
+      onValueUpdated: newValue => Services.NightLight.setTemperature(Math.round((Services.NightLight.temperatureMin + Services.NightLight.temperatureMax - newValue) / 100) * 100)
+    }
+
+    RowLayout {
+      Layout.fillWidth: true
+      spacing: Core.Style.spaceS
+
+      TimeStepper {
+        label: "From"
+        time: Config.Config.nightLightStart
+        onStepped: time => Config.Config.setNightLightHours(time, Config.Config.nightLightEnd)
+      }
+
+      TimeStepper {
+        label: "Until"
+        time: Config.Config.nightLightEnd
+        onStepped: time => Config.Config.setNightLightHours(Config.Config.nightLightStart, time)
+      }
+    }
+
+    Heading {
+      text: "Screen"
+    }
+
+    GridLayout {
+      Layout.fillWidth: true
+      columns: 2
+      uniformCellWidths: true
+      columnSpacing: Core.Style.spaceS
+
+      Components.QuickToggle {
+        Layout.fillWidth: true
+        icon: "volume"
+        label: "Volume pop-up"
+        subtitle: "And brightness"
+        active: Config.Config.osdEnabled
+        onToggled: Config.Config.setFlag("osdEnabled", !active)
+      }
+
+      Components.QuickToggle {
+        Layout.fillWidth: true
+        icon: "battery"
+        label: `${Config.Config.batteryRefreshRate} Hz on battery`
+        subtitle: "Lower refresh rate"
+        active: Config.Config.lowRefreshOnBattery
+        onToggled: Config.Config.setFlag("lowRefreshOnBattery", !active)
+      }
+    }
   }
 
   // === System ===
-  Components.SectionHeader {
+  ColumnLayout {
     Layout.fillWidth: true
-    title: "System"
-    icon: "chip"
-  }
+    visible: root.tab === "system"
+    spacing: Core.Style.spaceS
 
-  ChoiceRow {
-    label: "Week starts"
-    choices: [
-      {
-        value: 6,
-        text: "Sat"
-      },
-      {
-        value: 0,
-        text: "Sun"
-      },
-      {
-        value: 1,
-        text: "Mon"
+    Heading {
+      text: "Weather"
+      valueColor: Services.Weather.problem !== "" ? Core.Theme.error : Core.Theme.textDim
+      value: {
+        const weather = Services.Weather;
+        if (weather.city === "")
+          return "off";
+        if (weather.problem !== "")
+          return weather.problem;
+        return weather.ready ? `${Math.round(weather.temperature)}° and ${weather.describe(weather.code).toLowerCase()}` : "asking";
       }
-    ]
-    current: Config.Config.calendarWeekStart
-    onChosen: value => Config.Config.setCalendarWeekStart(value)
+    }
+
+    Components.TextField {
+      id: cityField
+
+      Layout.fillWidth: true
+      placeholder: "City name"
+      text: Config.Config.weatherCity
+      onAccepted: Services.Weather.setCity(cityField.text)
+      onCancelled: cityField.text = Config.Config.weatherCity
+    }
+
+    Components.Text {
+      Layout.fillWidth: true
+      text: "Enter sends the name to open-meteo.com once, to find the place. Empty turns the weather off."
+      size: Core.Style.fontXS
+      color: Core.Theme.textMuted
+      wrapMode: Text.Wrap
+    }
+
+    Heading {
+      text: "Week starts"
+    }
+
+    Components.Segmented {
+      Layout.fillWidth: true
+      choices: [
+        {
+          value: 6,
+          label: "Saturday"
+        },
+        {
+          value: 0,
+          label: "Sunday"
+        },
+        {
+          value: 1,
+          label: "Monday"
+        }
+      ]
+      current: Config.Config.calendarWeekStart
+      onChosen: value => Config.Config.setCalendarWeekStart(value)
+    }
+
+    Heading {
+      text: "Network backend"
+    }
+
+    Components.Segmented {
+      Layout.fillWidth: true
+      choices: [
+        {
+          value: "native",
+          label: "Native",
+          tip: "Quickshell's own NetworkManager client"
+        },
+        {
+          value: "nmcli",
+          label: "nmcli",
+          tip: "The nmcli program"
+        }
+      ]
+      current: Config.Config.networkBackend
+      onChosen: value => Config.Config.setNetworkBackend(value)
+    }
   }
 
-  ChoiceRow {
-    label: "Network backend"
-    choices: [
-      {
-        value: "native",
-        text: "Native"
-      },
-      {
-        value: "nmcli",
-        text: "nmcli"
-      }
-    ]
-    current: Config.Config.networkBackend
-    onChosen: value => Config.Config.setNetworkBackend(value)
+  // A small label over a control, with what the control stands at on the right.
+  component Heading: RowLayout {
+    id: heading
+
+    property string text: ""
+    property string value: ""
+    property color valueColor: Core.Theme.textDim
+
+    Layout.fillWidth: true
+    Layout.topMargin: Core.Style.spaceXS
+    spacing: Core.Style.spaceS
+
+    Components.Text {
+      Layout.fillWidth: true
+      text: heading.text
+      size: Core.Style.fontS
+      color: Core.Theme.textDim
+    }
+
+    Components.Text {
+      text: heading.value
+      size: Core.Style.fontS
+      color: heading.valueColor
+    }
   }
 
-  // A label and a row of buttons, the current choice filled in.
-  component ChoiceRow: Components.Card {
-    id: choiceRow
+  // A time of day as "HH:mm", moved half an hour at a click.
+  component TimeStepper: Rectangle {
+    id: stepper
 
     property string label: ""
-    // [{ value, text }]
-    property var choices: []
-    property var current
+    property string time: "00:00"
 
-    signal chosen(var value)
+    signal stepped(string time)
+
+    function shift(minutes) {
+      const parts = stepper.time.split(":");
+      const minute = ((Number(parts[0]) * 60 + Number(parts[1]) + minutes) % 1440 + 1440) % 1440;
+      stepper.stepped(`${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`);
+    }
 
     Layout.fillWidth: true
-    implicitHeight: Core.Style.controlHeightM
+    implicitHeight: Core.Style.px(34)
     radius: Core.Style.radiusM
-    hoverEnabled: false
+    color: Core.Theme.cardBg
 
     RowLayout {
       anchors.fill: parent
-      anchors.leftMargin: Core.Style.spaceM
-      anchors.rightMargin: Core.Style.spaceS
-      spacing: Core.Style.spaceS
+      spacing: 0
 
-      Components.Text {
-        text: choiceRow.label
+      Components.Button {
+        icon: "chevron-left"
+        iconSize: Core.Style.fontS
+        iconColor: Core.Theme.textDim
+        tooltipText: "Half an hour earlier"
+        onClicked: stepper.shift(-30)
       }
 
-      Repeater {
-        model: choiceRow.choices
+      Components.Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignHCenter
+        text: `${stepper.label} ${root.clock(stepper.time)}`
+        size: Core.Style.fontS
+      }
 
-        delegate: Components.Button {
-          id: choice
-
-          required property var modelData
-
-          Layout.fillWidth: true
-          variant: choiceRow.current === choice.modelData.value ? "primary" : "secondary"
-          text: choice.modelData.text
-          textSize: Core.Style.fontS
-          onClicked: choiceRow.chosen(choice.modelData.value)
-        }
+      Components.Button {
+        icon: "chevron-right"
+        iconSize: Core.Style.fontS
+        iconColor: Core.Theme.textDim
+        tooltipText: "Half an hour later"
+        onClicked: stepper.shift(30)
       }
     }
   }

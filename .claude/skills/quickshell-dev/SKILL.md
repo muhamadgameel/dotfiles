@@ -16,7 +16,7 @@ Paths below are under `quickshell/.config/quickshell/` unless they start with `.
 | Adding | Touch |
 |---|---|
 | A system concern (state, a program to run) | One singleton `services/<Name>.qml` and a line in `services/qmldir`. Services import `core/` and `config/`, never `components/` or `modules/`. Run programs through `core/Command.qml` (`onDone: (code, out, err) =>`). |
-| A bar widget | `modules/bar/widgets/<Name>.qml`, on `BarButton` if it is a button (the bar's height and round ends), a line in its `qmldir`, its place in `modules/bar/Bar.qml`. A show/hide flag `barShow<Name>` in `config/Config.qml`, its key in `barKeys` in `modules/panels/SettingsPanel.qml`, and in `barNotes` there if the widget also hides itself. |
+| A bar widget | `modules/bar/widgets/<Name>.qml`, on `BarButton` if it is a button (the bar's height and round ends), a line in its `qmldir`, its place in `modules/bar/Bar.qml`. A show/hide flag `barShow<Name>` in `config/Config.qml`, and a row in `barWidgets` in `modules/panels/SettingsPanel.qml`: its tile's label, its icon, and when it hides itself. |
 | A panel | `modules/panels/<Name>Panel.qml` on `components/SlidingPanel`, a line in that `qmldir`, its id in `ids` in `services/Panels.qml`, and the id with its file name in `panelFiles` in `modules/bar/BarWindow.qml`. The power menu is the one panel with a window of its own: full-screen, the keyboard held, keys through `Shortcut`. |
 | A way into a panel that has no bar widget | A `PanelButton` in the header of `modules/panels/QuickSettingsPanel.qml`, beside Settings, Wallpaper, Screenshot and Power (a fifth leaves the date too little room), and a `panel<Name>` shortcut. The bar keeps one button for Quick Settings. |
 | A setting | `config/Config.qml`: `readonly property … : Settings.get("key", default)` with the default inline, and a setter if something writes it. `~/.local/state/quickshell/settings.json` holds only the values that differ from their default, so a changed default reaches everyone who never changed that setting. |
@@ -54,6 +54,9 @@ qsrig stop  <scratch>/rig
 - Replace a service that acts on the session before anything in the rig reads it:
   `Notification` claims the session's notification name, `Wallpaper` changes the
   live wallpaper through awww, others call `hyprctl`, `brightnessctl` or `systemctl`.
+  `NightLight` sets the real screen tint as soon as something reads it, and
+  quick settings and the settings panel both do: put a stand-in `hyprctl` that
+  only logs first on the rig's PATH.
   A stand-in is a singleton with the same properties and functions that only
   records its calls.
   Never click a real bar widget against its real service: a right click on Volume
@@ -167,8 +170,8 @@ quickshell/.config/quickshell/qs-fmt --strict services/Audio.qml   # must exit 0
 - The lint catches a deleted member of a singleton that something still reads. It
   does not catch a name passed as a string (`icon: "bell"`, a setting key, a panel
   id): grep for the literal before removing one, with `grep -o` so that a long line
-  cannot hide the match. `barKeys` in `modules/panels/SettingsPanel.qml` is one such
-  line: a key left there shows as a dead switch.
+  cannot hide the match. `barWidgets` in `modules/panels/SettingsPanel.qml` holds such
+  keys: one left there shows as a dead tile.
 - An animation on the standard timing is `AnimFast {}` or `AnimNormal {}` from
   `components/`, in a `Behavior` or a transition; they animate colours too.
 - Comment only a trap, a quirk or an ordering dependency. The reason for a change

@@ -273,53 +273,28 @@ Components.SlidingPanel {
     // Talks to power-profiles-daemon through Quickshell's UPower module, so there
     // is no powerprofilesctl process to spawn. Performance only appears when the
     // hardware offers it.
-    Rectangle {
+    Components.Segmented {
       Layout.fillWidth: true
-      implicitHeight: Core.Style.px(34)
-      radius: Core.Style.radiusM
-      color: Core.Theme.cardBg
-
-      RowLayout {
-        anchors.fill: parent
-        anchors.margins: Core.Style.px(3)
-        spacing: 0
-        uniformCellSizes: true
-
-        Repeater {
-          model: [
-            {
-              profile: PowerProfile.PowerSaver,
-              label: "Saver"
-            },
-            {
-              profile: PowerProfile.Balanced,
-              label: "Balanced"
-            },
-            {
-              profile: PowerProfile.Performance,
-              label: "Performance"
-            },
-          ]
-
-          delegate: Components.Button {
-            id: modeButton
-
-            required property var modelData
-
-            readonly property bool current: PowerProfiles.profile === modeButton.modelData.profile
-
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: modeButton.modelData.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile
-            backgroundColor: modeButton.current ? Core.Theme.surfaceHover : Core.Theme.transparent
-            text: modeButton.modelData.label
-            textSize: Core.Style.fontS
-            textColor: modeButton.current ? Core.Theme.text : Core.Theme.textDim
-            tooltipText: `${modeButton.modelData.label} power mode`
-            onClicked: PowerProfiles.profile = modeButton.modelData.profile
-          }
+      choices: [
+        {
+          value: PowerProfile.PowerSaver,
+          label: "Saver",
+          tip: "Saver power mode"
+        },
+        {
+          value: PowerProfile.Balanced,
+          label: "Balanced",
+          tip: "Balanced power mode"
+        },
+        {
+          value: PowerProfile.Performance,
+          label: "Performance",
+          tip: "Performance power mode",
+          hidden: !PowerProfiles.hasPerformanceProfile
         }
-      }
+      ]
+      current: PowerProfiles.profile
+      onChosen: value => PowerProfiles.profile = value
     }
   }
 
