@@ -269,6 +269,9 @@ reload says `Configuration Loaded`. The argument is the edited file's directory.
   `Layout.fillWidth` on it does nothing and a row of such columns bunches up at the left.
   Give the labels `Layout.fillWidth: true` with `horizontalAlignment: Text.AlignHCenter`,
   and the row `uniformCellSizes: true` for equal columns. Only a render shows it.
+- **A sentence that must fit one line** can carry shorter wordings after it, joined
+  with `"\u009C"`: a `Text` that elides draws the first one that fits. The calendar
+  panel's header does this.
 - **Do not name a property `on` plus a capital letter.** In `Battery.qml`, which has a
   `battery` property, `readonly property bool onBattery: UPower.onBattery` stayed false
   whatever its source said; the same line named `isOnBattery` works. Neither the lint

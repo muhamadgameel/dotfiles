@@ -200,10 +200,18 @@ the header names it. A device is called by its description without the
 profile, so "Built-in Audio Analog Stereo" reads "Built-in Audio". While the
 panel is open, up and down change the volume and M mutes.
 
-The weather shows in the tooltip of the bar's clock and as five days at the
-bottom of the calendar panel. It is off until a city is set, and asks nothing
-until then. Setting one sends its name to open-meteo.com once, to find its
-coordinates; from then on the shell asks for the forecast by those coordinates
-every half hour. No key and no account. The city and its coordinates are kept
-in `settings.json`; delete the three `weather…` keys there to turn it off
-again.
+The calendar panel is a month to pick a day from: a click picks one, and the
+pointer previews one. The line under the grid says how far off that day is, and
+the grid always shows six weeks, so the panel keeps its height. The month's
+name opens the twelve months of its year, and "Today" comes back. While the
+panel is open the arrows move the picked day, Page Up and Page Down the month,
+and Home returns to today.
+
+The weather shows in the tooltip of the bar's clock and in the calendar panel:
+a sentence in the header, the picked day's temperature every three hours over
+its chance of rain (the next 24 hours for today), and a tile for each of seven
+days. It is off until a city is set, and asks nothing until then. Setting one
+sends its name to open-meteo.com once, to find its coordinates; from then on
+the shell asks for the forecast by those coordinates every half hour. No key
+and no account. The city and its coordinates are kept in `settings.json`;
+delete the three `weather…` keys there to turn it off again.

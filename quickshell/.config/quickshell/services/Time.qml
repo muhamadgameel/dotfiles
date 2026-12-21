@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 
 import "../config" as Config
-import "../services" as Services
 
 /**
 * Time - the clock, and formatting that depends on it
@@ -15,7 +14,7 @@ import "../services" as Services
 *   default, the date, and relative notification timestamps. One wakeup a
 *   minute.
 * - `secondClock` drives `timeLong` alone, and only runs while something is
-*   showing seconds - the bar with barClockShowSeconds on, or the calendar.
+*   showing seconds: the bar with barClockShowSeconds on.
 *
 * A single seconds-precision clock used to drive all of it. The bar redrew and
 * committed a frame 86,400 times a day to show a minute that changes 1,440
@@ -49,7 +48,7 @@ Singleton {
   readonly property real now: minuteClock.date.getTime()
 
   // Whether anything on screen shows seconds right now.
-  readonly property bool secondsWanted: Config.Config.barClockShowSeconds || Services.Panels.openPanel === "calendar"
+  readonly property bool secondsWanted: Config.Config.barClockShowSeconds
 
   SystemClock {
     id: minuteClock
