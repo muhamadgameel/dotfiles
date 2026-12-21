@@ -85,7 +85,8 @@ Variants {
         screenshot: "ScreenshotPanel",
         quicksettings: "QuickSettingsPanel",
         wallpaper: "WallpaperPanel",
-        settings: "SettingsPanel"
+        settings: "SettingsPanel",
+        launcher: "LauncherPanel"
       })
 
     Variants {

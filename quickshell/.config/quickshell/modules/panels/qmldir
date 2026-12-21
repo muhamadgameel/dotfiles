@@ -3,6 +3,7 @@ module modules.panels
 AudioPanel 1.0 AudioPanel.qml
 BluetoothPanel 1.0 BluetoothPanel.qml
 CalendarPanel 1.0 CalendarPanel.qml
+LauncherPanel 1.0 LauncherPanel.qml
 MediaPanel 1.0 MediaPanel.qml
 NetworkPanel 1.0 NetworkPanel.qml
 NotificationCenter 1.0 NotificationCenter.qml

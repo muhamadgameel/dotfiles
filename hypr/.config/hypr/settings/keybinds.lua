@@ -41,6 +41,9 @@ bind(mod .. " + B", hl.dsp.exec_cmd(apps.browser), { description = "Browser" })
 -- Toggle: second press closes the launcher.
 bind(mod .. " + D", hl.dsp.exec_cmd("pkill " .. apps.menu .. " || " .. apps.menu), { description = "App launcher" })
 
+-- On trial beside fuzzel.
+bind(mod .. " + A", hl.dsp.global("quickshell:panelLauncher"), { description = "Shell launcher" })
+
 -- wl-copy with nothing to copy empties the clipboard, so it runs only after a pick.
 bind(
 	mod .. " + V",

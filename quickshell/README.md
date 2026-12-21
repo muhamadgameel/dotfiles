@@ -138,7 +138,7 @@ switch. GTK 3 apps take their dark look from the `gnome-themes-extra` package.
 ```bash
 qs ipc call panel toggle audio          # audio, network, bluetooth, systemstats, notifications,
                                         # media, calendar, power, screenshot, quicksettings,
-                                        # wallpaper, settings
+                                        # wallpaper, settings, launcher
 qs ipc call panel closeNow              # no slide; hypridle calls it before locking
 qs ipc call theme set tokyo-night       # catppuccin-mocha, catppuccin-macchiato,
                                         # catppuccin-latte, tokyo-night, tokyo-night-storm,
@@ -157,7 +157,7 @@ qs ipc call notifications toggleDnd     # critical ones still pop up
 
 Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 (`modules/ipc/Shortcuts.qml`; see [hypr/README.md](../hypr/README.md#keybinds)).
-`hyprctl globalshortcuts` lists the 19 the shell registers.
+`hyprctl globalshortcuts` lists the 20 the shell registers.
 
 The notification panel lists what arrived, one group per app: urgent ones on
 top until removed, then New, since the panel was last closed, and Earlier. A
@@ -207,6 +207,11 @@ in", and the reading that crossed its warning level, such as "CPU 92%". A
 running recording shows its minutes. Each tooltip opens with the sentence its
 panel's header shows (`verdict` in `services/Network.qml` and
 `services/SystemStats.qml`), then says what the other clicks do.
+
+The launcher panel is on trial beside fuzzel, on SUPER+A. It finds apps only,
+by name first and by description after, and lists them by fuzzel's own launch
+counts, which it reads and does not write. An app starts through `uwsm-app`, as
+`fuzzel.ini` has it, so each gets a scope of its own.
 
 The screenshot panel asks what you get first (a saved picture, a copied one,
 the text in an area, or a recording) and then offers the areas, each with the

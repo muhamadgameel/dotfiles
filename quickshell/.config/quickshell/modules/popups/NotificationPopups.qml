@@ -68,7 +68,7 @@ Variants {
       // The window is sized for the widest panel and never moves; only the
       // stack slides inside it, which needs no compositor round trip. The power
       // menu is in the middle of the screen, so nothing moves for it.
-      readonly property bool besidePanel: !["", "power"].includes(Services.Panels.openPanel) && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData)
+      readonly property bool besidePanel: !["", "power", "launcher"].includes(Services.Panels.openPanel) && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData)
       readonly property int panelShift: shiftFor(Services.Panels.openPanelWidth)
 
       function shiftFor(panelWidth) {

@@ -233,6 +233,7 @@ under the pointer still zooms along.
 | `SUPER + ALT + SHIFT + Tab` | Move tab back in group |
 | `SUPER + ALT + Tab` | Move tab forward in group |
 | `SUPER + ALT + arrows` | Move window into or out of group |
+| `SUPER + A` | Shell launcher |
 | `SUPER + B` | Browser |
 | `SUPER + CTRL + ALT + Z` | Reset zoom |
 | `SUPER + CTRL + Print` | Copy the text in a region |

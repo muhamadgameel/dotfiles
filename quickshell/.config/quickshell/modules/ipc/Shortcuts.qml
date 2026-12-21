@@ -38,6 +38,7 @@ Scope {
       panelScreenshot: ["Toggle the screenshot menu", () => root.togglePanel("screenshot")],
       panelWallpaper: ["Toggle the wallpaper picker", () => root.togglePanel("wallpaper")],
       panelSettings: ["Toggle the settings panel", () => root.togglePanel("settings")],
+      panelLauncher: ["Toggle the launcher", () => root.togglePanel("launcher")],
       panelClose: ["Close any open panel", () => Services.Panels.close()],
       panelDismiss: ["Close an open panel when clicking away from it", () => Services.Panels.dismiss()],
       toggleGameMode: ["Toggle game mode by hand", () => Services.GameMode.toggle()],
