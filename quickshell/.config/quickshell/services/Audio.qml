@@ -322,9 +322,20 @@ Singleton {
     Pipewire.preferredDefaultAudioSource = node;
   }
 
-  function deviceName(node) {
+  // What to call a device on a bar: its description without the profile, so
+  // "Built-in Audio Analog Stereo" is "Built-in Audio". The nickname of a sound
+  // card is its codec ("ALC287 Analog"), which says less.
+  function shortName(node) {
     if (!node)
       return "Unknown";
-    return node.nickname || node.description || node.name || "Unknown Device";
+    return (node.description || node.nickname || node.name || "Unknown device").replace(/\s+(Analog|Digital)\s+(Stereo|Mono|Surround\s*[\d.]+)(\s*\(.*\))?$/i, "").replace(/\s+(Mono|Stereo|Output|Input)$/i, "");
+  }
+
+  // The app a playback or recording stream belongs to.
+  function streamName(node) {
+    if (!node)
+      return "Unknown";
+    const props = node.properties ?? ({});
+    return props["application.name"] || props["media.name"] || node.nickname || node.description || "Unknown";
   }
 }

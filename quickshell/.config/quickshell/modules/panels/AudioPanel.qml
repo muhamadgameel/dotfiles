@@ -9,13 +9,9 @@ import "../../core" as Core
 import "../../services" as Services
 
 /**
-* AudioPanel - Full-featured audio control panel similar to pavucontrol
+* AudioPanel - every volume as one bar: the output, the microphone, each app
 *
-* Features:
-* - Output volume control with device selection
-* - Input/microphone volume control with device selection
-* - Per-application volume controls for playback and recording streams
-* - Visual indicators for volume levels and boost
+* Devices sit under their bar as chips, and only when there is a choice.
 */
 Components.SlidingPanel {
   id: root
@@ -23,318 +19,241 @@ Components.SlidingPanel {
   panelId: "audio"
   contentSpacing: Core.Style.spaceM
 
-  // Header configuration
-  headerIcon: Services.Audio.getVolumeIcon()
+  // Apps recording from a microphone, by name.
+  readonly property var _listeners: Services.Privacy.micUsers
+
+  headerIcon: Services.Audio.muted ? "volume-mute" : Services.Audio.isHeadphones ? "headphones" : Services.Audio.getVolumeIcon()
   headerIconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.accent
-  headerTitle: "Sound"
-  headerSubtitle: Services.Audio.deviceName(Services.Audio.sink)
+  headerTitle: !Services.Audio.hasSink ? "No sound output" : Services.Audio.muted ? "Muted" : `Volume ${Math.round(Services.Audio.volume * 100)}%`
+  headerSubtitle: {
+    const device = Services.Audio.hasSink ? Services.Audio.shortName(Services.Audio.sink) : "";
+    let mic = "";
+    if (root._listeners.length > 0)
+      mic = `${root._listeners.join(", ")} ${root._listeners.length === 1 ? "is" : "are"} listening`;
+    else if (Services.Audio.hasSource)
+      mic = Services.Audio.micMuted ? "microphone muted" : "microphone idle";
+    return [device, mic].filter(part => part !== "").join(" · ");
+  }
+  headerSubtitleColor: root._listeners.length > 0 ? Core.Theme.error : Core.Theme.textDim
 
-  // === OUTPUT SECTION ===
-  VolumeSection {
-    Layout.fillWidth: true
-
-    title: "Output"
-    icon: "volume-high"
-    mutedIcon: "volume-mute"
-    levelIcon: Services.Audio.getVolumeIcon()
-
-    node: Services.Audio.sink
-    volume: Services.Audio.volume
-    muted: Services.Audio.muted
-    maxValue: Services.Audio.maxVolume
-    devices: Services.Audio.sinkDevices
-
-    onVolumeRequested: value => Services.Audio.setVolume(value)
-    onMuteToggled: Services.Audio.toggleMute()
-    onDeviceSelected: node => Services.Audio.setDefaultSink(node)
+  onKeyPressed: event => {
+    switch (event.key) {
+    case Qt.Key_Up:
+      Services.Audio.setVolume(Services.Audio.volume + 0.05);
+      break;
+    case Qt.Key_Down:
+      Services.Audio.setVolume(Services.Audio.volume - 0.05);
+      break;
+    case Qt.Key_M:
+      Services.Audio.toggleMute();
+      break;
+    default:
+      return;
+    }
+    event.accepted = true;
   }
 
-  // === INPUT SECTION ===
-  VolumeSection {
-    Layout.fillWidth: true
-
-    title: "Input"
-    icon: "microphone"
-    mutedIcon: "microphone-off"
-    levelIcon: Services.Audio.getMicIcon()
-
-    node: Services.Audio.source
-    volume: Services.Audio.micVolume
-    muted: Services.Audio.micMuted
-    devices: Services.Audio.sourceDevices
-
-    onVolumeRequested: value => Services.Audio.setMicVolume(value)
-    onMuteToggled: Services.Audio.toggleMicMute()
-    onDeviceSelected: node => Services.Audio.setDefaultSource(node)
+  // Past unity gain is where clipping starts, so it is worth flagging.
+  function _tint(volume, muted) {
+    return muted ? Core.Theme.error : Services.Audio.isBoosted(volume) ? Core.Theme.warning : Core.Theme.accent;
   }
 
-  // === STREAMS SECTION ===
-  Components.SectionHeader {
-    title: "Applications"
+  // === Output ===
+  ColumnLayout {
+    Layout.fillWidth: true
+    visible: Services.Audio.hasSink
+    spacing: Core.Style.spaceXS
 
-    Components.Text {
-      text: _streamCount + " active"
-      color: Core.Theme.textDim
-      size: Core.Style.fontS
+    SectionLabel {
+      text: "Output"
+    }
 
-      readonly property int _streamCount: Services.Audio.sinkStreams.length + Services.Audio.sourceStreams.length
+    Components.BarSlider {
+      Layout.fillWidth: true
+      icon: Services.Audio.muted ? "volume-mute" : Services.Audio.getVolumeIcon()
+      iconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.text
+      iconTooltip: Services.Audio.muted ? "Unmute" : "Mute"
+      label: Services.Audio.shortName(Services.Audio.sink)
+      value: Services.Audio.volume
+      maxValue: Services.Audio.maxVolume
+      tint: root._tint(Services.Audio.volume, Services.Audio.muted)
+      valueText: Services.Audio.muted ? "Muted" : `${Math.round(Services.Audio.volume * 100)}%`
+      onIconClicked: Services.Audio.toggleMute()
+      onValueUpdated: value => Services.Audio.setVolume(value)
+    }
+
+    DeviceChips {
+      devices: Services.Audio.sinkDevices
+      current: Services.Audio.sink
+      onPicked: node => Services.Audio.setDefaultSink(node)
     }
   }
-  ColumnLayout {
-    id: streamList
 
+  // === Microphone ===
+  ColumnLayout {
+    Layout.fillWidth: true
+    visible: Services.Audio.hasSource
+    spacing: Core.Style.spaceXS
+
+    SectionLabel {
+      text: "Microphone"
+    }
+
+    Components.BarSlider {
+      Layout.fillWidth: true
+      icon: Services.Audio.getMicIcon()
+      iconColor: Services.Audio.micMuted ? Core.Theme.error : Core.Theme.text
+      iconTooltip: Services.Audio.micMuted ? "Unmute the microphone" : "Mute the microphone"
+      label: Services.Audio.shortName(Services.Audio.source)
+      value: Services.Audio.micVolume
+      tint: root._tint(Services.Audio.micVolume, Services.Audio.micMuted)
+      valueText: Services.Audio.micMuted ? "Muted" : `${Math.round(Services.Audio.micVolume * 100)}%`
+      onIconClicked: Services.Audio.toggleMicMute()
+      onValueUpdated: value => Services.Audio.setMicVolume(value)
+    }
+
+    DeviceChips {
+      devices: Services.Audio.sourceDevices
+      current: Services.Audio.source
+      onPicked: node => Services.Audio.setDefaultSource(node)
+    }
+  }
+
+  // === Apps ===
+  ColumnLayout {
     Layout.fillWidth: true
     spacing: Core.Style.spaceXS
 
-    // Playback Streams
+    SectionLabel {
+      text: "Apps"
+    }
+
     Repeater {
       model: ScriptModel {
         values: Services.Audio.sinkStreams
       }
-      delegate: StreamItem {
-        Layout.fillWidth: true
-        isOutput: true
-      }
+
+      delegate: AppBar {}
     }
 
-    // Recording Streams
     Repeater {
       model: ScriptModel {
         values: Services.Audio.sourceStreams
       }
-      delegate: StreamItem {
-        Layout.fillWidth: true
-        isOutput: false
+
+      delegate: AppBar {
+        recording: true
       }
     }
 
-    // Empty State
-    Components.EmptyState {
+    Components.Text {
       Layout.fillWidth: true
+      Layout.leftMargin: Core.Style.spaceXS
       visible: Services.Audio.sinkStreams.length === 0 && Services.Audio.sourceStreams.length === 0
-      icon: "volume-off"
-      message: "No active streams"
-      hint: "Applications will appear here when playing or recording audio"
+      text: "Nothing is playing"
+      color: Core.Theme.textMuted
     }
   }
 
-  // ==========================================================================
-  // INLINE COMPONENTS
-  // ==========================================================================
-
-  // --- Volume Section ---
-  // Output and input are the same controls bound to different nodes.
-  component VolumeSection: ColumnLayout {
-    id: section
-
-    property string title: ""
-    property string icon: ""        // section heading
-    property string mutedIcon: ""
-    property string levelIcon: ""   // follows the level, on the mute button
-
-    property var node: null
-    property real volume: 0
-    property bool muted: false
-    property real maxValue: 1.0
-    property var devices: []
-
-    signal volumeRequested(real value)
-    signal muteToggled
-    signal deviceSelected(var node)
-
-    // Past unity gain is where clipping starts, so it is worth flagging.
-    readonly property bool _boosted: Services.Audio.isBoosted(section.volume)
-
-    spacing: Core.Style.spaceS
-
-    Components.SectionHeader {
-      title: section.title
-      icon: section.icon
-    }
-
-    // Controls
-    RowLayout {
-      Layout.fillWidth: true
-      spacing: Core.Style.spaceS
-
-      Components.Text {
-        text: Services.Audio.deviceName(section.node)
-        size: Core.Style.fontS
-        color: Core.Theme.textDim
-        Layout.fillWidth: true
-      }
-
-      // Volume percentage
-      Components.Text {
-        text: Math.round(section.volume * 100) + "%"
-        size: Core.Style.fontM
-        weight: Core.Style.weightBold
-        color: section.muted ? Core.Theme.textMuted : section._boosted ? Core.Theme.warning : Core.Theme.text
-      }
-
-      // The only speaker glyph in the row: it shows the level and mutes it.
-      Components.Button {
-        icon: section.muted ? section.mutedIcon : section.levelIcon
-        iconColor: section.muted ? Core.Theme.error : Core.Theme.text
-        tooltipText: section.muted ? "Unmute" : "Mute"
-        onClicked: section.muteToggled()
-      }
-    }
-
-    // Volume Slider
-    Components.Slider {
-      Layout.fillWidth: true
-      value: section.volume
-      maxValue: section.maxValue
-      onValueUpdated: newValue => section.volumeRequested(newValue)
-      progressColor: section.muted ? Core.Theme.error : section._boosted ? Core.Theme.warning : Core.Theme.accent
-    }
-
-    // Device selector (collapsible)
-    DeviceSelector {
-      Layout.fillWidth: true
-      title: section.title + " Devices"
-      devices: section.devices
-      currentDevice: section.node
-      onDeviceSelected: node => section.deviceSelected(node)
-    }
+  component SectionLabel: Components.Text {
+    Layout.leftMargin: Core.Style.spaceXS
+    size: Core.Style.fontS
+    color: Core.Theme.textMuted
   }
 
-  // --- Device Selector ---
-  component DeviceSelector: Components.Collapsible {
-    id: deviceSelectorRoot
+  // The devices to choose from, under their bar. With one device there is no choice to show.
+  component DeviceChips: GridLayout {
+    id: chips
 
     property var devices: []
-    property var currentDevice: null
+    property var current: null
 
-    signal deviceSelected(var node)
+    signal picked(var node)
+
+    Layout.fillWidth: true
+    visible: chips.devices.length > 1
+    columns: 2
+    columnSpacing: Core.Style.spaceXS
+    rowSpacing: Core.Style.spaceXS
+    uniformCellWidths: true
 
     Repeater {
       model: ScriptModel {
-        values: deviceSelectorRoot.devices
+        values: chips.devices
       }
 
-      Components.ListRow {
-        id: deviceCard
+      delegate: Components.Card {
+        id: chip
 
         required property var modelData
+        required property int index
 
-        readonly property bool isActive: deviceSelectorRoot.currentDevice?.id === modelData.id
-        readonly property string description: modelData.description || ""
+        readonly property bool active: chips.current?.id === chip.modelData.id
 
-        dense: true
+        Layout.fillWidth: true
+        // The odd one left over gets the full width.
+        Layout.columnSpan: chips.devices.length % 2 === 1 && chip.index === chips.devices.length - 1 ? 2 : 1
+        implicitHeight: Core.Style.controlHeightS
+        radius: Core.Style.radiusM
 
-        backgroundColor: isActive ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTint) : Core.Theme.transparent
-        borderColor: isActive ? Core.Theme.accent : Core.Theme.transparent
-        borderWidth: isActive ? Core.Style.borderThin : 0
+        interactive: !chip.active
+        backgroundColor: chip.active ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTint) : Core.Theme.cardBg
+        hoverColor: chip.active ? chip.backgroundColor : Core.Theme.surface
 
-        interactive: !isActive
-        hoverEnabled: !isActive
+        onClicked: chips.picked(chip.modelData)
 
-        icon: Services.Audio.deviceIcon(modelData)
-        iconColor: isActive ? Core.Theme.accent : Core.Theme.text
-        title: Services.Audio.deviceName(modelData)
-        titleColor: isActive ? Core.Theme.accent : Core.Theme.text
-        titleWeight: isActive ? Core.Style.weightBold : Core.Style.weightNormal
-        subtitle: description !== title ? description : ""
-        trailingIcon: isActive ? "check" : ""
+        RowLayout {
+          anchors.fill: parent
+          anchors.leftMargin: Core.Style.spaceS
+          anchors.rightMargin: Core.Style.spaceS
+          spacing: Core.Style.spaceS
 
-        onClicked: deviceSelectorRoot.deviceSelected(modelData)
+          Components.Icon {
+            icon: Services.Audio.deviceIcon(chip.modelData)
+            size: Core.Style.fontL
+            color: chip.active ? Core.Theme.accent : Core.Theme.textDim
+          }
+
+          Components.Text {
+            Layout.fillWidth: true
+            text: Services.Audio.shortName(chip.modelData)
+            color: chip.active ? Core.Theme.accent : Core.Theme.text
+          }
+        }
       }
     }
   }
 
-  // --- Stream Item (per-application control) ---
-  component StreamItem: Components.Card {
-    id: streamRoot
+  // One app's stream: its icon mutes it, the bar sets its volume.
+  component AppBar: Components.BarSlider {
+    id: app
 
     required property var modelData
-    property bool isOutput: true
+    property bool recording: false
 
-    // Alias for clarity and to ensure we're using the required property
-    readonly property var node: modelData
+    readonly property var node: app.modelData
+    readonly property real volume: app.node?.audio?.volume ?? 0
+    readonly property bool muted: app.node?.audio?.muted ?? false
+    readonly property string name: Services.Audio.streamName(app.node)
+    readonly property bool listening: app.recording && root._listeners.includes(app.name)
 
-    implicitHeight: streamContent.implicitHeight + Core.Style.spaceS * 2
-    hoverEnabled: true
-
-    // Direct property access for better reactivity
-    readonly property var nodeAudio: node?.audio ?? null
-    readonly property real streamVolume: nodeAudio?.volume ?? 0
-    readonly property bool streamMuted: nodeAudio?.muted ?? false
-
-    readonly property string streamName: {
-      if (!node)
-        return "Unknown";
-      // Access properties object - try multiple fallbacks
-      const props = node.properties;
-      const appName = props ? props["application.name"] : null;
-      const mediaName = props ? props["media.name"] : null;
-      return appName || mediaName || node.nickname || node.description || "Unknown";
+    Layout.fillWidth: true
+    icon: app.recording ? (app.muted ? "microphone-off" : "microphone") : app.muted ? "volume-mute" : Services.Audio.streamIcon(app.node)
+    iconColor: app.muted || app.listening ? Core.Theme.error : Core.Theme.text
+    iconTooltip: app.muted ? "Unmute" : "Mute"
+    label: app.listening ? `${app.name} is listening` : app.recording ? `${app.name} is recording` : app.name
+    labelColor: app.listening ? Core.Theme.error : Core.Theme.text
+    value: app.volume
+    maxValue: 1.5
+    tint: app.listening && !app.muted ? Core.Theme.error : root._tint(app.volume, app.muted)
+    valueText: app.muted ? "Muted" : `${Math.round(app.volume * 100)}%`
+    onIconClicked: {
+      if (app.node?.audio)
+        app.node.audio.muted = !app.node.audio.muted;
     }
-
-    readonly property string streamIcon: Services.Audio.streamIcon(node)
-
-    ColumnLayout {
-      id: streamContent
-
-      anchors.fill: parent
-      anchors.margins: Core.Style.spaceS
-      spacing: Core.Style.spaceXS
-
-      // Stream header
-      RowLayout {
-        Layout.fillWidth: true
-        spacing: Core.Style.spaceS
-
-        Components.Icon {
-          icon: streamRoot.streamIcon
-          size: Core.Style.fontL
-          color: streamRoot.streamMuted ? Core.Theme.textMuted : Core.Theme.text
-        }
-
-        Components.Text {
-          text: streamRoot.streamName
-          Layout.fillWidth: true
-          color: streamRoot.streamMuted ? Core.Theme.textMuted : Core.Theme.text
-        }
-
-        // Recording indicator
-        Components.Badge {
-          visible: !streamRoot.isOutput
-          text: "REC"
-          textColor: Core.Theme.error
-        }
-
-        Components.Text {
-          text: Math.round(streamRoot.streamVolume * 100) + "%"
-          size: Core.Style.fontS
-          color: streamRoot.streamMuted ? Core.Theme.textMuted : Core.Theme.textDim
-        }
-
-        Components.Button {
-          icon: streamRoot.streamMuted ? (streamRoot.isOutput ? "volume-mute" : "microphone-off") : (streamRoot.isOutput ? "volume-high" : "microphone")
-          iconSize: Core.Style.fontM
-          iconColor: streamRoot.streamMuted ? Core.Theme.error : Core.Theme.text
-          tooltipText: streamRoot.streamMuted ? "Unmute" : "Mute"
-          onClicked: {
-            if (streamRoot.node?.audio) {
-              streamRoot.node.audio.muted = !streamRoot.node.audio.muted;
-            }
-          }
-        }
-      }
-
-      Components.Slider {
-        Layout.fillWidth: true
-        value: streamRoot.streamVolume
-        maxValue: 1.5
-        onValueUpdated: newValue => {
-          if (streamRoot.node?.audio) {
-            streamRoot.node.audio.volume = Core.Utils.clamp(newValue, 0, 1.5);
-          }
-        }
-        progressColor: streamRoot.streamMuted ? Core.Theme.error : (Services.Audio.isBoosted(streamRoot.streamVolume) ? Core.Theme.warning : Core.Theme.accent)
-      }
+    onValueUpdated: value => {
+      if (app.node?.audio)
+        app.node.audio.volume = Core.Utils.clamp(value, 0, 1.5);
     }
   }
 }

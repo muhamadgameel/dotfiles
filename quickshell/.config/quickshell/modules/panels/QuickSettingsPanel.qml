@@ -140,7 +140,7 @@ Components.SlidingPanel {
 
       icon: Services.Audio.muted ? "volume-mute" : Services.Audio.getVolumeIcon()
       label: "Sound"
-      subtitle: Services.Audio.muted ? "Muted" : Services.Audio.deviceName(Services.Audio.sink)
+      subtitle: Services.Audio.muted ? "Muted" : Services.Audio.shortName(Services.Audio.sink)
       active: !Services.Audio.muted
       hasDetails: true
 
@@ -153,7 +153,7 @@ Components.SlidingPanel {
 
       icon: Services.Audio.micMuted ? "microphone-off" : "microphone"
       label: "Microphone"
-      subtitle: Services.Audio.micMuted ? "Muted" : Services.Audio.deviceName(Services.Audio.source)
+      subtitle: Services.Audio.micMuted ? "Muted" : Services.Audio.shortName(Services.Audio.source)
       active: !Services.Audio.micMuted
       hasDetails: true
 
@@ -219,7 +219,7 @@ Components.SlidingPanel {
     Layout.fillWidth: true
     spacing: Core.Style.spaceM
 
-    SliderRow {
+    Components.BarSlider {
       Layout.fillWidth: true
 
       icon: Services.Audio.muted ? "volume-mute" : Services.Audio.getVolumeIcon()
@@ -233,7 +233,7 @@ Components.SlidingPanel {
       onValueUpdated: value => Services.Audio.setVolume(value)
     }
 
-    SliderRow {
+    Components.BarSlider {
       Layout.fillWidth: true
       visible: Services.Brightness.ready
 
@@ -246,7 +246,7 @@ Components.SlidingPanel {
     // Night light. The bar runs warmest-to-the-right, so it reads as how much
     // filter rather than as a colour temperature going down; the icon turns it
     // on and off, the way the volume icon mutes.
-    SliderRow {
+    Components.BarSlider {
       id: nightLight
 
       readonly property int span: Services.NightLight.temperatureMin + Services.NightLight.temperatureMax
@@ -416,46 +416,5 @@ Components.SlidingPanel {
     required property string panel
 
     onClicked: root._openPanel(panel)
-  }
-
-  // --- Slider Row ---
-  component SliderRow: Components.Slider {
-    id: sliderRow
-
-    property string icon: ""
-    property color iconColor: Core.Theme.text
-    property string iconTooltip: ""
-    property color tint: Core.Theme.accent
-    property string valueText: Math.round(sliderRow.value * 100) + "%"
-
-    signal iconClicked
-
-    trackHeight: Core.Style.px(34)
-    handleSize: 0
-    trackRadius: Core.Style.radiusM
-    trackColor: Core.Theme.cardBg
-    progressColor: Core.Theme.alpha(sliderRow.tint, 0.3)
-
-    Components.Button {
-      anchors.left: parent.left
-      anchors.leftMargin: Core.Style.px(2)
-      anchors.verticalCenter: parent.verticalCenter
-      icon: sliderRow.icon
-      iconColor: sliderRow.iconColor
-      tooltipText: sliderRow.iconTooltip
-      enabled: sliderRow.iconTooltip !== ""
-      // Keep the icon at full strength when it is not a button here.
-      opacity: 1
-      onClicked: sliderRow.iconClicked()
-    }
-
-    Components.Text {
-      anchors.right: parent.right
-      anchors.rightMargin: Core.Style.spaceM
-      anchors.verticalCenter: parent.verticalCenter
-      text: sliderRow.valueText
-      size: Core.Style.fontS
-      color: Core.Theme.textDim
-    }
   }
 }

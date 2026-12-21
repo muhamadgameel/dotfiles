@@ -54,6 +54,7 @@ Item {
   property string headerTitle: ""
   property string headerSubtitle: ""
   property color headerIconColor: Core.Theme.text
+  property color headerSubtitleColor: Core.Theme.textDim
 
   // === Content Configuration ===
   property int contentSpacing: Core.Style.spaceL
@@ -347,6 +348,7 @@ Item {
             iconColor: root.headerIconColor
             title: root.headerTitle
             subtitle: root.headerSubtitle
+            subtitleColor: root.headerSubtitleColor
             onCloseClicked: root.close()
           }
 

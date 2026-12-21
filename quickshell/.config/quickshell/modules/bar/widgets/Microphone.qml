@@ -34,7 +34,7 @@ BarButton {
   tooltipText: {
     if (!Services.Audio.hasSource)
       return "No microphone";
-    const name = Services.Audio.deviceName(Services.Audio.source);
+    const name = Services.Audio.shortName(Services.Audio.source);
     const level = Math.round(Services.Audio.micVolume * 100);
     const lines = [Services.Audio.micMuted ? `${name} (muted)` : `${name}: ${level}%`];
     lines.push(`In use by ${Services.Privacy.micUsers.join(", ")}`);

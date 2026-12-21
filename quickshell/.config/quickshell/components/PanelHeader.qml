@@ -31,6 +31,7 @@ RowLayout {
   property color iconColor: Core.Theme.text
   property string title: ""
   property string subtitle: ""
+  property color subtitleColor: Core.Theme.textDim
 
   signal closeClicked
 
@@ -79,7 +80,7 @@ RowLayout {
       visible: root.subtitle !== ""
       text: root.subtitle
       size: Core.Style.fontM
-      color: Core.Theme.textDim
+      color: root.subtitleColor
     }
   }
 

@@ -38,7 +38,7 @@ BarButton {
   }
 
   tooltipText: {
-    const name = Services.Audio.deviceName(Services.Audio.sink);
+    const name = Services.Audio.shortName(Services.Audio.sink);
     const lines = [Services.Audio.muted ? `${name} (muted)` : name];
     return lines.join("\n");
   }

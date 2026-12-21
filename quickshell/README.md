@@ -192,6 +192,14 @@ brings the player's window forward where the app allows it. While the panel
 is open, Space plays or pauses, the left and right arrows seek five seconds,
 and up and down change the volume.
 
+The audio panel draws every volume as one bar: the output, the microphone and
+each app. The bar's icon mutes it, its name sits on it, and it turns amber
+past 100%. Devices show as chips under their bar when there is more than one,
+and a tap switches. An app that records from a microphone gets a red bar, and
+the header names it. A device is called by its description without the
+profile, so "Built-in Audio Analog Stereo" reads "Built-in Audio". While the
+panel is open, up and down change the volume and M mutes.
+
 The weather shows in the tooltip of the bar's clock and as five days at the
 bottom of the calendar panel. It is off until a city is set, and asks nothing
 until then. Setting one sends its name to open-meteo.com once, to find its

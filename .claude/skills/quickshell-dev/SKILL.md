@@ -79,6 +79,10 @@ qsrig stop  <scratch>/rig
   "Connecting" state can be captured before it lands. Then load the unchanged service
   once, read-only, to see the real types agree; warnings such as "Unable to assign
   [undefined]" right after the rig loads come from the planted property, not the code.
+- Never end a test script with `pkill -f <pattern>`: the tool's own shell carries the
+  whole command, heredocs included, on its command line, and is killed with the rest.
+  Keep the pids you started and kill those. `pgrep -f` in the same position counts that
+  shell too.
 - A real sender for a notification's actions, on the private bus:
   `notify-send -A default=Open -A edit=Edit …` waits and prints the action it was
   answered with, or nothing when the notification is closed. No pop-up window exists in

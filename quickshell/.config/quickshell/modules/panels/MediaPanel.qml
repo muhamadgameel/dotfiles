@@ -290,53 +290,20 @@ Components.SlidingPanel {
   // === The player's own volume ===
   // The player's PipeWire stream, so it is the one volume control that works
   // for a player that ignores MPRIS Volume (see the note in services/Media.qml).
-  Components.Slider {
-    id: volumeBar
-
+  Components.BarSlider {
     Layout.fillWidth: true
     visible: Services.Media.hasPlayer && Services.Media.volumeSupported
     value: Services.Media.volume
     maxValue: 1.0
-    trackHeight: Core.Style.px(34)
-    handleSize: 0
-    trackRadius: Core.Style.radiusM
-    trackColor: Core.Theme.cardBg
-    progressColor: Core.Theme.alpha(Services.Media.volumeMuted ? Core.Theme.error : root.tint, 0.3)
+    icon: Services.Media.volumeMuted ? "volume-mute" : "volume-high"
+    iconColor: Services.Media.volumeMuted ? Core.Theme.error : Core.Theme.text
+    // Only a stream can be muted; MPRIS has no mute.
+    iconTooltip: Services.Media.stream === null ? "" : Services.Media.volumeMuted ? "Unmute this player" : "Mute this player"
+    label: Services.Media.identity
+    tint: Services.Media.volumeMuted ? Core.Theme.error : root.tint
+    valueText: Services.Media.volumeMuted ? "Muted" : `${Math.round(Services.Media.volume * 100)}%`
+    onIconClicked: Services.Media.toggleVolumeMute()
     onValueUpdated: newValue => Services.Media.setVolume(newValue)
-
-    Components.Button {
-      id: muteButton
-
-      anchors.left: parent.left
-      anchors.leftMargin: Core.Style.px(2)
-      anchors.verticalCenter: parent.verticalCenter
-      icon: Services.Media.volumeMuted ? "volume-mute" : "volume-high"
-      iconColor: Services.Media.volumeMuted ? Core.Theme.error : Core.Theme.text
-      tooltipText: Services.Media.volumeMuted ? "Unmute this player" : "Mute this player"
-      enabled: Services.Media.stream !== null
-      // Keep the icon at full strength when it is not a button here.
-      opacity: 1
-      onClicked: Services.Media.toggleVolumeMute()
-    }
-
-    Components.Text {
-      anchors.left: muteButton.right
-      anchors.right: volumeText.left
-      anchors.rightMargin: Core.Style.spaceS
-      anchors.verticalCenter: parent.verticalCenter
-      text: Services.Media.identity
-    }
-
-    Components.Text {
-      id: volumeText
-
-      anchors.right: parent.right
-      anchors.rightMargin: Core.Style.spaceM
-      anchors.verticalCenter: parent.verticalCenter
-      text: Services.Media.volumeMuted ? "Muted" : `${Math.round(Services.Media.volume * 100)}%`
-      size: Core.Style.fontS
-      color: Core.Theme.textDim
-    }
   }
 
   // === The other players ===
