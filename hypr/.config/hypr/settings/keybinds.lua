@@ -38,23 +38,11 @@ hl.bind(mod .. " + SHIFT + KP_Enter", tmuxTerminal, { description = "Terminal on
 bind(mod .. " + E", hl.dsp.exec_cmd(apps.fileManager), { description = "File manager" })
 bind(mod .. " + B", hl.dsp.exec_cmd(apps.browser), { description = "Browser" })
 
--- Toggle: second press closes the launcher.
-bind(mod .. " + D", hl.dsp.exec_cmd("pkill " .. apps.menu .. " || " .. apps.menu), { description = "App launcher" })
-
--- On trial beside fuzzel.
-bind(mod .. " + A", hl.dsp.global("quickshell:panelLauncher"), { description = "Shell launcher" })
-
--- wl-copy with nothing to copy empties the clipboard, so it runs only after a pick.
-bind(
-	mod .. " + V",
-	hl.dsp.exec_cmd(
-		"sel=$(cliphist list | "
-			.. apps.menu
-			.. " -d --only-match --placeholder='Clipboard history…'); "
-			.. '[ -n "$sel" ] && printf \'%s\' "$sel" | cliphist decode | wl-copy'
-	),
-	{ description = "Clipboard history" }
-)
+-- The shell's launcher; a second press closes it. The other keys open it on one kind of thing.
+bind(mod .. " + D", hl.dsp.global("quickshell:panelLauncher"), { description = "App launcher" })
+bind(mod .. " + V", hl.dsp.global("quickshell:launcherClipboard"), { description = "Clipboard history" })
+bind(mod .. " + semicolon", hl.dsp.global("quickshell:launcherEmoji"), { description = "Emoji picker" })
+bind(mod .. " + R", hl.dsp.global("quickshell:launcherReminder"), { description = "Set a reminder" })
 
 -- ── Windows ──────────────────────────────────────────────────────────
 
@@ -426,44 +414,6 @@ bind(mod .. " + XF86AudioPrev", media("seekBy -5", "position 5-"), { locked = tr
 
 bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"), { description = "Color picker" })
 
--- "10 call Ahmed", "90s tea" or "2h": a bare number is minutes. The timer is the user manager's, so it outlives
--- the shell but not the session. Left to itself systemd fires it up to a minute late, and takes a text that
--- starts with $ for a variable and drops it.
-local remind = [=[set -f; set -- $(%s -d --prompt-only='Remind me in ' --placeholder='10 call Ahmed')
-[ $# -gt 0 ] || exit 0
-when=$1; shift; what=$*
-case $when in *[!0-9]*) ;; *) when=${when}m ;; esac
-if systemd-run --user --quiet --unit="reminder-$(date +%%s)" --on-active="$when" \
-	--timer-property=AccuracySec=1s --expand-environment=no \
-	notify-send -u critical -t 0 -a Reminder -- "${what:-Time is up}"; then
-	notify-send -t 3000 -a Reminder -- "Reminder in $when" "$what"
-else
-	notify-send -a Reminder -- "No reminder set" 'Start with the time: "10 call Ahmed", "90s tea" or "2h".'
-fi]=]
-
-bind(mod .. " + R", hl.dsp.exec_cmd(remind:format(apps.menu)), { description = "Set a reminder" })
-
--- Every emoji that is one character in the emoji font, under Python's name for it. Flags and skin tones are
--- sequences, so they are not in the list.
-local emoji = [=[sel=$(fc-match -f '%{charset}' 'Noto Color Emoji' | python3 -c '
-import sys, unicodedata
-rows = []
-for part in sys.stdin.read().split():
-	low, _, high = part.partition("-")
-	for cp in range(int(low, 16), int(high or low, 16) + 1):
-		name = unicodedata.name(chr(cp), "")
-		# Not the letters flags are made of, the skin tones, the joiner, keycap and selector, or the tags.
-		parts = 0x1F1E6 <= cp <= 0x1F1FF or 0x1F3FB <= cp <= 0x1F3FF or cp in (0x200D, 0x20E3, 0xFE0F) or cp >= 0xE0000
-		if cp > 0xFF and name and not parts:
-			rows.append((not 0x1F600 <= cp <= 0x1F64F, cp, name.lower()))
-# Faces first. Below U+1F000 a selector follows, or the character is drawn as plain text.
-for _, cp, name in sorted(rows):
-	print(chr(cp) + ("\ufe0f" if cp < 0x1F000 else ""), name, sep="\t")
-' | ]=] .. apps.menu .. [=[ -d --only-match --accept-nth=1 --placeholder='Emoji…')
-[ -n "$sel" ] && printf %s "$sel" | wl-copy]=]
-
-bind(mod .. " + semicolon", hl.dsp.exec_cmd(emoji), { description = "Emoji picker" })
-
 -- Python as a calculator: sqrt(2), sin(pi / 4), and _ for the last answer. rules.lua floats the window.
 bind(
 	mod .. " + equal",
@@ -541,12 +491,9 @@ for _, entry in ipairs(palette) do
 end
 file:close()
 
--- The menu answers with the line's number, counted from 0, and run() below takes it.
-local pick = [=[i=$(column -t -s "$(printf '\t')" %s | %s -d --index --only-match -w 66 --placeholder='Run a command…'); ]=]
-	.. [=[[ -n "$i" ] && hyprctl eval "package.loaded['settings.keybinds'].run($i)"]=]
+hl.bind(mod .. " + P", hl.dsp.global("quickshell:launcherCommands"), { description = "Command palette" })
 
-hl.bind(mod .. " + P", hl.dsp.exec_cmd(pick:format(list, apps.menu)), { description = "Command palette" })
-
+-- The launcher shows the file's lines and asks for one by its number, counted from 0.
 return {
 	run = function(index)
 		hl.dispatch(palette[index + 1][3])

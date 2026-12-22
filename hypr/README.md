@@ -81,9 +81,9 @@ and empties the clipboard.
 `autostart.lua` starts only the Thunar daemon, which is what mounts drives as
 they're plugged in. Thunar's own unit can't be enabled, only started over
 D-Bus. The daemon goes through `uwsm app --`, so it runs in its own systemd
-scope and the OOM killer can pick the app instead of the session. fuzzel does
-the same through its `launch-prefix`, and so does the terminal keybind, with
-the faster `uwsm-app` client.
+scope and the OOM killer can pick the app instead of the session. The shell's
+launcher does the same, and so does the terminal keybind, with the faster
+`uwsm-app` client.
 
 SUPER+Escape locks through logind (`loginctl lock-session`). hypridle answers
 the lock request by starting hyprlock, the same way it does after 10 idle
@@ -124,14 +124,21 @@ SUPER+S shows the scratchpad. When it is empty, a terminal drops down over the
 top of the screen; other windows there tile as on any workspace, and switching
 workspace hides the scratchpad again.
 
-SUPER+P opens the command palette, a fuzzel list of every bind made with the
-local `bind()` in `settings/keybinds.lua`, and of a few actions that have no
-key: the update check, clearing the notifications, a wallpaper shuffle, each
-theme, and restarting the shell or the audio. The list is written to
-`$XDG_RUNTIME_DIR/hypr-palette` when the config loads, where the shell's
-launcher (SUPER+A) reads it too, and the pick runs through `hyprctl eval`, in
-the config's own Lua state, so it does exactly what the key does. A bind made with `hl.bind` stays off the list: the mouse binds,
-and Log out, which one Enter should not reach. Restart and shut down stay
+SUPER+D opens the shell's launcher, which finds apps, windows, commands, themes
+and sums ([quickshell/README.md](../quickshell/README.md#controlling-it)).
+SUPER+P, SUPER+V, SUPER+semicolon and SUPER+R open it on the commands, the
+clipboard history, the emoji and a reminder. It is part of the shell, so while
+that is down none of them does anything; SUPER+Return, SUPER+B and SUPER+E
+still open a terminal, the browser and the files.
+
+The commands are every bind made with the local `bind()` in
+`settings/keybinds.lua`, and a few actions that have no key: the update check,
+clearing the notifications, a wallpaper shuffle, each theme, and restarting the
+shell or the audio. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
+the config loads, and the pick runs through `hyprctl eval`, in the config's own
+Lua state, so it does exactly what the key does. A bind made with `hl.bind`
+stays off the list: the mouse binds, and Log out, which one Enter should not
+reach. Restart and shut down stay
 behind the Power panel, which the power button opens too: logind only acts on a
 five-second hold.
 
@@ -233,7 +240,6 @@ under the pointer still zooms along.
 | `SUPER + ALT + SHIFT + Tab` | Move tab back in group |
 | `SUPER + ALT + Tab` | Move tab forward in group |
 | `SUPER + ALT + arrows` | Move window into or out of group |
-| `SUPER + A` | Shell launcher |
 | `SUPER + B` | Browser |
 | `SUPER + CTRL + ALT + Z` | Reset zoom |
 | `SUPER + CTRL + Print` | Copy the text in a region |

@@ -157,7 +157,7 @@ qs ipc call notifications toggleDnd     # critical ones still pop up
 
 Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 (`modules/ipc/Shortcuts.qml`; see [hypr/README.md](../hypr/README.md#keybinds)).
-`hyprctl globalshortcuts` lists the 20 the shell registers.
+`hyprctl globalshortcuts` lists the 24 the shell registers.
 
 The notification panel lists what arrived, one group per app: urgent ones on
 top until removed, then New, since the panel was last closed, and Earlier. A
@@ -208,16 +208,18 @@ running recording shows its minutes. Each tooltip opens with the sentence its
 panel's header shows (`verdict` in `services/Network.qml` and
 `services/SystemStats.qml`), then says what the other clicks do.
 
-The launcher panel is on trial beside fuzzel, on SUPER+A. Text finds apps, open
-windows, the commands of Hyprland's palette with their keys, and themes, by
-name first and by description after. `249*1.15` or `sqrt(2)/3` gives the
-result, which Enter copies. `:` lists emoji and `;` the clipboard history,
-pictures with a preview; the history shows up in no other search, because a
-copied password is in it like any copy. Windows in a scratchpad are left out.
+The launcher finds apps, open windows, the commands of Hyprland's palette with
+their keys, and themes, by name first and by description after. `249*1.15` or
+`sqrt(2)/3` gives the result, which Enter copies. `>` lists the commands alone,
+`:` emoji and `;` the clipboard history, pictures with a preview; the history
+shows up in no other search, because a copied password is in it like any copy.
+`remind 10 call Ahmed` sets a reminder. SUPER+D opens it empty, and SUPER+P, V,
+semicolon and R open it with the first characters typed. Windows in a
+scratchpad are left out.
 
-With nothing typed it lists the apps by fuzzel's own launch counts, which it
-reads and does not write. An app starts through `uwsm-app`, as `fuzzel.ini` has
-it, so each gets a scope of its own.
+With nothing typed it lists the apps by how often it started them, which it
+counts in `~/.local/state/quickshell/launches`. An app starts through
+`uwsm-app`, so each gets a scope of its own.
 
 The screenshot panel asks what you get first (a saved picture, a copied one,
 the text in an area, or a recording) and then offers the areas, each with the

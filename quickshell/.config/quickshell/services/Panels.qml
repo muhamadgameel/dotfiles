@@ -31,6 +31,9 @@ Singleton {
   // The screen the open panel belongs to.
   property var targetScreen: null
 
+  // What the open panel starts with. Only the launcher takes one: its first characters.
+  property string argument: ""
+
   // The open panel's width. SlidingPanel sets it.
   property int openPanelWidth: Core.Style.panelWidth
 
@@ -66,7 +69,7 @@ Singleton {
 
   // === Commands ===
 
-  function open(id, screen) {
+  function open(id, screen, argument) {
     if (!ids.includes(id)) {
       Core.Logger.w("Panels", `Unknown panel: ${id}`);
       return false;
@@ -75,6 +78,7 @@ Singleton {
     if (screen !== undefined && screen !== null)
       targetScreen = screen;
 
+    root.argument = argument ?? "";
     openPanel = id;
     return true;
   }
@@ -120,14 +124,14 @@ Singleton {
     }
   }
 
-  function toggle(id, screen) {
+  function toggle(id, screen, argument) {
     // Re-triggering the open panel from the same screen closes it; from a
-    // different screen it moves there instead.
-    if (openPanel === id && (screen === undefined || screen === null || targetScreen === screen)) {
+    // different screen, or with another argument, it moves there instead.
+    if (openPanel === id && root.argument === (argument ?? "") && (screen === undefined || screen === null || targetScreen === screen)) {
       close();
       return true;
     }
-    return open(id, screen);
+    return open(id, screen, argument);
   }
 
   onOpenPanelChanged: {

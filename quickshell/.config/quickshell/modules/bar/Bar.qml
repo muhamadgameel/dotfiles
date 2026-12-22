@@ -63,6 +63,7 @@ Rectangle {
 
     Widgets.Launcher {
       visible: Config.Config.barShowLauncher
+      onPanelRequested: root.panelRequested("launcher")
     }
 
     Widgets.Workspaces {

@@ -32,7 +32,6 @@ return {
 		terminal = "uwsm-app -- alacritty", -- its own systemd scope, not the compositor's
 		fileManager = "thunar",
 		browser = "chromium",
-		menu = "fuzzel",
 		lock = "loginctl lock-session", -- hypridle's lock_cmd then starts hyprlock
 	},
 }

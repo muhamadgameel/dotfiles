@@ -16,9 +16,10 @@ import "../../services" as Services
 /**
 * LauncherPanel - one box that finds and starts things
 *
-* On trial beside fuzzel. Text finds apps, open windows, the commands of
-* Hyprland's palette and themes, and works out sums. ":" lists emoji and ";" the
-* clipboard history, which shows up nowhere else: it can hold passwords.
+* Text finds apps, open windows, commands and themes, and works out sums. ">"
+* lists the commands of Hyprland's palette alone, ":" emoji and ";" the clipboard
+* history, which shows up nowhere else: it can hold passwords. "remind 10 call
+* Ahmed" sets a reminder. Panels.argument is what the box starts with.
 */
 PanelWindow {
   id: root
@@ -27,7 +28,8 @@ PanelWindow {
   readonly property int rowHeight: Core.Style.px(46)
   readonly property int rows: 8
 
-  readonly property string mode: [":", ";"].includes(input.text.charAt(0)) ? input.text.charAt(0) : ""
+  readonly property string mode: [">", ":", ";"].includes(input.text.charAt(0)) ? input.text.charAt(0) : ""
+  readonly property alias inputText: input.text
   readonly property string query: input.text.slice(root.mode.length).trim().toLowerCase()
 
   // === What there is to find ===
@@ -35,10 +37,10 @@ PanelWindow {
   // desktop id → launches
   readonly property var counts: {
     const counts = {};
-    for (const line of fuzzelCache.text().split("\n")) {
+    for (const line of launches.text().split("\n")) {
       const at = line.lastIndexOf("|");
       if (at > 0)
-        counts[line.slice(0, at).replace(/\.desktop$/, "")] = Number(line.slice(at + 1));
+        counts[line.slice(0, at)] = Number(line.slice(at + 1));
     }
     return counts;
   }
@@ -53,8 +55,8 @@ PanelWindow {
   // quick, and once: a title that changes later would rebuild the list under the selection.
   property var others: []
 
-  onQueryChanged: {
-    if (root.mode === "" && root.query !== "" && root.others.length === 0)
+  onInputTextChanged: {
+    if (["", ">"].includes(root.mode) && input.text !== "" && root.others.length === 0)
       root.others = [...root.windows(), ...root.commands(), ...root.themes()];
   }
 
@@ -135,6 +137,12 @@ PanelWindow {
       return root.clips.filter(clip => parts.every(part => clip.lower.includes(part)));
     if (root.mode === ":")
       return root.query === "" ? root.emoji : root.find(root.emoji, parts);
+    if (root.mode === ">") {
+      const commands = root.others.filter(item => ["command", "theme"].includes(item.kind));
+      return root.query === "" ? commands : root.find(commands, parts);
+    }
+    if (/^remind\s/i.test(input.text))
+      return [root.reminder(input.text)];
     if (root.query === "")
       return root.apps;
     return root.sum(root.query).concat(root.find(root.apps.concat(root.others), parts));
@@ -194,11 +202,31 @@ PanelWindow {
     }
   }
 
+  // "remind 10 call Ahmed", "remind 90s tea" or "remind 1h30m". A bare number is minutes.
+  function reminder(text) {
+    const asked = /^remind\s+(?:me\s+)?(?:in\s+)?((?:\d+(?:s|min|m|h|d))+|\d+)(?:\s+(.*))?$/i.exec(text.trim());
+    if (!asked)
+      return root.item("hint", "Remind me in…", "The time comes first: 10 call Ahmed, 90s tea, or 2h", "", {
+        glyph: "clock"
+      });
+    const when = /\D/.test(asked[1]) ? asked[1].toLowerCase() : `${asked[1]}min`;
+    return root.item("reminder", asked[2] ?? "Time is up", `Enter sets a reminder in ${when.replace(/\d+/g, " $& ").trim()}`, "", {
+      glyph: "clock",
+      when: when
+    });
+  }
+
   // === Doing ===
 
   function act(item) {
-    if (!item)
+    if (!item || item.kind === "hint")
       return;
+    if (item.kind === "app") {
+      const counts = Object.assign({}, root.counts, {
+        [item.entry.id]: item.count + 1
+      });
+      launches.setText(Object.entries(counts).map(([id, count]) => `${id}|${count}\n`).join(""));
+    }
     if (item.kind === "theme")
       Config.Config.setTheme(item.theme);
     const task = root.task(item);
@@ -213,7 +241,7 @@ PanelWindow {
   function task(item) {
     switch (item.kind) {
     case "app":
-      // As fuzzel.ini starts them: a scope of its own for each app, so none lives in the shell's unit.
+      // A scope of its own for each app, so none lives in the shell's unit.
       return {
         command: ["uwsm-app", "--", ...(item.entry.runInTerminal ? ["alacritty", "-T", item.name, "-e"] : []), ...item.entry.command],
         workingDirectory: item.entry.workingDirectory
@@ -224,6 +252,10 @@ PanelWindow {
       return ["hyprctl", "eval", `hl.dispatch(hl.dsp.focus({ window = "address:0x${item.address}" }))`];
     case "command":
       return ["hyprctl", "eval", `package.loaded['settings.keybinds'].run(${item.index})`];
+    case "reminder":
+      // The timer is the user manager's, so it outlives the shell but not the session. Left to itself systemd
+      // fires it up to a minute late, and takes a text that starts with $ for a variable and drops it.
+      return ["sh", "-c", 'systemd-run --user --quiet --unit="reminder-$(date +%s)" --on-active="$1" --timer-property=AccuracySec=1s --expand-environment=no notify-send -u critical -t 0 -a Reminder -- "$2" && notify-send -t 3000 -a Reminder -- "Reminder in $1" "$2"', "reminder", item.when, item.name];
     case "clip":
       return ["sh", "-c", 'cliphist decode "$1" | wl-copy', "clip", item.id];
     case "sum":
@@ -300,11 +332,14 @@ PanelWindow {
   WlrLayershell.exclusionMode: ExclusionMode.Ignore
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+  // "<desktop id>|<launches>", a line per app.
   FileView {
-    id: fuzzelCache
+    id: launches
 
-    path: `${Quickshell.env("HOME")}/.cache/fuzzel`
+    path: `${Config.Settings.directory}/launches`
     blockLoading: true
+    // The panel is gone right after a launch, and a write still under way with it.
+    blockWrites: true
     printErrors: false
   }
 
@@ -354,6 +389,7 @@ PanelWindow {
 
         Components.Icon {
           icon: ({
+              ">": "chevron-right",
               ":": "heart",
               ";": "copy"
             })[root.mode] ?? "apps"
@@ -375,6 +411,7 @@ PanelWindow {
           font.family: Core.Style.fontFamily
           font.pixelSize: Core.Style.fontXL
 
+          text: Services.Panels.argument
           onTextChanged: list.currentIndex = 0
 
           Keys.onPressed: event => {
@@ -550,7 +587,7 @@ PanelWindow {
 
         Layout.fillWidth: true
         Layout.leftMargin: Core.Style.spaceS
-        text: root.mode === "" ? "Enter opens  ·  : for emoji  ·  ; for the clipboard  ·  249*1.15 for a sum" : "Enter copies it"
+        text: [":", ";"].includes(root.mode) ? "Enter copies it" : "Enter opens  ·  > commands  ·  : emoji  ·  ; clipboard  ·  249*1.15  ·  remind 10 tea"
         size: Core.Style.fontXS
         color: Core.Theme.textMuted
       }

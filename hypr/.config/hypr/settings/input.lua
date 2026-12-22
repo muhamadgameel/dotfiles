@@ -35,8 +35,7 @@ local function run(dispatcher)
 end
 
 -- Three fingers down: open or close the launcher, as SUPER+D does.
-local menu = require("settings.theme").apps.menu
-hl.gesture({ fingers = 3, direction = "down", action = run(hl.dsp.exec_cmd("pkill " .. menu .. " || " .. menu)) })
+hl.gesture({ fingers = 3, direction = "down", action = run(hl.dsp.global("quickshell:panelLauncher")) })
 
 -- Four fingers left/right: take the window to the next or previous workspace and follow it.
 hl.gesture({ fingers = 4, direction = "left", action = run(hl.dsp.window.move({ workspace = "r+1", follow = true })) })

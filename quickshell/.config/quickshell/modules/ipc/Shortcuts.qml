@@ -19,8 +19,8 @@ import "../../services" as Services
 Scope {
   id: root
 
-  function togglePanel(id) {
-    Services.Panels.toggle(id, Targets.focusedScreen);
+  function togglePanel(id, argument) {
+    Services.Panels.toggle(id, Targets.focusedScreen, argument);
   }
 
   // name: [description, action]
@@ -39,6 +39,10 @@ Scope {
       panelWallpaper: ["Toggle the wallpaper picker", () => root.togglePanel("wallpaper")],
       panelSettings: ["Toggle the settings panel", () => root.togglePanel("settings")],
       panelLauncher: ["Toggle the launcher", () => root.togglePanel("launcher")],
+      launcherCommands: ["Toggle the launcher on its commands", () => root.togglePanel("launcher", ">")],
+      launcherClipboard: ["Toggle the launcher on the clipboard history", () => root.togglePanel("launcher", ";")],
+      launcherEmoji: ["Toggle the launcher on emoji", () => root.togglePanel("launcher", ":")],
+      launcherReminder: ["Toggle the launcher on a reminder", () => root.togglePanel("launcher", "remind ")],
       panelClose: ["Close any open panel", () => Services.Panels.close()],
       panelDismiss: ["Close an open panel when clicking away from it", () => Services.Panels.dismiss()],
       toggleGameMode: ["Toggle game mode by hand", () => Services.GameMode.toggle()],
