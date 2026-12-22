@@ -159,6 +159,7 @@ the repo copy changes nothing until the next `./setup.sh install system`):
 | `/etc/firewalld/zones/trusted.xml` | Trusts Waydroid's network bridge. |
 | `/etc/systemd/logind.conf.d/10-power-key.conf` | A short press of the power button opens the Power panel instead of shutting down; holding it for five seconds still powers off. |
 | `/usr/local/share/wayland-sessions/hyprland.desktop` | Hides the plain Hyprland session. uwsm launches this same file, so it must keep its `Exec` line. |
+| `/usr/local/share/greeter/` | A login screen in the look of the lock screen, for greetd. Nothing starts it yet: SDDM still does the login. |
 
 It also adds a boot entry for the LTS kernel, as a fallback when an update
 breaks the main one, hides the boot menu, downloads pkgfile's first list of

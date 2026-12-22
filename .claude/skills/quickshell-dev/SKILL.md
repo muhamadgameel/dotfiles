@@ -144,6 +144,15 @@ qsrig stop  <scratch>/rig
 - After a failed reload a rig answers "Not ready to accept queries yet". Stop it and
   start it again.
 
+## The login screen
+
+`setup/system/usr/local/share/greeter/` is a Quickshell config of its own: it runs as
+another user, who can read nothing in a home folder. `scripts/greeter-test` shows it in a
+window against a pretend login that speaks greetd's protocol: "test" logs in, "locked" is
+a locked account, anything else is wrong, and the power buttons only say what they would
+do. Offscreen it fails to load, because it also holds a `PanelWindow`; test `Login.qml` in
+a rig instead, with `GREETD_SOCK` set to the script's socket. Format it in a rig copy too.
+
 ## Format and lint
 
 ```bash
