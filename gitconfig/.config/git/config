@@ -12,11 +12,6 @@
   # delta highlights diffs, then pages through less.
   pager = delta
 
-# The file watcher, only for repos under ~/Projects. Set globally, git starts a
-# daemon for every repo it touches, throwaway clones and build folders included.
-[includeIf "gitdir:~/Projects/"]
-  path = projects.config
-
 [init]
   defaultBranch = main
 

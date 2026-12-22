@@ -44,10 +44,9 @@ from.
 - GitHub remotes cloned over HTTPS push over SSH. HTTPS credentials come from
   the keyring (libsecret).
 - The untracked cache speeds up `git status` everywhere. The file watcher
-  (fsmonitor) is on only for repos under `~/Projects`, through
-  `projects.config`: set globally, git starts a watcher daemon for every repo
-  it touches. For a large repo elsewhere, run `git config core.fsmonitor true`
-  in it.
+  (`core.fsmonitor`) stays off: killed at shutdown, it leaves its socket behind,
+  and git waits a second on that before it starts a new one. starship gives git
+  half a second, so the watcher never starts and every prompt stalls.
 - Branch lists sort by last commit, tag lists by version.
 - `attributes` puts function names in diff hunk headers for C, Go, Python,
   Rust, Kotlin, TypeScript, Lua, QML and more, and collapses lockfiles and
