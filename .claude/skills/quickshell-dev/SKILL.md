@@ -276,6 +276,10 @@ reload says `Configuration Loaded`. The argument is the edited file's directory.
   Where their order matters, compare their places last.
 - **`Services.Panels.closeNow()` destroys the panel that calls it.** Work out what its
   functions return first; after the call only singletons and local values are left.
+- **A window as large as its bordered frame loses the right or bottom border** at a
+  fractional scale (572 px is 762.67 real ones here). Size it with
+  `Core.Style.windowLength()` and place the frame with `Core.Style.snap()`, as
+  `modules/panels/LauncherPanel.qml` does, and look at all four edges in a grab.
 - **A sentence that must fit one line** can carry shorter wordings after it, joined
   with `"\u009C"`: a `Text` that elides draws the first one that fits. The calendar
   panel's header does this.

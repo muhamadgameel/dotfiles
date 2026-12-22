@@ -368,8 +368,8 @@ PanelWindow {
 
   // As tall as it gets, and hung from the top: a shorter list neither resizes the
   // window nor moves the search box.
-  implicitWidth: Core.Style.px(520)
-  implicitHeight: Core.Style.spaceM * 2 + Core.Style.spaceS * 3 + Core.Style.controlHeightM + 1 + root.rows * root.rowHeight + hints.implicitHeight
+  implicitWidth: Core.Style.windowLength(Core.Style.px(520))
+  implicitHeight: Core.Style.windowLength(Core.Style.spaceM * 2 + Core.Style.spaceS * 3 + Core.Style.controlHeightM + 1 + root.rows * root.rowHeight + hints.implicitHeight)
 
   anchors.top: true
   margins.top: Math.round((root.screen?.height ?? 1200) * 0.2)
@@ -405,8 +405,10 @@ PanelWindow {
   Rectangle {
     id: frame
 
-    width: parent.width
-    height: column.implicitHeight + Core.Style.spaceM * 2
+    x: Core.Style.snap((parent.width - width) / 2, root.devicePixelRatio)
+    y: Core.Style.snap(Core.Style.spaceXXS, root.devicePixelRatio)
+    width: Core.Style.snap(Core.Style.px(520), root.devicePixelRatio)
+    height: Core.Style.snap(column.implicitHeight + Core.Style.spaceM * 2, root.devicePixelRatio)
     opacity: root.revealed ? 1 : 0
     scale: root.revealed ? 1 : 0.94
     transformOrigin: Item.Top

@@ -44,8 +44,8 @@ PanelWindow {
   screen: Ipc.Targets.focusedScreen
   visible: root.shown
   color: Core.Theme.transparent
-  implicitWidth: frame.width
-  implicitHeight: frame.height
+  implicitWidth: Core.Style.windowLength(frame.width)
+  implicitHeight: Core.Style.windowLength(frame.height)
 
   // The keys are Hyprland's, and a click goes to what is under the row.
   mask: Region {}
@@ -91,8 +91,10 @@ PanelWindow {
   Rectangle {
     id: frame
 
-    width: grid.width + 2 * Core.Style.spaceM
-    height: grid.height + 2 * Core.Style.spaceM
+    x: Core.Style.snap((parent.width - width) / 2, root.devicePixelRatio)
+    y: Core.Style.snap((parent.height - height) / 2, root.devicePixelRatio)
+    width: Core.Style.snap(grid.width + 2 * Core.Style.spaceM, root.devicePixelRatio)
+    height: Core.Style.snap(grid.height + 2 * Core.Style.spaceM, root.devicePixelRatio)
     radius: Core.Style.radiusL
     color: Core.Theme.panelBg
 

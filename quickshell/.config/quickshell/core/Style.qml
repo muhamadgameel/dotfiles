@@ -30,6 +30,18 @@ Singleton {
     return Math.max(1, Math.round(n * root.uiScale));
   }
 
+  // How long to make a window for a bordered frame of that length. At a fractional scale the
+  // window's last pixels are cut off, border and all, unless it covers whole ones: a multiple
+  // of 12 does at 1.25, 1.33, 1.5 and 1.67.
+  function windowLength(length) {
+    return Math.ceil((length + 4) / 12) * 12;
+  }
+
+  // A place or length on whole pixels of the screen, or a thin border smears over two.
+  function snap(length, pixelRatio) {
+    return Math.round(length * pixelRatio) / pixelRatio;
+  }
+
   // === Bar Dimensions ===
   readonly property int barHeight: Math.round(32 * uiScale)
 
