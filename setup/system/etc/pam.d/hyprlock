@@ -1,0 +1,4 @@
+# The package's file, and the login keyring: after a start without a login only this
+# password can open it.
+auth        include     login
+-auth       optional    pam_gnome_keyring.so

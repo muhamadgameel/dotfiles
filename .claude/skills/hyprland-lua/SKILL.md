@@ -132,6 +132,9 @@ session with no workspace rules and no config error: `hyprctl workspacerules -j`
   PATH, then give the same text to a second `hypridle -v -c <scratch conf>` as the
   `on-timeout` of a `listener` with `timeout = 1` and `ignore_inhibit = true`, under
   `dbus-run-session` and the same PATH, and stop it once the stand-ins were called.
+- `pkill -USR1 hyprlock` unlocks without a password, but counts as a failed login try,
+  and ten of those lock the account for two minutes. Run a test's hyprlock under
+  `bwrap --dev-bind / / --tmpfs /run/faillock`.
 - A game is known by its window class: `games` in `settings/rules.lua` and
   `_gameClass` in `quickshell/.config/quickshell/services/GameMode.qml` hold the same
   pattern.

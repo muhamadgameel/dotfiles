@@ -1,0 +1,14 @@
+# /etc/greetd/config.toml; setup.sh puts the user's name in for @USER@.
+
+[terminal]
+vt = 1
+
+# At power-on, once: the session itself, behind the lock screen.
+# Without this section the login screen below asks then too.
+[initial_session]
+command = "/usr/local/bin/boot-session"
+user = "@USER@"
+
+[default_session]
+command = "/usr/local/bin/greeter"
+user = "greeter"
