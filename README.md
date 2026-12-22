@@ -35,6 +35,7 @@ enables services.
 | `quickshell` | The bar, panels, launcher, OSD and notifications ([README](quickshell/README.md)) | |
 | `starship` | The prompt | yes |
 | `swappy` | swappy, saving edited screenshots next to the originals | |
+| `tealdeer` | `tldr`, which refreshes its examples by itself | |
 | `thunar` | Thunar's terminal action and its F4 shortcut, and Send with LocalSend | |
 | `tmux` | tmux, in the terminal's colours, with the backtick as its prefix, Vim's `v` and `y` in copy mode, and splits that open in the same folder | yes |
 | `uwsm` | The session environment | |

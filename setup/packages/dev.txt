@@ -8,6 +8,7 @@ zed
 
 # shell
 bat
+dust                    # what fills the disk
 eza
 fd
 fnm
@@ -15,6 +16,7 @@ fzf
 ouch                    # compress, decompress and list archives
 ripgrep
 starship
+tealdeer                # tldr: short examples for a command
 tmux                    # sessions that outlive the terminal window
 zoxide
 
