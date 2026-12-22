@@ -28,6 +28,12 @@ PanelWindow {
   readonly property int rowHeight: Core.Style.px(46)
   readonly property int rows: 8
 
+  // Follows isOpen from the window's first frame on: before that nobody would see it fade in.
+  property bool revealed: false
+  // A pick that needs the keyboard or the screen without the launcher: it runs once that is gone.
+  property var after: null
+  property int fadeDuration: 0
+
   readonly property string mode: [">", ":", ";"].includes(input.text.charAt(0)) ? input.text.charAt(0) : ""
   readonly property alias inputText: input.text
   readonly property string query: input.text.slice(root.mode.length).trim().toLowerCase()
@@ -86,7 +92,7 @@ PanelWindow {
         keys: keys.split(" + ").map(key => key.replace(/^XF86/, "").replace(/^[A-Z]{2,}$/, word => word.charAt(0) + word.slice(1).toLowerCase())).join("+"),
         index: index
       });
-    }).filter(command => command.name !== "" && !command.name.startsWith("Theme: "));
+    }).filter(command => command.name !== "");
   }
 
   // The first pattern a command's name matches gives its icon.
@@ -230,11 +236,11 @@ PanelWindow {
     if (item.kind === "theme")
       Config.Config.setTheme(item.theme);
     const task = root.task(item);
-    // At once, with no slide: a command acts on the window under the launcher.
-    // This destroys the panel, so nothing of its own is there to call after it.
-    Services.Panels.closeNow();
-    if (task)
+    if (["window", "command"].includes(item.kind))
+      root.after = task;
+    else if (task)
       Quickshell.execDetached(task);
+    Services.Panels.close();
   }
 
   // The program that does what an item stands for.
@@ -247,7 +253,7 @@ PanelWindow {
         workingDirectory: item.entry.workingDirectory
       };
     // Through hyprctl and not the shell's own socket: Hyprland refuses to focus a window while the
-    // launcher still holds the keyboard, and starting a program takes longer than closing it.
+    // launcher still holds the keyboard, and starting a program takes longer than letting go of it.
     case "window":
       return ["hyprctl", "eval", `hl.dispatch(hl.dsp.focus({ window = "address:0x${item.address}" }))`];
     case "command":
@@ -307,12 +313,57 @@ PanelWindow {
   }
 
   screen: Services.Panels.targetScreen
-  visible: root.isOpen
+  visible: root.isOpen || frame.opacity > 0
   color: Core.Theme.transparent
 
   onVisibleChanged: {
-    if (!visible)
-      Qt.callLater(() => Services.Panels.release("launcher"));
+    if (visible)
+      return;
+    // Cleared first: a window that goes reports it twice, and a command must not run twice.
+    const task = root.after;
+    root.after = null;
+    if (task)
+      Quickshell.execDetached(task);
+    Qt.callLater(() => Services.Panels.release("launcher"));
+  }
+
+  function start() {
+    root.after = null;
+    input.text = Services.Panels.argument;
+  }
+
+  // The duration first: a binding on isOpen would still have the old one when the fade starts.
+  function reveal(on, duration) {
+    root.fadeDuration = Core.Style.duration(duration);
+    root.revealed = on;
+  }
+
+  Component.onCompleted: root.start()
+
+  // It can be opened again before it has faded out.
+  onIsOpenChanged: {
+    if (root.isOpen)
+      root.start();
+    else
+      root.reveal(false, root.after ? Core.Style.animFaster : Core.Style.animFast);
+  }
+
+  Connections {
+    target: Services.Panels
+
+    function onArgumentChanged() {
+      if (root.isOpen)
+        root.start();
+    }
+  }
+
+  Connections {
+    target: frame.Window.window
+    enabled: root.isOpen && !root.revealed
+
+    function onFrameSwapped() {
+      root.reveal(true, Core.Style.animNormal);
+    }
   }
 
   // As tall as it gets, and hung from the top: a shorter list neither resizes the
@@ -330,7 +381,7 @@ PanelWindow {
   WlrLayershell.namespace: "quickshell-launcher-panel"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+  WlrLayershell.keyboardFocus: root.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
   // "<desktop id>|<launches>", a line per app.
   FileView {
@@ -338,7 +389,7 @@ PanelWindow {
 
     path: `${Config.Settings.directory}/launches`
     blockLoading: true
-    // The panel is gone right after a launch, and a write still under way with it.
+    // The panel is gone soon after a launch, and a write still under way with it.
     blockWrites: true
     printErrors: false
   }
@@ -356,8 +407,25 @@ PanelWindow {
 
     width: parent.width
     height: column.implicitHeight + Core.Style.spaceM * 2
+    opacity: root.revealed ? 1 : 0
+    scale: root.revealed ? 1 : 0.94
+    transformOrigin: Item.Top
     radius: Core.Style.radiusL
     color: Core.Theme.panelBg
+
+    Behavior on opacity {
+      NumberAnimation {
+        duration: root.fadeDuration
+        easing.type: Core.Style.easeStandard
+      }
+    }
+
+    Behavior on scale {
+      NumberAnimation {
+        duration: root.fadeDuration
+        easing.type: Core.Style.easeStandard
+      }
+    }
 
     border {
       color: Core.Theme.surfaceHover
@@ -411,7 +479,6 @@ PanelWindow {
           font.family: Core.Style.fontFamily
           font.pixelSize: Core.Style.fontXL
 
-          text: Services.Panels.argument
           onTextChanged: list.currentIndex = 0
 
           Keys.onPressed: event => {
