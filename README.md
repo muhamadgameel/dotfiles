@@ -83,10 +83,9 @@ over on a USB stick.
    pacman (multilib, coloured output and verbose package lists, mirrors),
    packages, stow, AUR (it builds yay first), system files, user settings,
    services.
-3. Reboot, so zram, the new initramfs and the audio settings apply. The
-   session starts by itself behind the lock screen; the login screen comes after a
-   logout. If that can't start, a text login takes its place and gives a shell;
-   `journalctl -t greeter` says why.
+3. Reboot, so zram, the new initramfs and the audio settings apply. The login
+   screen starts Hyprland through uwsm. If it can't start itself, a text login
+   takes its place and gives a shell; `journalctl -t greeter` says why.
 4. Without a box, restore your SSH and GPG keys by hand and set your git
    identity ([gitconfig/README.md](gitconfig/README.md)). `./setup.sh` reports
    what is still missing. At the first commit and the first push, tick "Automatically
@@ -160,9 +159,8 @@ the repo copy changes nothing until the next `./setup.sh install system`):
 | `/etc/firewalld/zones/trusted.xml` | Trusts Waydroid's network bridge. |
 | `/etc/systemd/logind.conf.d/10-power-key.conf` | A short press of the power button opens the Power panel instead of shutting down; holding it for five seconds still powers off. |
 | `/usr/local/share/wayland-sessions/hyprland.desktop` | Hides the plain Hyprland session. uwsm launches this same file, so it must keep its `Exec` line. |
-| `/etc/greetd/config.toml`, `/usr/local/bin/boot-session` | At power-on greetd starts the session without a login, and Hyprland starts locked, so the desktop loads behind the lock screen. `setup.sh` writes the user's name into `setup/greetd.toml`; without its `[initial_session]` the login screen asks at power-on too. |
-| `/etc/pam.d/hyprlock` | The lock screen's password also opens the login keyring. |
-| `/etc/greetd/hyprland.lua`, `/etc/pam.d/greetd`, `/usr/local/bin/greeter`, `/usr/local/share/greeter/` | The login after a logout: greetd shows a Quickshell screen in the look of the lock screen, in a small Hyprland of its own, and the password also opens the login keyring. `sudo systemctl enable --force sddm` goes back to SDDM at the next boot. |
+| `/etc/greetd/`, `/etc/pam.d/greetd`, `/usr/local/bin/greeter`, `/usr/local/share/greeter/` | The login: greetd shows a Quickshell screen in the look of the lock screen, in a small Hyprland of its own, and the password also opens the login keyring. `sudo systemctl enable --force sddm` goes back to SDDM at the next boot. |
+| `/etc/pam.d/hyprlock` | The lock screen's password also opens the login keyring, which is locked again after its daemon crashes. |
 
 It also adds a boot entry for the LTS kernel, as a fallback when an update
 breaks the main one, hides the boot menu, downloads pkgfile's first list of

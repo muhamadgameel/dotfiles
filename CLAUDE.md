@@ -85,12 +85,11 @@ fix is a small function, and a fix runs its commands through `run`, which only
 prints them in check mode. Managing something new takes one `item` line and
 two functions, in the step it belongs to: pacman, packages, stow, aur, system,
 user or services. Its data is in `setup/`: `packages/<group>.txt` (an `aur/`
-prefix marks an AUR package), `services.txt` (units to enable), `greetd.toml`
-(greetd's config, with the user's name filled in) and `system/` (a mirror of
-`/`). `real_dirs` names the directories that must be real before stow runs, so
-that apps and `systemctl --user enable` never write into the repo. `mac()` is the macOS
-path; bat, btop, gitconfig, lazygit, mpv, nvim, starship, tmux and zsh are
-stowed on both systems and have to work on both.
+prefix marks an AUR package), `services.txt` (units to enable) and `system/`
+(a mirror of `/`). `real_dirs` names the directories that must be real before
+stow runs, so that apps and `systemctl --user enable` never write into the
+repo. `mac()` is the macOS path; bat, btop, gitconfig, lazygit, mpv, nvim,
+starship, tmux and zsh are stowed on both systems and have to work on both.
 
 **The session.** uwsm starts Hyprland. Session environment variables go in
 `uwsm/.config/uwsm/env`, not in `hl.env()`. The daemons (awww-daemon, hypridle,
@@ -149,10 +148,6 @@ loads a panel only while it is open.
 - Login screen: `setup/system/etc/greetd/hyprland.lua` repeats the panel's mode and
   scale from `settings/monitors.lua` and the keyboard layouts from
   `settings/input.lua`, because the login's user can't read a home folder.
-- Session start: `setup/system/usr/local/bin/boot-session` (power-on) and `launch()`
-  in the login screen's `Login.qml` (after a logout) start uwsm the same way, with
-  the same variables. hyprlock-boot.conf shows the wallpaper that
-  `services/Wallpaper.qml` links in `~/.local/state/quickshell/`.
 - Session entry: uwsm launches
   `setup/system/usr/local/share/wayland-sessions/hyprland.desktop`, so that
   file must keep its `Exec` line.

@@ -25,12 +25,6 @@ Singleton {
   // What awww says is on screen.
   property string current: ""
 
-  // For hyprlock-boot.conf: at power-on the lock screen comes before the desktop.
-  onCurrentChanged: {
-    if (root.current !== "")
-      Quickshell.execDetached(["ln", "-sfn", root.current, `${Config.Settings.directory}/wallpaper`]);
-  }
-
   // The chosen one, or "" while the hourly timer picks.
   readonly property string pinned: Config.Config.wallpaper
   readonly property bool shuffling: root.pinned === ""

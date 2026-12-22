@@ -20,7 +20,6 @@ systemd user units.
 | `settings/autostart.lua` | The Thunar daemon, the only program started with the compositor. |
 | `hypridle.conf` | Dim after 5 minutes, lock after 10, screen off a minute into any lock. |
 | `hyprlock.conf` | The lock screen. |
-| `hyprlock-boot.conf` | The same at power-on, over the last wallpaper: there is no desktop to blur yet. |
 | `.luarc.json` | Points lua-language-server at Hyprland's API stubs. |
 | `../systemd/user/hyprsunset.service`, `awww-daemon.service`, `cliphist@.service` | See [Services](#services). |
 
@@ -88,16 +87,11 @@ launcher does the same, and so does the terminal keybind, with the faster
 
 SUPER+Escape locks through logind (`loginctl lock-session`). hypridle answers
 the lock request by starting hyprlock, the same way it does after 10 idle
-minutes and before sleep. Just before, it closes the shell's open panel, which
-would keep sampling behind the lock, and puts every keyboard on the first
-layout, so the password is typed in English. The panel goes with no slide: a
-lock stops the shell being drawn, so a slide in flight would freeze part-way and
-finish after unlocking.
-
-At power-on Hyprland starts hyprlock itself: greetd runs the session with
-`--locked-cmd` (`setup/system/usr/local/bin/boot-session`), and the desktop
-loads behind the lock. If hyprlock can't run, the screen stays locked: log in on
-Ctrl+Alt+F2 and follow what the screen says.
+minutes and before sleep, so hyprlock is only ever started from one place.
+Just before, it closes the shell's open panel, which would keep sampling behind
+the lock, and puts every keyboard on the first layout, so the password is typed
+in English. The panel goes with no slide: a lock stops the shell being drawn, so
+a slide in flight would freeze part-way and finish after unlocking.
 
 Playing audio holds the dim and the idle lock off
 (wayland-pipewire-idle-inhibit), and so do the shell's Stay Awake toggle and

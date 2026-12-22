@@ -235,9 +235,6 @@ locale_fix() {
 
 # An unanswered polkit prompt and a password typed in the wrong layout count as
 # failures, and the default locks sudo, polkit and the lock screen after three.
-greetd_conf() { sed "s/@USER@/$USER/" setup/greetd.toml; }
-greetd_ok() { cmp -s <(greetd_conf) /etc/greetd/config.toml; }
-greetd_fix() { run sudo sh -c "sed 's/@USER@/$USER/' setup/greetd.toml > /etc/greetd/config.toml"; }
 faillock_ok() { grep -qx 'deny = 10' /etc/security/faillock.conf && grep -qx 'unlock_time = 120' /etc/security/faillock.conf; }
 faillock_fix() { run sudo sed -i -e 's/^#\? *deny *=.*/deny = 10/' -e 's/^#\? *unlock_time *=.*/unlock_time = 120/' /etc/security/faillock.conf; }
 
@@ -517,7 +514,6 @@ else
     item "home networks in the firewall's home zone" home_zone_ok home_zone_fix
     item "locale.gen enables $(lang)" locale_ok locale_fix
     item "faillock allows ten tries" faillock_ok faillock_fix
-    item "greetd starts $USER's session, locked" greetd_ok greetd_fix
     item "boot entry for linux-lts" lts_ok lts_add
     item "boot menu hidden until a key is tapped" menu_ok menu_hide
     if command -v pkgfile >/dev/null; then item "pkgfile's list of files" pkgfile_ok pkgfile_fill; fi
