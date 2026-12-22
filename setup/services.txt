@@ -21,7 +21,6 @@ user    cliphist@image.service
 user    cliphist@text.service
 user    gcr-ssh-agent.socket
 user    hypridle.service
-user    hyprpolkitagent.service
 user    hyprsunset.service
 user    quickshell.service
 user    wayland-pipewire-idle-inhibit.service

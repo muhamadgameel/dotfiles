@@ -6,7 +6,6 @@ hypridle
 hyprland
 hyprlock
 hyprpicker
-hyprpolkitagent
 hyprsunset
 qt6-declarative         # Quickshell's QML runtime; qmlls6 and qmlformat for nvim and qs-fmt
 qt6-wayland

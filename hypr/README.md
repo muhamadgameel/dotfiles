@@ -49,7 +49,7 @@ processes Hyprland starts itself, so the config doesn't use it.
 ## Services
 
 These systemd user units start with the graphical session, not from
-`autostart.lua`: awww-daemon, hypridle, hyprpolkitagent, hyprsunset, quickshell,
+`autostart.lua`: awww-daemon, hypridle, hyprsunset, quickshell,
 wayland-pipewire-idle-inhibit and the clipboard watchers `cliphist@text` and
 `cliphist@image`. systemd restarts any of them that crashes.
 `systemctl --user status awww-daemon hypridle hyprsunset quickshell` shows them,

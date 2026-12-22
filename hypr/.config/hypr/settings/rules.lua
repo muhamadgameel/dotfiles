@@ -51,7 +51,7 @@ hl.window_rule({ match = { class = "^[Tt]hunar$", title = "negative:.* - Thunar"
 
 hl.window_rule({
 	name = "password-prompts",
-	match = { class = "^(gcr-prompter|hyprpolkitagent|org\\.gnupg\\.pinentry-.*|pinentry-.*)$" },
+	match = { class = "^(gcr-prompter|org\\.gnupg\\.pinentry-.*|pinentry-.*)$" },
 	float = true,
 	center = true,
 	stay_focused = true,

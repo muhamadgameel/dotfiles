@@ -200,9 +200,9 @@ panel is open, up and down change the volume and M mutes.
 
 The password prompt (`modules/popups/PasswordPrompt.qml`) is the session's
 polkit agent: it asks when an app needs more rights. polkit takes one agent per
-session and Quickshell asks to be it once, when the shell starts, so while
-hyprpolkitagent runs that one keeps the job and the shell only logs that it
-could not register. The prompt names the layout you type in, since a password
+session and Quickshell asks to be it once, when the shell starts: if another
+one has the job then, the log says "failed to register", and stopping that one
+and restarting the shell hands it over. The prompt names the layout you type in, since a password
 in the wrong one is a wrong password, drops what is typed in its first 0.4
 seconds, and stays out of screen shares. Cancelling counts as a failed login,
 so a click beside it does nothing. While the shell is down nothing asks, and an
