@@ -117,9 +117,6 @@ session with no workspace rules and no config error: `hyprctl workspacerules -j`
   prints every `hl.bind` call, so a `diff` of the output for two versions shows which
   binds a change touched, and it fails when a palette line would run another entry's
   action. Live, compare `hyprctl binds -j` from before and after the save.
-- `fuzzel -d --index` prints the picked line's place in its input, counted from 0, also
-  while the list is filtered. `--search=<text> --auto-select` picks without a key when
-  one line matches, which tests a menu's command without the owner's hands.
 - SUPER+letter starts an app. SUPER+SHIFT+letter opens a shell panel or flips a shell
   toggle through `hl.dsp.global("quickshell:<name>")`, where `<name>` is a key of
   `shortcuts` in `quickshell/.config/quickshell/modules/ipc/Shortcuts.qml`. Find free

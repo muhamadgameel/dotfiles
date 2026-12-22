@@ -463,21 +463,6 @@ command("Restart the shell", "systemctl --user restart quickshell")
 command("Restart audio", "systemctl --user restart pipewire pipewire-pulse wireplumber")
 -- Bitwarden doesn't mark a copied password as secret, so cliphist keeps it like any copy.
 command("Forget the last clipboard entry", "cliphist list | head -n1 | cliphist delete; wl-copy --clear")
--- The names in the shell's core/Themes.qml.
-for _, name in ipairs({
-	"catppuccin-latte",
-	"catppuccin-macchiato",
-	"catppuccin-mocha",
-	"everforest",
-	"gruvbox",
-	"kanagawa",
-	"nord",
-	"rose-pine",
-	"tokyo-night",
-	"tokyo-night-storm",
-}) do
-	keyless("Theme: " .. name, "theme set " .. name)
-end
 
 -- Sorted, so the list keeps its order from one reload to the next; pairs() above does not.
 table.sort(palette, function(a, b)

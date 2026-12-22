@@ -135,9 +135,6 @@ hl.window_rule({ match = { class = games }, immediate = true })
 
 -- ── Layer rules ──────────────────────────────────────────────────────
 
--- fuzzel
-hl.layer_rule({ match = { namespace = "launcher" }, blur = true, animation = "slide" })
-
 -- slurp and hyprpicker: grim captures the moment they exit, and a fading overlay would be in the shot.
 hl.layer_rule({ match = { namespace = "^(selection|hyprpicker)$" }, no_anim = true })
 

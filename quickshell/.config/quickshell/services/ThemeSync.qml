@@ -8,7 +8,7 @@ import "../config" as Config
 import "../core" as Core
 
 /**
-* ThemeSync - carries the shell's theme to Hyprland, hyprlock, Alacritty, fuzzel, fzf and Neovim
+* ThemeSync - carries the shell's theme to Hyprland, hyprlock, Alacritty, fzf and Neovim
 *
 * The shell owns the palettes and which one is active. Hyprland's borders and
 * the lock screen kept their own hardcoded copies, so switching theme recoloured
@@ -18,7 +18,6 @@ import "../core" as Core
 *   hyprlock-colors.conf    sourced by hyprlock.conf, read at every lock
 *   hyprland-colors.lua     merged by settings/theme.lua at startup
 *   alacritty-colors.toml   for alacritty.toml to import; Alacritty reloads it live
-*   fuzzel-colors.ini       for fuzzel.ini to include; read at every launch
 *   fzf-colors              fzf's FZF_DEFAULT_OPTS_FILE, set in zsh; read at every start
 *   theme-name              the theme's name; Neovim watches it and picks a colour scheme
 *
@@ -37,7 +36,6 @@ Singleton {
   readonly property string hyprlockPath: `${Config.Settings.directory}/hyprlock-colors.conf`
   readonly property string hyprlandPath: `${Config.Settings.directory}/hyprland-colors.lua`
   readonly property string alacrittyPath: `${Config.Settings.directory}/alacritty-colors.toml`
-  readonly property string fuzzelPath: `${Config.Settings.directory}/fuzzel-colors.ini`
   readonly property string fzfPath: `${Config.Settings.directory}/fzf-colors`
   readonly property string namePath: `${Config.Settings.directory}/theme-name`
 
@@ -106,21 +104,6 @@ ${_ansi(8)}
 color = "#${_hex(Core.Theme.accent)}"
 `
 
-  readonly property string _fuzzelText: `# Written by quickshell (services/ThemeSync.qml) from the active theme.
-[colors]
-background=${_hex(Core.Theme.bg, 0.8)}
-text=${_hex(Core.Theme.text, 1)}
-input=${_hex(Core.Theme.text, 1)}
-prompt=${_hex(Core.Theme.accent, 1)}
-placeholder=${_hex(Core.Theme.overlayLight, 1)}
-counter=${_hex(Core.Theme.overlayLight, 1)}
-selection=${_hex(Core.Theme.selection, 1)}
-selection-text=${_hex(Core.Theme.accent, 1)}
-selection-match=${_hex(Core.Theme.accentAlt, 1)}
-match=${_hex(Core.Theme.accentAlt, 1)}
-border=${_hex(Core.Theme.overlayLight, 1)}
-`
-
   readonly property string _fzfText: `# Written by quickshell (services/ThemeSync.qml) from the active theme.
 --color=bg+:#${_hex(Core.Theme.selection)},fg+:#${_hex(Core.Theme.text)},hl:#${_hex(Core.Theme.accent)},hl+:#${_hex(Core.Theme.accent)},prompt:#${_hex(Core.Theme.accent)},pointer:#${_hex(Core.Theme.accent)},spinner:#${_hex(Core.Theme.accent)},info:#${_hex(Core.Theme.textMuted)},header:#${_hex(Core.Theme.textMuted)},border:#${_hex(Core.Theme.overlayLight)},marker:#${_hex(Core.Theme.success)},gutter:-1
 `
@@ -150,9 +133,6 @@ border=${_hex(Core.Theme.overlayLight, 1)}
     if (alacrittyFile.text() !== root._alacrittyText)
       alacrittyFile.setText(root._alacrittyText);
 
-    if (fuzzelFile.text() !== root._fuzzelText)
-      fuzzelFile.setText(root._fuzzelText);
-
     if (fzfFile.text() !== root._fzfText)
       fzfFile.setText(root._fzfText);
 
@@ -171,7 +151,6 @@ border=${_hex(Core.Theme.overlayLight, 1)}
   on_HyprlockTextChanged: Qt.callLater(root.sync)
   on_HyprlandTextChanged: Qt.callLater(root.sync)
   on_AlacrittyTextChanged: Qt.callLater(root.sync)
-  on_FuzzelTextChanged: Qt.callLater(root.sync)
   on_FzfTextChanged: Qt.callLater(root.sync)
   on_NameTextChanged: Qt.callLater(root.sync)
   on_GtkChanged: Qt.callLater(root._syncGtk)
@@ -201,13 +180,6 @@ border=${_hex(Core.Theme.overlayLight, 1)}
   FileView {
     id: alacrittyFile
     path: root.alacrittyPath
-    blockLoading: true
-    printErrors: false
-  }
-
-  FileView {
-    id: fuzzelFile
-    path: root.fuzzelPath
     blockLoading: true
     printErrors: false
   }

@@ -122,17 +122,15 @@ loads a panel only while it is open.
 **Across packages.** A change to one side of these needs the other:
 
 - Theme colours: `services/ThemeSync.qml` writes `hyprland-colors.lua`,
-  `hyprlock-colors.conf`, `alacritty-colors.toml`, `fuzzel-colors.ini` and
-  `fzf-colors` into `~/.local/state/quickshell/`, and `settings/theme.lua`,
-  `hyprlock.conf`, `alacritty.toml`, `fuzzel.ini` and zsh's `core/fzf.zsh`
-  read them. fuzzel won't start while its file is missing, so `setup.sh` seeds
-  an empty one; fzf won't either, so zsh names the file only when it exists. A
-  theme switch recolours Hyprland live through `paint()` in
-  `settings/look.lua`, so a new colour option goes in that function.
-- Theme names: the command palette's list in `settings/keybinds.lua` repeats
-  the themes of `core/Themes.qml`, and so does `schemes` in Neovim's
-  `lua/plugins/colorscheme.lua`, which gives each a colour scheme. It reads
-  the name from `theme-name`, which `services/ThemeSync.qml` writes.
+  `hyprlock-colors.conf`, `alacritty-colors.toml` and `fzf-colors` into
+  `~/.local/state/quickshell/`, and `settings/theme.lua`, `hyprlock.conf`,
+  `alacritty.toml` and zsh's `core/fzf.zsh` read them. fzf won't start while its
+  file is missing, so zsh names the file only when it exists. A theme switch
+  recolours Hyprland live through `paint()` in `settings/look.lua`, so a new
+  colour option goes in that function.
+- Theme names: `schemes` in Neovim's `lua/plugins/colorscheme.lua` repeats the
+  themes of `core/Themes.qml` and gives each a colour scheme. It reads the name
+  from `theme-name`, which `services/ThemeSync.qml` writes.
 - Shell keys: a bind calls `hl.dsp.global("quickshell:<name>")` in
   `settings/keybinds.lua`, and `<name>` is a key of `shortcuts` in
   `modules/ipc/Shortcuts.qml`.

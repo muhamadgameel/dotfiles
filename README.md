@@ -22,7 +22,6 @@ enables services.
 | `desktop` | Default apps, Chromium's flags (video decoding, two-finger swipe back and forward, overlay scrollbars), hidden launcher entries, and WhatsApp, YouTube, Proton Mail and Anghami as Chromium app windows | |
 | `editors` | Code - OSS and Zed settings | |
 | `fontconfig` | Noto fonts for Arabic, Japanese and Chinese | |
-| `fuzzel` | The app launcher, in the shell's theme | |
 | `gamemode` | GameMode | |
 | `ghostty` | Ghostty, the terminal on macOS | only |
 | `gitconfig` | git settings and aliases ([README](gitconfig/README.md)) | yes |
@@ -33,7 +32,7 @@ enables services.
 | `nvim` | Neovim | yes |
 | `pacman` | makepkg settings for AUR builds | |
 | `pipewire`, `wireplumber` | Audio drop-ins (see [Audio](#audio)) | |
-| `quickshell` | The bar, panels, OSD and notifications ([README](quickshell/README.md)) | |
+| `quickshell` | The bar, panels, launcher, OSD and notifications ([README](quickshell/README.md)) | |
 | `starship` | The prompt | yes |
 | `swappy` | swappy, saving edited screenshots next to the originals | |
 | `thunar` | Thunar's terminal action and its F4 shortcut, and Send with LocalSend | |

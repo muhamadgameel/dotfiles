@@ -133,8 +133,8 @@ still open a terminal, the browser and the files.
 
 The commands are every bind made with the local `bind()` in
 `settings/keybinds.lua`, and a few actions that have no key: the update check,
-clearing the notifications, a wallpaper shuffle, each theme, and restarting the
-shell or the audio. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
+clearing the notifications, a wallpaper shuffle, and restarting the shell or the
+audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
 the config loads, and the pick runs through `hyprctl eval`, in the config's own
 Lua state, so it does exactly what the key does. A bind made with `hl.bind`
 stays off the list: the mouse binds, and Log out, which one Enter should not

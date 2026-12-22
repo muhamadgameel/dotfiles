@@ -117,15 +117,13 @@ fixing and 2 when the Qt 6 tools are missing.
 - `hyprland-colors.lua` and `hyprlock-colors.conf`: the active theme's colours,
   written by `services/ThemeSync.qml` for Hyprland and hyprlock (see
   [hypr/README.md](../hypr/README.md#theme-colours)).
-- `alacritty-colors.toml` and `fuzzel-colors.ini`: the same colours for the
-  terminal and the launcher. `alacritty.toml` imports the first, and open
-  terminals recolour on a theme switch; `fuzzel.ini` includes the second.
+- `alacritty-colors.toml`: the same colours for the terminal. `alacritty.toml`
+  imports it, and open terminals recolour on a theme switch.
 - `fzf-colors`: the same colours as fzf options. zsh points
   `FZF_DEFAULT_OPTS_FILE` at it, and fzf reads it each time it starts.
 - `theme-name`: the active theme's name. Neovim watches it and switches to
   the matching colour scheme, in every open instance.
-  fuzzel won't start while its file is missing, so `./setup.sh install` creates
-  an empty one and the shell fills it in.
+- `launches`: how often the launcher started each app.
 
 GTK apps and browsers only follow dark or light. The shell sets GTK's colour
 scheme, theme and icon theme to match the active theme, at start and on a
