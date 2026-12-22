@@ -17,10 +17,11 @@ import "services" as Services
 /**
 * shell.qml - entry point
 *
-* Builds the five things that exist for the whole session: the bar (one window
+* Builds the six things that exist for the whole session: the bar (one window
 * per screen, which owns the panels), the OSD, the notification popups, the
-* window switcher, and the external-control surfaces. Everything else is a service singleton pulled in on
-* first use, or a panel built lazily by BarWindow.
+* window switcher, the password prompt and the external-control surfaces.
+* Everything else is a service singleton pulled in on first use, or a panel
+* built lazily by BarWindow.
 *
 * This is also where Logger's level is set. Logger cannot read Config itself -
 * Config reads Settings, and Settings logs - so the dependency is pushed from
@@ -66,6 +67,9 @@ ShellRoot {
 
   // === Alt+Tab's row of window previews ===
   Popups.WindowSwitcher {}
+
+  // === The password prompt: the session's polkit agent ===
+  Popups.PasswordPrompt {}
 
   // === The shared tooltip ===
   // Built here and handed to Services.Tooltip, so that service never has to

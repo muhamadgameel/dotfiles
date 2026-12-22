@@ -8,7 +8,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 
 | Path | Holds |
 |---|---|
-| `shell.qml` | The entry point: the bar (one window per screen, which owns the panels), the OSD, the notification popups, the window switcher, the shared tooltip, and the IPC and shortcut surfaces. |
+| `shell.qml` | The entry point: the bar (one window per screen, which owns the panels), the OSD, the notification popups, the window switcher, the password prompt, the shared tooltip, and the IPC and shortcut surfaces. |
 | `config/` | `Config.qml` declares every setting with its default inline; `Settings.qml` is the JSON file behind it. |
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
 | `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, screenshots, system stats and the keys Hyprland has bound. |
@@ -197,6 +197,16 @@ and a tap switches. An app that records from a microphone gets a red bar, and
 the header names it. A device is called by its description without the
 profile, so "Built-in Audio Analog Stereo" reads "Built-in Audio". While the
 panel is open, up and down change the volume and M mutes.
+
+The password prompt (`modules/popups/PasswordPrompt.qml`) is the session's
+polkit agent: it asks when an app needs more rights. polkit takes one agent per
+session and Quickshell asks to be it once, when the shell starts, so while
+hyprpolkitagent runs that one keeps the job and the shell only logs that it
+could not register. The prompt names the layout you type in, since a password
+in the wrong one is a wrong password, drops what is typed in its first 0.4
+seconds, and stays out of screen shares. Cancelling counts as a failed login,
+so a click beside it does nothing. While the shell is down nothing asks, and an
+app that needs more rights is refused.
 
 The bar is quiet while all is well. The centre shows the date and the time.
 On the right, the volume, the network and the system monitor are icons until

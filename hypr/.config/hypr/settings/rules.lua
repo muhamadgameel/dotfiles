@@ -135,6 +135,9 @@ hl.window_rule({ match = { class = games }, immediate = true })
 
 -- ── Layer rules ──────────────────────────────────────────────────────
 
+-- The shell's password prompt, as the password-prompts rule above does for windows.
+hl.layer_rule({ match = { namespace = "^quickshell-password-panel$" }, no_screen_share = true })
+
 -- slurp and hyprpicker: grim captures the moment they exit, and a fading overlay would be in the shot.
 hl.layer_rule({ match = { namespace = "^(selection|hyprpicker)$" }, no_anim = true })
 
