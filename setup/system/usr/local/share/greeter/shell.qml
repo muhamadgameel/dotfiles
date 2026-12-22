@@ -24,7 +24,7 @@ ShellRoot {
       readonly property bool asks: panel.modelData === Quickshell.screens[0]
 
       screen: panel.modelData
-      color: "#1a1b26"
+      color: "black"
 
       anchors {
         top: true
@@ -51,7 +51,7 @@ ShellRoot {
       title: "Login screen test"
       implicitWidth: 1280
       implicitHeight: 800
-      color: "#1a1b26"
+      color: "black"
       onClosed: Qt.quit()
 
       Login {

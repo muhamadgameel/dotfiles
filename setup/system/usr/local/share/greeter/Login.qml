@@ -58,10 +58,11 @@ Rectangle {
 
   // Through a login shell, as SDDM does it: ~/.zshenv is where the session's XDG paths and
   // ZDOTDIR come from. greetd joins the words into one line for sh, hence the inner quotes.
+  // uwsm logs to the journal as well, and what it prints would flash up on the text screen.
   function launch() {
     const command = /^Exec=(.*)$/m.exec(session.text())?.[1] ?? "uwsm start hyprland.desktop";
     // The type has to be there when logind registers the session, or it counts as a text one.
-    Greetd.launch([root.users[root.userIndex].shell, "--login", "-c", `'exec ${command}'`], ["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=Hyprland", "XDG_CURRENT_DESKTOP=Hyprland", "DESKTOP_SESSION=hyprland-uwsm"]);
+    Greetd.launch([root.users[root.userIndex].shell, "--login", "-c", `'exec ${command} >/dev/null'`], ["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=Hyprland", "XDG_CURRENT_DESKTOP=Hyprland", "DESKTOP_SESSION=hyprland-uwsm"]);
   }
 
   FileView {
@@ -97,8 +98,10 @@ Rectangle {
       Qt.callLater(field.forceActiveFocus);
     }
 
+    // One also follows every refused password: Quickshell cancels the attempt, and greetd
+    // can no longer reach the helper that made it.
     function onError(error) {
-      root.note = error;
+      root.note = root.note || error;
       Qt.callLater(field.forceActiveFocus);
     }
 
@@ -121,10 +124,10 @@ Rectangle {
   NumberAnimation {
     id: leave
 
-    target: content
+    target: root
     property: "opacity"
     to: 0
-    duration: 250
+    duration: 150
     onFinished: root.launch()
   }
 

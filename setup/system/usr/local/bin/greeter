@@ -6,7 +6,12 @@
 # The greeter user has no home folder. This one goes with its session.
 export HOME="${XDG_RUNTIME_DIR:-/tmp}"
 export QT_QPA_PLATFORM=wayland XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+# No desktop services: the login needs none, and the portal crashed each time this Hyprland quit.
+export DBUS_SESSION_BUS_ADDRESS=disabled: HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_VARS=1
 
 rm -f "$HOME/logged-in"
+printf '\033[?25l' # the text screen shows between this Hyprland and the next: no cursor on it
 systemd-cat -t greeter Hyprland -c /etc/greetd/hyprland.lua
-[ -e "$HOME/logged-in" ] || exec agreety --cmd /bin/bash
+[ -e "$HOME/logged-in" ] && exit
+printf '\033[?25h'
+exec agreety --cmd /bin/bash

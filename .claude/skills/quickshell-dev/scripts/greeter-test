@@ -39,13 +39,13 @@ def serve(connection):
         data = json.dumps(message).encode()
         connection.sendall(struct.pack("=i", len(data)) + data)
 
-    passed = False
+    passed = refused = False
     try:
         while True:
             request = json.loads(read(struct.unpack("=i", read(4))[0]))
             kind = request["type"]
             if kind == "create_session":
-                passed = False
+                passed = refused = False
                 print(f"asked to log in {request['username']}", flush=True)
                 send(type="auth_message", auth_message_type="secret", auth_message="Password: ")
             elif kind == "post_auth_message_response":
@@ -62,6 +62,7 @@ def serve(connection):
                     if answer is not None:
                         print("wrong password", flush=True)
                         time.sleep(delay)
+                    refused = True
                     send(type="error", error_type="auth_error", description="pam_authenticate: AUTH_ERR")
             elif kind == "start_session":
                 if passed:
@@ -70,6 +71,9 @@ def serve(connection):
                 else:
                     print("REFUSED to start a session without a login", flush=True)
                     send(type="error", error_type="error", description="session not ready")
+            elif refused:
+                # What the real one says: the attempt's helper has quit by then.
+                send(type="error", error_type="error", description="unable to send message: Connection refused (os error 111)")
             else:
                 send(type="success")
     except EOFError:

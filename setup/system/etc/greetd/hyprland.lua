@@ -12,8 +12,9 @@ hl.config({
 		touchpad = { natural_scroll = true },
 	},
 	animations = { enabled = false },
+	cursor = { sync_gsettings_theme = false },
 	misc = {
-		background_color = 0x1a1b26,
+		background_color = 0x000000,
 		disable_hyprland_logo = true,
 		disable_splash_rendering = true,
 		disable_watchdog_warning = true,
