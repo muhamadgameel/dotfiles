@@ -5,12 +5,12 @@ system  NetworkManager.service
 system  bluetooth.service
 system  firewalld.service
 system  fstrim.timer
+system  greetd.service
 system  paccache.timer
 system  pkgfile-update.timer
 system  power-profiles-daemon.service
 system  proton.VPN.service
 system  reflector.timer
-system  sddm.service
 system  smartd.service
 system  systemd-boot-update.service
 system  systemd-resolved.service

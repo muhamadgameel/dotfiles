@@ -65,7 +65,7 @@ def serve(connection):
                     send(type="error", error_type="auth_error", description="pam_authenticate: AUTH_ERR")
             elif kind == "start_session":
                 if passed:
-                    print("would start:", " ".join(request["cmd"]), flush=True)
+                    print("would start:", " ".join(request["cmd"]), "\n  with", *request["env"], flush=True)
                     send(type="success")
                 else:
                     print("REFUSED to start a session without a login", flush=True)

@@ -1,0 +1,12 @@
+#!/bin/sh
+# What greetd runs to ask for a login: /usr/local/share/greeter, in a Hyprland of its own.
+# When that cannot start, or ends without a login, a text login takes over and gives a shell.
+# journalctl -t greeter has what went wrong.
+
+# The greeter user has no home folder. This one goes with its session.
+export HOME="${XDG_RUNTIME_DIR:-/tmp}"
+export QT_QPA_PLATFORM=wayland XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+
+rm -f "$HOME/logged-in"
+systemd-cat -t greeter Hyprland -c /etc/greetd/hyprland.lua
+[ -e "$HOME/logged-in" ] || exec agreety --cmd /bin/bash

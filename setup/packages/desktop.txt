@@ -2,6 +2,7 @@
 
 # session
 awww
+greetd                  # the login, with the screen in setup/system/usr/local/share/greeter
 hypridle
 hyprland
 hyprlock
@@ -10,7 +11,7 @@ hyprsunset
 qt6-declarative         # Quickshell's QML runtime; qmlls6 and qmlformat for nvim and qs-fmt
 qt6-wayland
 quickshell
-sddm
+sddm                    # not enabled: the way back while greetd is new
 uwsm
 xdg-desktop-portal-gtk  # file chooser
 xdg-desktop-portal-hyprland

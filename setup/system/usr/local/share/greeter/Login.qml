@@ -22,9 +22,12 @@ Rectangle {
   readonly property string font: "JetBrainsMono Nerd Font"
 
   // The accounts a person logs in to.
-  readonly property var users: passwd.text().split("\n").map(line => line.split(":")).filter(entry => entry[2] >= 1000 && entry[2] < 60000 && !/(nologin|false)$/.test(entry[6] ?? "")).map(entry => entry[0])
+  readonly property var users: passwd.text().split("\n").map(line => line.split(":")).filter(entry => entry[2] >= 1000 && entry[2] < 60000 && !/(nologin|false)$/.test(entry[6] ?? "")).map(entry => ({
+        name: entry[0],
+        shell: entry[6]
+      }))
   property int userIndex: 0
-  readonly property string user: root.users[root.userIndex] ?? ""
+  readonly property string user: root.users[root.userIndex]?.name ?? ""
 
   property string note: ""
   readonly property bool busy: Greetd.state !== GreetdState.Inactive
@@ -51,6 +54,14 @@ Rectangle {
     // The attempt starts here and not when the last one failed: greetd's answer to
     // ending that one reads as a login if a new one is already under way.
     Greetd.createSession(root.user);
+  }
+
+  // Through a login shell, as SDDM does it: ~/.zshenv is where the session's XDG paths and
+  // ZDOTDIR come from. greetd joins the words into one line for sh, hence the inner quotes.
+  function launch() {
+    const command = /^Exec=(.*)$/m.exec(session.text())?.[1] ?? "uwsm start hyprland.desktop";
+    // The type has to be there when logind registers the session, or it counts as a text one.
+    Greetd.launch([root.users[root.userIndex].shell, "--login", "-c", `'exec ${command}'`], ["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=Hyprland", "XDG_CURRENT_DESKTOP=Hyprland", "DESKTOP_SESSION=hyprland-uwsm"]);
   }
 
   FileView {
@@ -114,7 +125,7 @@ Rectangle {
     property: "opacity"
     to: 0
     duration: 250
-    onFinished: Greetd.launch((/^Exec=(.*)$/m.exec(session.text())?.[1] ?? "uwsm start hyprland.desktop").split(/\s+/))
+    onFinished: root.launch()
   }
 
   SystemClock {

@@ -145,6 +145,9 @@ loads a panel only while it is open.
   module's `run()`.
 - Games: `games` in `settings/rules.lua` and `_gameClass` in
   `services/GameMode.qml` hold the same regex.
+- Login screen: `setup/system/etc/greetd/hyprland.lua` repeats the panel's mode and
+  scale from `settings/monitors.lua` and the keyboard layouts from
+  `settings/input.lua`, because the login's user can't read a home folder.
 - Session entry: uwsm launches
   `setup/system/usr/local/share/wayland-sessions/hyprland.desktop`, so that
   file must keep its `Exec` line.
