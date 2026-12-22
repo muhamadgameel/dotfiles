@@ -272,6 +272,10 @@ reload says `Configuration Loaded`. The argument is the edited file's directory.
   `Layout.fillWidth` on it does nothing and a row of such columns bunches up at the left.
   Give the labels `Layout.fillWidth: true` with `horizontalAlignment: Text.AlignHCenter`,
   and the row `uniformCellSizes: true` for equal columns. Only a render shows it.
+- **`Array.sort` is not stable in QML's engine:** equal elements come out shuffled.
+  Where their order matters, compare their places last.
+- **`Services.Panels.closeNow()` destroys the panel that calls it.** Work out what its
+  functions return first; after the call only singletons and local values are left.
 - **A sentence that must fit one line** can carry shorter wordings after it, joined
   with `"\u009C"`: a `Text` that elides draws the first one that fits. The calendar
   panel's header does this.

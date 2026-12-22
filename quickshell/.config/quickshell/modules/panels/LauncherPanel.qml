@@ -3,18 +3,22 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 
 import "../../components" as Components
+import "../../config" as Config
 import "../../core" as Core
 import "../../services" as Services
 
 /**
-* LauncherPanel - find an app by typing, and start it
+* LauncherPanel - one box that finds and starts things
 *
-* A prototype beside fuzzel: apps only, in the order of fuzzel's own launch counts.
+* On trial beside fuzzel. Text finds apps, open windows, the commands of
+* Hyprland's palette and themes, and works out sums. ":" lists emoji and ";" the
+* clipboard history, which shows up nowhere else: it can hold passwords.
 */
 PanelWindow {
   id: root
@@ -22,6 +26,11 @@ PanelWindow {
   readonly property bool isOpen: Services.Panels.isOpen("launcher", Services.Panels.targetScreen)
   readonly property int rowHeight: Core.Style.px(46)
   readonly property int rows: 8
+
+  readonly property string mode: [":", ";"].includes(input.text.charAt(0)) ? input.text.charAt(0) : ""
+  readonly property string query: input.text.slice(root.mode.length).trim().toLowerCase()
+
+  // === What there is to find ===
 
   // desktop id → launches
   readonly property var counts: {
@@ -34,61 +43,235 @@ PanelWindow {
     return counts;
   }
 
-  readonly property var apps: DesktopEntries.applications.values.map(entry => ({
-        entry: entry,
-        name: entry.name.toLowerCase(),
-        words: root.words(entry.name),
-        more: root.words([entry.genericName, entry.comment, entry.id, ...entry.keywords].join(" ")),
-        count: root.counts[entry.id] ?? 0
-      })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  readonly property var apps: DesktopEntries.applications.values.map(entry => root.item("app", entry.name, [entry.genericName, entry.comment].find(text => text && text !== entry.name) ?? "", [entry.genericName, entry.comment, entry.id, ...entry.keywords].join(" "), {
+      icon: entry.icon,
+      entry: entry,
+      count: root.counts[entry.id] ?? 0
+    })).sort((a, b) => b.count - a.count || a.lower.localeCompare(b.lower))
 
-  readonly property var results: {
-    const typed = input.text.trim().toLowerCase();
-    if (typed === "")
-      return root.apps.map(app => app.entry);
-    const parts = typed.split(/\s+/);
-    // A stable sort: apps that match equally well stay in the order of their launches.
-    return root.apps.map(app => ({
-          entry: app.entry,
-          rank: Math.max(...parts.map(part => root.rank(app, part)))
-        })).filter(hit => hit.rank < 5).sort((a, b) => a.rank - b.rank).map(hit => hit.entry);
+  // The windows, commands and themes. Read when something is typed, which keeps opening
+  // quick, and once: a title that changes later would rebuild the list under the selection.
+  property var others: []
+
+  onQueryChanged: {
+    if (root.mode === "" && root.query !== "" && root.others.length === 0)
+      root.others = [...root.windows(), ...root.commands(), ...root.themes()];
+  }
+
+  property var emoji: []
+  property var clips: []
+
+  function windows() {
+    return Hyprland.toplevels.values.filter(window => window.title !== "" && window.workspace?.id > 0).map(window => {
+      const id = window.wayland?.appId ?? "";
+      const app = DesktopEntries.heuristicLookup(id);
+      return root.item("window", window.title, `${app?.name ?? id}, open on workspace ${window.workspace.id}`, `${app?.name ?? ""} ${id}`, {
+        icon: app?.icon || id,
+        address: window.address
+      });
+    });
+  }
+
+  // One line per bind and keyless command, "name<tab>keys", in the order the config's run() counts them.
+  function commands() {
+    return paletteFile.text().split("\n").map((line, index) => {
+      const [name, keys = ""] = line.split("\t");
+      const last = keys.split(" + ").pop();
+      // Ten binds are "Go to workspace" and four "Move focus": the key tells them apart.
+      const which = /^(\d|left|right|up|down)$/.test(last) ? ` ${last === "0" ? 10 : last}` : "";
+      return root.item("command", name + which, "Command", "", {
+        glyph: root.glyphs.find(([pattern]) => pattern.test(name))?.[1] ?? "chevron-right",
+        keys: keys.split(" + ").map(key => key.replace(/^XF86/, "").replace(/^[A-Z]{2,}$/, word => word.charAt(0) + word.slice(1).toLowerCase())).join("+"),
+        index: index
+      });
+    }).filter(command => command.name !== "" && !command.name.startsWith("Theme: "));
+  }
+
+  // The first pattern a command's name matches gives its icon.
+  readonly property var glyphs: Object.entries({
+    camera: /screenshot|text in a region/i,
+    video: /record|picture-in/i,
+    bell: /notif|disturb|reminder/i,
+    copy: /clipboard/i,
+    volume: /volume|audio|mute/i,
+    music: /play|track|seek|media/i,
+    "brightness-high": /brightness|night/i,
+    image: /wallpaper/i,
+    window: /window|group|focus|floating|split|layout|fullscreen|maximize/i,
+    grid: /workspace|scratchpad/i,
+    lock: /lock/i,
+    power: /power|restart/i,
+    keyboard: /keyboard|emoji/i,
+    settings: /settings/i
+  }).map(([glyph, pattern]) => [pattern, glyph])
+
+  function themes() {
+    return Core.Themes.names.map(name => root.item("theme", Core.Themes.label(name), name === Core.Theme.name ? "Theme, in use now" : Core.Themes.get(name).dark ? "Theme" : "Theme, light", "theme", {
+        glyph: "palette",
+        theme: name
+      }));
+  }
+
+  function item(kind, name, detail, more, rest) {
+    return Object.assign({
+      kind: kind,
+      name: name,
+      detail: detail,
+      lower: name.toLowerCase(),
+      words: root.words(name),
+      more: root.words(more)
+    }, rest);
   }
 
   function words(text) {
     return text.toLowerCase().split(/[^\p{L}\p{N}+]+/u);
   }
 
-  // How well an app matches, best first: its name starts with the text, a word of
-  // the name does, the name holds it, a word of its description starts with it,
-  // the name holds its letters in order. 5 is no match.
-  function rank(app, text) {
-    if (app.name.startsWith(text))
-      return 0;
-    if (app.words.some(word => word.startsWith(text)))
-      return 1;
-    if (app.name.includes(text))
-      return 2;
-    if (app.more.some(word => word.startsWith(text)))
-      return 3;
-    let at = -1;
-    for (const letter of text) {
-      at = app.name.indexOf(letter, at + 1);
-      if (at < 0)
-        return 5;
-    }
-    return 4;
+  // === Finding ===
+
+  readonly property var results: {
+    const parts = root.query.split(/\s+/);
+    if (root.mode === ";")
+      return root.clips.filter(clip => parts.every(part => clip.lower.includes(part)));
+    if (root.mode === ":")
+      return root.query === "" ? root.emoji : root.find(root.emoji, parts);
+    if (root.query === "")
+      return root.apps;
+    return root.sum(root.query).concat(root.find(root.apps.concat(root.others), parts));
   }
 
-  function launch(entry) {
-    if (!entry)
+  // What matches equally well keeps its order, apps by their launches first. The place
+  // decides it by hand: this engine's sort shuffles equals.
+  function find(items, parts) {
+    return items.map((item, place) => ({
+          item: item,
+          place: place,
+          rank: Math.max(...parts.map(part => root.rank(item, part)))
+        })).filter(hit => hit.rank < 6).sort((a, b) => a.rank - b.rank || a.place - b.place).map(hit => hit.item);
+  }
+
+  // How well an item matches, best first: its name is the text, starts with it, has a
+  // word that does, holds it, a word of its description starts with it, or an app's
+  // name holds the letters in order. 6 is no match.
+  function rank(item, text) {
+    if (item.lower === text)
+      return 0;
+    if (item.lower.startsWith(text))
+      return 1;
+    if (item.words.some(word => word.startsWith(text)))
+      return 2;
+    if (item.lower.includes(text))
+      return 3;
+    if (item.more.some(word => word.startsWith(text)))
+      return 4;
+    if (item.kind !== "app")
+      return 6;
+    let at = -1;
+    for (const letter of text) {
+      at = item.lower.indexOf(letter, at + 1);
+      if (at < 0)
+        return 6;
+    }
+    return 5;
+  }
+
+  // "249*1.15", "2^10" or "sqrt(2)/3" as a list of its one result, else an empty one.
+  // Nothing but numbers, operators and these names reaches eval.
+  function sum(text) {
+    const names = "sqrt|sin|cos|tan|log10|log2|log|exp|abs|round|floor|ceil|pi";
+    if (!/\d/.test(text) || !/[-+*\/%^(]/.test(text.slice(1)) || !new RegExp(`^(?:[\\d.,+\\-*/%^()\\s]|\\b(?:${names})(?![a-z]))+$`).test(text))
+      return [];
+    try {
+      const value = eval(text.replace(/,/g, "").replace(/\^/g, "**").replace(new RegExp(`\\b(${names})(?![a-z0-9])`, "g"), name => name === "pi" ? "Math.PI" : `Math.${name}`));
+      // Twelve digits hide what binary fractions leave behind: 249 * 1.15 is 286.34999999999997.
+      const shown = String(Number(value.toPrecision(12)));
+      return Number.isFinite(value) ? [root.item("sum", shown, "Enter copies the result", "", {
+          glyph: "chart",
+          copy: shown
+        })] : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  // === Doing ===
+
+  function act(item) {
+    if (!item)
       return;
-    Services.Panels.close();
-    // As fuzzel.ini starts them: a scope of its own for each app, so none lives in the shell's unit.
-    const command = entry.runInTerminal ? ["alacritty", "-T", entry.name, "-e", ...entry.command] : entry.command;
-    Quickshell.execDetached({
-      command: ["uwsm-app", "--", ...command],
-      workingDirectory: entry.workingDirectory
-    });
+    if (item.kind === "theme")
+      Config.Config.setTheme(item.theme);
+    const task = root.task(item);
+    // At once, with no slide: a command acts on the window under the launcher.
+    // This destroys the panel, so nothing of its own is there to call after it.
+    Services.Panels.closeNow();
+    if (task)
+      Quickshell.execDetached(task);
+  }
+
+  // The program that does what an item stands for.
+  function task(item) {
+    switch (item.kind) {
+    case "app":
+      // As fuzzel.ini starts them: a scope of its own for each app, so none lives in the shell's unit.
+      return {
+        command: ["uwsm-app", "--", ...(item.entry.runInTerminal ? ["alacritty", "-T", item.name, "-e"] : []), ...item.entry.command],
+        workingDirectory: item.entry.workingDirectory
+      };
+    // Through hyprctl and not the shell's own socket: Hyprland refuses to focus a window while the
+    // launcher still holds the keyboard, and starting a program takes longer than closing it.
+    case "window":
+      return ["hyprctl", "eval", `hl.dispatch(hl.dsp.focus({ window = "address:0x${item.address}" }))`];
+    case "command":
+      return ["hyprctl", "eval", `package.loaded['settings.keybinds'].run(${item.index})`];
+    case "clip":
+      return ["sh", "-c", 'cliphist decode "$1" | wl-copy', "clip", item.id];
+    case "sum":
+    case "emoji":
+      return ["wl-copy", "--", item.copy];
+    }
+    return null;
+  }
+
+  // The shell looks icons up in hicolor alone; Papirus names the rest.
+  function iconUrl(name) {
+    return Quickshell.iconPath(name, true) || `file:///usr/share/icons/Papirus/48x48/apps/${name}.svg`;
+  }
+
+  onModeChanged: {
+    if (root.mode === ":" && root.emoji.length === 0)
+      emojiList.running = true;
+    if (root.mode === ";" && root.clips.length === 0)
+      clipList.running = true;
+  }
+
+  Core.Command {
+    id: emojiList
+
+    tag: "Launcher"
+    command: ["python3", Quickshell.shellPath("services/scripts/emoji.py")]
+    onDone: (code, out) => root.emoji = out.trim().split("\n").map(line => {
+        const [character, name = ""] = line.split("\t");
+        return root.item("emoji", name, "", "", {
+          copy: character
+        });
+      })
+  }
+
+  Core.Command {
+    id: clipList
+
+    tag: "Launcher"
+    command: ["cliphist", "list"]
+    onDone: (code, out) => root.clips = out.split("\n").filter(line => line !== "").map(line => {
+        const at = line.indexOf("\t");
+        const picture = /^\[\[ binary data (.+) (\w+) (\d+)x(\d+) \]\]$/.exec(line.slice(at + 1));
+        return root.item("clip", picture ? `Picture, ${picture[3]} × ${picture[4]}` : line.slice(at + 1).trim(), picture ? `${picture[2]}, ${picture[1]}` : "", "", {
+          id: line.slice(0, at),
+          picture: picture !== null,
+          glyph: "copy"
+        });
+      })
   }
 
   screen: Services.Panels.targetScreen
@@ -103,7 +286,7 @@ PanelWindow {
   // As tall as it gets, and hung from the top: a shorter list neither resizes the
   // window nor moves the search box.
   implicitWidth: Core.Style.px(520)
-  implicitHeight: Core.Style.spaceM * 2 + Core.Style.spaceS * 2 + Core.Style.controlHeightM + 1 + root.rows * root.rowHeight
+  implicitHeight: Core.Style.spaceM * 2 + Core.Style.spaceS * 3 + Core.Style.controlHeightM + 1 + root.rows * root.rowHeight + hints.implicitHeight
 
   anchors.top: true
   margins.top: Math.round((root.screen?.height ?? 1200) * 0.2)
@@ -121,6 +304,14 @@ PanelWindow {
     id: fuzzelCache
 
     path: `${Quickshell.env("HOME")}/.cache/fuzzel`
+    blockLoading: true
+    printErrors: false
+  }
+
+  FileView {
+    id: paletteFile
+
+    path: `${Quickshell.env("XDG_RUNTIME_DIR")}/hypr-palette`
     blockLoading: true
     printErrors: false
   }
@@ -162,7 +353,10 @@ PanelWindow {
         spacing: Core.Style.spaceM
 
         Components.Icon {
-          icon: "apps"
+          icon: ({
+              ":": "heart",
+              ";": "copy"
+            })[root.mode] ?? "apps"
           size: Core.Style.fontXL
           color: Core.Theme.accent
         }
@@ -192,7 +386,7 @@ PanelWindow {
             else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab)
               list.decrementCurrentIndex();
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
-              root.launch(root.results[list.currentIndex]);
+              root.act(root.results[list.currentIndex]);
             else if (event.key === Qt.Key_Escape)
               Services.Panels.close();
             else
@@ -203,7 +397,7 @@ PanelWindow {
           Components.Text {
             anchors.verticalCenter: parent.verticalCenter
             visible: input.text === ""
-            text: "Search apps"
+            text: "Search apps, windows and commands"
             size: Core.Style.fontXL
             color: Core.Theme.textMuted
           }
@@ -249,10 +443,50 @@ PanelWindow {
             anchors.rightMargin: Core.Style.spaceM
             spacing: Core.Style.spaceM
 
-            IconImage {
-              implicitSize: Core.Style.px(30)
-              // The shell looks icons up in hicolor alone; Papirus names the rest.
-              source: Quickshell.iconPath(row.modelData.icon, true) || `file:///usr/share/icons/Papirus/48x48/apps/${row.modelData.icon}.svg`
+            Rectangle {
+              id: badge
+
+              readonly property var colors: row.modelData.theme ? Core.Themes.get(row.modelData.theme) : null
+
+              implicitWidth: Core.Style.px(row.modelData.picture ? 61 : 30)
+              implicitHeight: Core.Style.px(row.modelData.picture ? 38 : 30)
+              radius: Core.Style.radiusS
+              color: badge.colors ? badge.colors.bg : row.modelData.glyph ? Core.Theme.surface : Core.Theme.transparent
+
+              IconImage {
+                anchors.fill: parent
+                visible: row.modelData.icon !== undefined
+                source: visible ? root.iconUrl(row.modelData.icon) : ""
+              }
+
+              Components.Text {
+                anchors.centerIn: parent
+                visible: row.modelData.kind !== "app" && row.modelData.kind !== "window"
+                text: row.modelData.kind === "emoji" ? row.modelData.copy : Core.Icons.get(row.modelData.glyph ?? "")
+                size: row.modelData.kind === "emoji" ? Core.Style.px(22) : Core.Style.fontL
+                font.family: row.modelData.kind === "emoji" ? Core.Style.fontFamily : Core.Icons.fontFamily
+                color: badge.colors ? badge.colors.accent : row.current ? Core.Theme.accent : Core.Theme.textDim
+              }
+
+              Loader {
+                anchors.fill: parent
+                active: row.modelData.picture === true
+
+                sourceComponent: Image {
+                  id: picture
+
+                  fillMode: Image.PreserveAspectCrop
+                  asynchronous: true
+                  sourceSize: Qt.size(width * 2, height * 2)
+
+                  // From memory: what was copied is not written to a file.
+                  Core.Command {
+                    running: true
+                    command: ["sh", "-c", 'cliphist decode "$1" | base64 -w0', "clip", row.modelData.id]
+                    onDone: (code, out) => picture.source = `data:image/png;base64,${out}`
+                  }
+                }
+              }
             }
 
             ColumnLayout {
@@ -268,7 +502,24 @@ PanelWindow {
               Components.Text {
                 Layout.fillWidth: true
                 visible: text !== ""
-                text: [row.modelData.genericName, row.modelData.comment].find(text => text && text !== row.modelData.name) ?? ""
+                text: row.modelData.detail
+                size: Core.Style.fontXS
+                color: Core.Theme.textDim
+              }
+            }
+
+            Rectangle {
+              visible: (row.modelData.keys ?? "") !== ""
+              implicitWidth: keyLabel.implicitWidth + Core.Style.spaceS * 2
+              implicitHeight: keyLabel.implicitHeight + Core.Style.spaceXS
+              radius: Core.Style.radiusS
+              color: Core.Theme.surface
+
+              Components.Text {
+                id: keyLabel
+
+                anchors.centerIn: parent
+                text: row.modelData.keys ?? ""
                 size: Core.Style.fontXS
                 color: Core.Theme.textDim
               }
@@ -282,16 +533,26 @@ PanelWindow {
           }
 
           TapHandler {
-            onTapped: root.launch(row.modelData)
+            onTapped: root.act(row.modelData)
           }
         }
 
         Components.Text {
           anchors.centerIn: parent
           visible: list.count === 0
-          text: "No app matches"
+          text: emojiList.running || clipList.running ? "" : "Nothing matches"
           color: Core.Theme.textMuted
         }
+      }
+
+      Components.Text {
+        id: hints
+
+        Layout.fillWidth: true
+        Layout.leftMargin: Core.Style.spaceS
+        text: root.mode === "" ? "Enter opens  ·  : for emoji  ·  ; for the clipboard  ·  249*1.15 for a sum" : "Enter copies it"
+        size: Core.Style.fontXS
+        color: Core.Theme.textMuted
       }
     }
   }

@@ -252,6 +252,11 @@ Singleton {
     return palettes[name] ?? palettes[defaultName];
   }
 
+  // "tokyo-night" as it is said: "Tokyo Night".
+  function label(name) {
+    return name.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+  }
+
   function has(name) {
     return palettes[name] !== undefined;
   }

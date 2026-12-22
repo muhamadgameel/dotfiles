@@ -23,7 +23,7 @@ Components.SlidingPanel {
   headerIcon: "settings"
   headerIconColor: Core.Theme.accent
   headerTitle: "Settings"
-  headerSubtitle: `${root.themeLabel(Core.Theme.name)} · ${Math.round(Config.Config.uiScale * 100)}%`
+  headerSubtitle: `${Core.Themes.label(Core.Theme.name)} · ${Math.round(Config.Config.uiScale * 100)}%`
 
   readonly property var tabs: ["look", "bar", "display", "system"]
   property string tab: "look"
@@ -57,10 +57,6 @@ Components.SlidingPanel {
   property string hoverTheme: ""
   property string hoverWidget: ""
 
-  function themeLabel(name) {
-    return name.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
-  }
-
   // "20:00" as the clock writes it: "8:00 PM".
   function clock(time) {
     const parts = time.split(":");
@@ -93,7 +89,7 @@ Components.SlidingPanel {
 
     Heading {
       text: "Theme"
-      value: root.themeLabel(root.hoverTheme !== "" ? root.hoverTheme : Core.Theme.name)
+      value: Core.Themes.label(root.hoverTheme !== "" ? root.hoverTheme : Core.Theme.name)
     }
 
     GridLayout {

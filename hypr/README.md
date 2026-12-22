@@ -128,9 +128,9 @@ SUPER+P opens the command palette, a fuzzel list of every bind made with the
 local `bind()` in `settings/keybinds.lua`, and of a few actions that have no
 key: the update check, clearing the notifications, a wallpaper shuffle, each
 theme, and restarting the shell or the audio. The list is written to
-`$XDG_RUNTIME_DIR/hypr-palette` when the config loads, and the pick runs
-through `hyprctl eval`, in the config's own Lua state, so it does exactly what
-the key does. A bind made with `hl.bind` stays off the list: the mouse binds,
+`$XDG_RUNTIME_DIR/hypr-palette` when the config loads, where the shell's
+launcher (SUPER+A) reads it too, and the pick runs through `hyprctl eval`, in
+the config's own Lua state, so it does exactly what the key does. A bind made with `hl.bind` stays off the list: the mouse binds,
 and Log out, which one Enter should not reach. Restart and shut down stay
 behind the Power panel, which the power button opens too: logind only acts on a
 five-second hold.

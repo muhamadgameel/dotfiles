@@ -141,6 +141,10 @@ loads a panel only while it is open.
 - Key hints: `services/Binds.qml` finds a bind's key by its `description` in
   `settings/keybinds.lua`, and `offers` in `modules/panels/ScreenshotPanel.qml`
   repeats those descriptions. A reworded one loses its hint.
+- Commands in the launcher: `modules/panels/LauncherPanel.qml` reads the
+  palette's lines from `$XDG_RUNTIME_DIR/hypr-palette`, which
+  `settings/keybinds.lua` writes, and runs one by its line number through that
+  module's `run()`.
 - Games: `games` in `settings/rules.lua` and `_gameClass` in
   `services/GameMode.qml` hold the same regex.
 - Session entry: uwsm launches
