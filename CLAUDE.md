@@ -70,7 +70,13 @@ The owner is usually at the machine while you work on it:
 `install`, and anything else that installs packages or needs sudo, is the
 user's to run: list the commands and wait.
 
-There is no test suite. To check one file:
+There is no test suite. For speed and memory, before against after:
+
+```bash
+.claude/skills/zsh-nvim-testing/scripts/measure.py    # desktop shell, prompt, git, Neovim; 35 s
+```
+
+To check one file:
 
 ```bash
 quickshell/.config/quickshell/qs-fmt --strict services/Audio.qml

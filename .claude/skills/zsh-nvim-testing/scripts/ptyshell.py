@@ -55,6 +55,13 @@ class Pty:
     def send(self, keys):
         os.write(self.fd, keys.encode())
 
+    def answer(self, chunk):
+        """Play the terminal: zoxide's completion and fzf wait for the first two, and Neovim
+        holds its first paint for 100 ms without the third."""
+        for query, reply in ((b"\x1b[5n", b"\x1b[0n"), (b"\x1b[6n", b"\x1b[1;1R"), (b"\x1b[c", b"\x1b[?6c")):
+            if query in chunk:
+                os.write(self.fd, reply)
+
     def read(self, quiet=0.6, limit=15, raw=False):
         """Read until nothing has arrived for `quiet` seconds, at most `limit` seconds."""
         out, end, last = b"", time.monotonic() + limit, time.monotonic()
@@ -68,11 +75,7 @@ class Pty:
             if not chunk:
                 break
             out, last = out + chunk, time.monotonic()
-            # Play the terminal: zoxide's completion and fzf wait for these answers.
-            if b"\x1b[5n" in chunk:
-                os.write(self.fd, b"\x1b[0n")
-            if b"\x1b[6n" in chunk:
-                os.write(self.fd, b"\x1b[1;1R")
+            self.answer(chunk)
         text = out.decode(errors="replace")
         return text if raw else ANSI.sub("", text)
 

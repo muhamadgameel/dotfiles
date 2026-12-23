@@ -51,19 +51,26 @@ Ctrl+C, `\x15` to clear the line) and reads what the terminal shows.
 ## Speed
 
 What the owner feels is the first prompt, each new prompt after a command, and the first
-paint of a file. Measure those, not only `zsh -i -c exit`.
+paint of a file, not `zsh -i -c exit`. One script times them, HEAD against the working tree:
 
-- **Compare within one interleaved batch,** old, new, old, new, 20 times, with an A/A
-  control. Timing follows the power profile, and on balanced it falls into two groups, so a
-  number from another batch proves nothing.
+```bash
+.claude/skills/zsh-nvim-testing/scripts/measure.py prompt git nvim    # 20 s; --against <commit>
+```
+
+- **Run it before handing over a step** that touches zsh, starship, gitconfig or nvim, and
+  give both columns. It starts old and new in turns inside a sandbox, so even a
+  changed install-on-start list installs nothing.
+- **Only the two columns of one run compare.** Timing follows the CPU's power state: the same
+  `git status` took 48 ms one day and 97 the next.
+- For anything else, do the same by hand: old, new, old, new, 20 times, with an old-against-old
+  control.
 - `ZSH_PROFILE=1 zsh -i -c exit` prints zprof. `starship timings` names the slow module; run
   it in a repository of the kind that module is for.
 - `hyperfine` is not needed: `$EPOCHREALTIME` after `zmodload zsh/datetime` is exact.
 - Git runs in every prompt. Time `git status` in this repo with one setting overridden,
   `git -c status.submoduleSummary=false status`, before blaming the prompt.
-- Neovim: `--startuptime` on a headless start leaves out the first paint, where syntax and
-  language servers work. For that, open a real file in the pty and time until its text is on
-  the screen.
+- Neovim: `--startuptime` names the slow plugin, but a headless start leaves out the first
+  paint, where syntax and language servers work.
 
 ## Neovim
 

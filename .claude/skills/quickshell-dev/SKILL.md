@@ -88,13 +88,13 @@ Measure before and after, on the live shell or on two rigs, and give the numbers
 "not measured" for anything else.
 
 ```bash
-pid=$(systemctl --user show quickshell -p MainPID --value)
-grep -E '^(Pss|Private_Dirty|AnonHugePages):' /proc/$pid/smaps_rollup   # memory, in kB
-systemctl --user show quickshell -p MemoryCurrent -p CPUUsageNSec       # with its child processes
-awk '/^voluntary_ctxt/{s+=$2}END{print s}' /proc/$pid/task/*/status     # wake-ups: read twice, subtract
+.claude/skills/zsh-nvim-testing/scripts/measure.py shell                                      # the live one, 10 s
+.claude/skills/zsh-nvim-testing/scripts/measure.py shell --pid "$(cat <scratch>/rig/pid)"   # a rig
 ```
 
-An empty shell takes 33 MB (Pss). Compare memory between two shells of the same age that
+It prints memory, CPU and wake-ups a second. Read the quietest and the median second: an
+idle shell makes 10 to 20, and one workspace switch adds 300 to 500 while the bar
+animates. An empty shell takes 33 MB. Compare memory between two shells of the same age that
 opened the same panels: a long-lived one holds freed memory.
 
 ## Security

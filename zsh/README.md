@@ -72,7 +72,7 @@ directory under `/run/user`, so it runs live.
 
 ```zsh
 ZSH_PROFILE=1 zsh -i -c exit             # zprof: time spent in each function
-for i in {1..8}; do time zsh -i -c exit; done
+.claude/skills/zsh-nvim-testing/scripts/measure.py prompt   # HEAD against your edits; from the repo root
 starship timings                         # cost of each prompt module
 ```
 
