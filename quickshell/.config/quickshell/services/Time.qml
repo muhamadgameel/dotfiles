@@ -26,6 +26,7 @@ import "../config" as Config
 * Usage:
 *   Services.Time.timeShort              // "6:05 PM"
 *   Services.Time.formatRelativeTime(d)  // "2 minutes ago"
+*   Services.Time.age(ms)                // "2 m"
 */
 Singleton {
   id: root
@@ -62,6 +63,18 @@ Singleton {
 
     precision: SystemClock.Seconds
     enabled: root.secondsWanted
+  }
+
+  // How long ago, short enough to stand under an icon. In ms since the epoch.
+  function age(time) {
+    const minutes = Math.floor((root.now - time) / 60000);
+    if (minutes < 1)
+      return "now";
+    if (minutes < 60)
+      return `${minutes} m`;
+    if (minutes < 1440)
+      return `${Math.floor(minutes / 60)} h`;
+    return minutes < 10080 ? `${Math.floor(minutes / 1440)} d` : Qt.formatDate(new Date(time), "MMM d");
   }
 
   // Format a relative time string (e.g., "2 minutes ago", "Yesterday").

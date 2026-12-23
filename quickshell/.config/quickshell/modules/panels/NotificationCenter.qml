@@ -120,18 +120,6 @@ Components.SlidingPanel {
     return root._seenAt >= root._today - 86400000 ? " since yesterday" : ` since ${Qt.formatDate(new Date(root._seenAt), "MMM d")}`;
   }
 
-  // Short enough for the space under an icon.
-  function _age(time) {
-    const minutes = Math.floor((Services.Time.now - time) / 60000);
-    if (minutes < 1)
-      return "now";
-    if (minutes < 60)
-      return `${minutes} m`;
-    if (minutes < 1440)
-      return `${Math.floor(minutes / 60)} h`;
-    return minutes < 10080 ? `${Math.floor(minutes / 1440)} d` : Qt.formatDate(new Date(time), "MMM d");
-  }
-
   function _within(item, card) {
     while (item && item !== card)
       item = item.parent;
@@ -265,13 +253,6 @@ Components.SlidingPanel {
     color: Core.Theme.textMuted
   }
 
-  // Arabic lines are far taller than Latin ones, so the pitch is set.
-  component Words: Components.Text {
-    wrapMode: Text.Wrap
-    lineHeightMode: Text.FixedHeight
-    lineHeight: Math.round(size * 1.35)
-  }
-
   // An app's notifications as joined cards, over the edge of the ones left out.
   component Stack: Components.AnimatedColumn {
     id: stack
@@ -291,18 +272,6 @@ Components.SlidingPanel {
     readonly property var behind: stack.group.threads.slice(stack.room)
     property bool open: false
 
-    // The app's own colour: the most vivid one in its icon or, with none to read, one of
-    // the theme's, always the same for a name. Set to a lightness that reads as text.
-    readonly property color tone: {
-      if (stack.urgent)
-        return Core.Theme.error;
-      const vivid = c => c.hsvSaturation * c.hsvValue;
-      const best = [...Services.Notification.iconColors(stack.group.image)].sort((a, b) => vivid(b) - vivid(a))[0];
-      const sum = [...stack.group.app].reduce((total, letter) => total + letter.charCodeAt(0), 0);
-      const own = best && vivid(best) > 0.15 ? best : Qt.color(Core.Theme.term[10 + sum % 5]);
-      return Qt.hsla(own.hslHue, Math.min(own.hslSaturation, 0.75), Core.Theme.isDark ? 0.72 : 0.38, 1);
-    }
-
     width: parent.width
     animated: root.revealed
     spacing: Core.Style.spaceXXS
@@ -314,7 +283,7 @@ Components.SlidingPanel {
         values: (stack.open ? stack.group.threads : stack.group.threads.slice(0, stack.room)).map(thread => thread.key)
       }
 
-      delegate: Components.Card {
+      delegate: Components.NotificationCard {
         id: card
 
         required property string modelData
@@ -328,19 +297,6 @@ Components.SlidingPanel {
             live: false,
             actions: []
           })
-        readonly property bool first: card.index === 0
-        // The sender's photo, mostly.
-        readonly property string picture: card.newest.live && !stack.urgent ? card.newest.picture : ""
-        readonly property bool canOpen: card.newest.live && card.newest.actions.some(action => action.identifier === "default")
-
-        property bool expanded: false
-        // Whether a click has more of its text to show, or to hide again.
-        readonly property bool cut: card.expanded || title.truncated || body.truncated
-
-        // A later card has no app's line to hold the controls, so they go at the end of its
-        // title, which in Arabic is the left one.
-        readonly property bool _toolsLeft: !card.first && title.effectiveHorizontalAlignment === Text.AlignRight
-        readonly property int _pad: Core.Style.px(10)
         readonly property int _joint: Core.Style.px(3)
 
         function remove() {
@@ -354,213 +310,52 @@ Components.SlidingPanel {
           root._clear(card.rows);
         }
 
-        // An action answers the notification, so its card has done its job.
-        function act(identifier) {
-          if (Services.Notification.invokeAction(card.newest.id, identifier))
-            card.remove();
-        }
-
         width: parent.width
-        implicitHeight: Math.max(side.implicitHeight, cells.implicitHeight) + card._pad * 2
-        radius: Core.Style.radiusM
-        topLeftRadius: card.first ? radius : card._joint
+        topLeftRadius: card.heading ? radius : card._joint
         topRightRadius: topLeftRadius
         bottomLeftRadius: card.index === cards.count - 1 ? radius : card._joint
         bottomRightRadius: bottomLeftRadius
 
-        backgroundColor: stack.fresh ? Core.Theme.alpha(stack.tone, 0.12) : Core.Theme.cardBg
-        hoverColor: stack.fresh ? Core.Theme.alpha(stack.tone, Core.Style.opacityTintStrong) : Core.Theme.surface
+        heading: card.index === 0
+        app: stack.group.app
+        count: stack.group.rows.length
+        icon: stack.group.image
+        picture: card.newest.live ? card.newest.picture : ""
+        title: card.newest.summary
+        messages: card.rows.map(row => row.body)
+        actions: card.newest.live ? card.newest.actions : []
+        age: Services.Time.age(card.newest.time)
+        urgent: stack.urgent
+        roomy: stack.fresh
+
+        backgroundColor: stack.fresh ? Core.Theme.alpha(card.tone, 0.12) : Core.Theme.cardBg
+        hoverColor: stack.fresh ? Core.Theme.alpha(card.tone, Core.Style.opacityTintStrong) : Core.Theme.surface
+        activeColor: stack.fresh ? Core.Theme.alpha(card.tone, Core.Style.opacityTintStrong + Core.Style.opacityHover) : Core.Theme.surfaceActive
         interactive: card.canOpen || card.cut || stack.behind.length > 0
         activeFocusOnTab: true
 
-        onClicked: {
-          if (card.canOpen)
-            card.act("default");
-          else if (card.cut)
-            card.expanded = !card.expanded;
-          else if (stack.behind.length > 0)
+        tools: Components.Button {
+          height: Core.Style.fontM + Core.Style.spaceXS * 2
+          visible: card.heading && stack.group.rows.length > card.rows.length
+          text: `Clear ${stack.group.rows.length}`
+          textSize: Core.Style.fontS
+          textColor: Core.Theme.textDim
+          padding: Core.Style.spaceXS
+          onClicked: root._clear(stack.group.rows)
+        }
+
+        // An action answers the notification, so its card has done its job.
+        onActed: identifier => {
+          if (Services.Notification.invokeAction(card.newest.id, identifier))
+            card.remove();
+        }
+        onCloseClicked: card.remove()
+        onRightClicked: card.remove()
+        onSpareClicked: {
+          if (stack.behind.length > 0)
             stack.open = !stack.open;
         }
         Keys.onDeletePressed: card.remove()
-
-        TapHandler {
-          acceptedButtons: Qt.RightButton
-          onTapped: card.remove()
-        }
-
-        // The time goes under the icon, where there is room for it anyway.
-        Column {
-          id: side
-
-          x: card._pad
-          y: card._pad
-          width: Core.Style.controlHeightS
-          spacing: Core.Style.px(3)
-
-          Rectangle {
-            visible: card.first || card.picture !== ""
-            width: parent.width
-            height: width
-            radius: Core.Style.radiusM
-            color: stack.urgent ? Core.Theme.error : Core.Theme.alpha(stack.tone, Core.Style.opacityTintStrong)
-
-            Components.Icon {
-              anchors.centerIn: parent
-              visible: photo.status !== Image.Ready
-              icon: stack.urgent ? "warning" : stack.group.image
-              size: stack.urgent ? Core.Style.fontXL : Core.Style.px(22)
-              color: Core.Theme.bg
-            }
-
-            Components.Text {
-              anchors.centerIn: parent
-              visible: !stack.urgent && stack.group.image === "" && photo.status !== Image.Ready
-              text: stack.group.app.charAt(0).toUpperCase()
-              size: Core.Style.fontXL
-              weight: Core.Style.weightBold
-              color: stack.tone
-            }
-
-            Components.RoundedImage {
-              id: photo
-
-              anchors.fill: parent
-              source: card.picture
-              sourceSize: Qt.size(width * 2, height * 2)
-              radius: parent.radius
-            }
-          }
-
-          Components.Text {
-            width: parent.width
-            height: card.first || card.picture !== "" ? implicitHeight : title.lineHeight
-            horizontalAlignment: Text.AlignHCenter
-            text: root._age(card.newest.time)
-            size: Core.Style.fontXS
-            color: Core.Theme.textMuted
-          }
-        }
-
-        ColumnLayout {
-          id: cells
-
-          anchors.left: side.right
-          anchors.right: parent.right
-          anchors.leftMargin: card._pad
-          anchors.rightMargin: card._pad
-          y: card._pad
-          spacing: 0
-
-          Components.Text {
-            Layout.fillWidth: true
-            Layout.rightMargin: tools.width
-            visible: card.first
-            text: stack.group.rows.length > 1 ? `${stack.group.app} ${stack.group.rows.length}` : stack.group.app
-            size: Core.Style.fontS
-            color: stack.tone
-          }
-
-          Words {
-            id: title
-
-            Layout.fillWidth: true
-            Layout.leftMargin: card._toolsLeft ? tools.width : 0
-            Layout.rightMargin: card.first || card._toolsLeft ? 0 : tools.width
-            visible: text !== ""
-            text: card.newest.summary.replace(/\s+/g, " ").trim()
-            weight: Core.Style.weightBold
-            maximumLineCount: card.expanded ? 9 : stack.fresh ? 2 : 1
-          }
-
-          Words {
-            id: body
-
-            Layout.fillWidth: true
-            visible: text !== ""
-            text: {
-              const roomy = stack.fresh || card.expanded;
-              const parts = card.rows.map(row => row.body.replace(/\s*\n\s*/g, roomy ? "\n" : " ").trim()).filter(part => part !== "");
-              return parts.map(part => roomy && parts.length > 1 ? `• ${part}` : part).join("\n");
-            }
-            weight: Core.Style.weightNormal
-            color: Core.Theme.textDim
-            maximumLineCount: card.expanded ? 99 : stack.fresh ? 3 : 1
-          }
-
-          // The notification's own buttons, while it is still open to take them.
-          Flow {
-            Layout.fillWidth: true
-            Layout.topMargin: Core.Style.spaceS
-            visible: buttons.count > 0
-            spacing: Core.Style.spaceXS
-
-            Repeater {
-              id: buttons
-
-              // Chromium puts a Settings button on every site's notification.
-              model: card.newest.live ? card.newest.actions.filter(action => !["default", "settings"].includes(action.identifier)).slice(0, 3) : []
-
-              delegate: Components.Button {
-                id: answer
-
-                required property var modelData
-
-                backgroundColor: Core.Theme.alpha(stack.tone, Core.Style.opacityTint)
-                hoverColor: Core.Theme.alpha(stack.tone, 0.3)
-                text: answer.modelData.text
-                textSize: Core.Style.fontS
-                padding: Core.Style.spaceXS
-                onClicked: card.act(answer.modelData.identifier)
-              }
-            }
-          }
-        }
-
-        Row {
-          id: tools
-
-          x: card._toolsLeft ? cells.x : card.width - width - Core.Style.spaceXS
-          y: Core.Style.spaceXS
-          // Kept in the layout, so hovering a card does not move its title.
-          enabled: card.hovered || stack.urgent
-          opacity: enabled ? 1 : 0
-
-          Behavior on opacity {
-            Components.AnimFast {}
-          }
-
-          Components.Button {
-            height: closeButton.height
-            visible: card.first && stack.group.rows.length > card.rows.length
-            text: `Clear ${stack.group.rows.length}`
-            textSize: Core.Style.fontS
-            textColor: Core.Theme.textDim
-            padding: Core.Style.spaceXS
-            onClicked: root._clear(stack.group.rows)
-          }
-
-          Components.Button {
-            visible: card.cut
-            icon: "chevron-right"
-            iconSize: Core.Style.fontM
-            iconColor: Core.Theme.textDim
-            padding: Core.Style.spaceXS
-            rotation: card.expanded ? 90 : 0
-            tooltipText: card.expanded ? "Show less" : "Show the whole text"
-            tooltipDirection: "left"
-            onClicked: card.expanded = !card.expanded
-          }
-
-          Components.Button {
-            id: closeButton
-
-            icon: "close"
-            iconSize: Core.Style.fontM
-            iconColor: Core.Theme.textDim
-            padding: Core.Style.spaceXS
-            onClicked: card.remove()
-          }
-        }
       }
     }
 

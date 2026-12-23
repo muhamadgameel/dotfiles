@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
@@ -10,7 +9,11 @@ import "../../core" as Core
 import "../../services" as Services
 
 /**
-* Notification Popup - Displays active notifications on screen
+* NotificationPopups - what just arrived, as the panel's cards
+*
+* A ring around the icon runs down with the time a card has left and stands still
+* under the pointer, as the time does. The ones with no room yet are named on the
+* edge under the stack.
 */
 Variants {
   model: Quickshell.screens
@@ -91,37 +94,38 @@ Variants {
         }
 
         fadeIn: false
-        spacing: Core.Style.spaceS
+        // From card to card: the room for the shadows around them overlaps.
+        spacing: Core.Style.spaceS - notifWindow.shadowRoom * 2
         width: notifWindow.notifWidth + (notifWindow.shadowRoom - Core.Style.spaceXS) * 2
 
         Repeater {
           model: Services.Notification.activeList
 
           delegate: Item {
-            id: card
+            id: slot
 
             required property var model
             required property int index
 
             property string notificationId: model.id
-            property var notificationData: model
+            property real timeLeft: 1
 
             // Only the first maxVisible have room on screen; the rest are queued
-            // and counted by the pill at the bottom of the stack. The column
+            // and named on the edge at the bottom of the stack. The column
             // skips invisible children entirely, so a queued card contributes no
             // height and no spacing.
-            readonly property bool onScreen: card.index < Services.Notification.maxVisible
+            readonly property bool onScreen: slot.index < Services.Notification.maxVisible
 
-            visible: card.onScreen
+            visible: slot.onScreen
 
             width: notificationStack.width
-            height: cardContent.implicitHeight + notifWindow.shadowRoom * 2
+            height: card.implicitHeight + notifWindow.shadowRoom * 2
 
             Connections {
               target: Services.Notification
 
               function onAnimateAndRemove(notificationId) {
-                if (notificationId === card.notificationId)
+                if (notificationId === slot.notificationId)
                   slideAnimator.hide();
               }
             }
@@ -129,7 +133,7 @@ Variants {
             // === Slide Animator ===
             Core.ShowHideAnimator {
               id: slideAnimator
-              target: card
+              target: slot
 
               // In from the right, and back out to the right. The window ends a
               // hair short of the screen edge, so the travel is clipped there -
@@ -137,7 +141,7 @@ Variants {
               // rather than sliding around inside the stack.
               slideFrom: "right"
 
-              onHideFinished: Services.Notification.hidePopup(card.notificationId)
+              onHideFinished: Services.Notification.hidePopup(slot.notificationId)
             }
 
             // Entry is driven by having room, not just by being constructed: a
@@ -145,139 +149,149 @@ Variants {
             property bool _entered: false
 
             function _enter() {
-              if (!card.onScreen || card._entered)
+              if (!slot.onScreen || slot._entered)
                 return;
-              card._entered = true;
+              slot._entered = true;
               slideAnimator.show();
             }
 
             onOnScreenChanged: {
-              if (card.onScreen) {
-                card._enter();
+              if (slot.onScreen) {
+                slot._enter();
               } else {
                 // Pushed back into the queue by newer arrivals. Park it in the
                 // hidden state so a later promotion has something to animate from.
-                card._entered = false;
+                slot._entered = false;
                 slideAnimator.setHidden();
               }
             }
 
             onNotificationIdChanged: {
-              card._entered = false;
-              card._enter();
+              slot._entered = false;
+              slot._enter();
+            }
+
+            // Thirty steps a second look smooth; an animation would draw 240 on this screen.
+            Timer {
+              interval: 33
+              repeat: true
+              triggeredOnStart: true
+              running: slot.onScreen && slot.timeLeft >= 0 && !card.hovered
+              onTriggered: slot.timeLeft = Services.Notification.timeLeft(slot.notificationId)
             }
 
             // === Notification Card ===
-            // Inside the animated card Item, so ShowHideAnimator carries it.
+            // Inside the animated slot, so ShowHideAnimator carries it.
             Components.Elevation {
-              surface: cardContent
+              surface: card
               level: 2
-              radius: cardContent.radius
+              radius: card.radius
             }
 
             Components.NotificationCard {
-              id: cardContent
+              id: card
+
+              // Opaque: what is under it is somebody's window.
+              function tinted(strength) {
+                return Qt.tint(Core.Theme.bg, Core.Theme.alpha(card.tone, strength));
+              }
+
               anchors.fill: parent
               anchors.margins: notifWindow.shadowRoom
 
-              notificationData: card.notificationData
+              app: slot.model.appName
+              icon: slot.model.image
+              picture: slot.model.picture
+              title: slot.model.summary
+              messages: [slot.model.body]
+              actions: Core.Utils.parseJson(slot.model.actionsJson)
+              // Only one that stays gets old enough to say so.
+              age: Services.Time.age(slot.model.timestamp.getTime()).replace("now", "")
+              urgent: slot.model.urgency === Core.Enums.Urgency.Critical
+
+              chipSize: Core.Style.controlHeightM
+              timeLeft: slot.timeLeft
+              backgroundColor: card.tinted(0.12)
+              hoverColor: card.tinted(Core.Style.opacityTintStrong)
+              activeColor: card.tinted(Core.Style.opacityTintStrong + Core.Style.opacityHover)
+              borderColor: Core.Theme.alpha(card.tone, 0.35)
+              borderWidth: Core.Style.borderThin
 
               onHoveredChanged: {
                 if (hovered) {
-                  Services.Notification.pauseTimeout(card.notificationId);
+                  Services.Notification.pauseTimeout(slot.notificationId);
                 } else {
-                  Services.Notification.resumeTimeout(card.notificationId);
+                  Services.Notification.resumeTimeout(slot.notificationId);
                 }
               }
 
-              acceptedButtons: Qt.LeftButton | Qt.RightButton
-              // "default" is the action the notification spec ties to a click on the body.
-              onClicked: button => {
-                if (button === Qt.RightButton)
-                  slideAnimator.hide();
-                else
-                  Services.Notification.invokeAction(card.notificationId, "default");
-              }
+              // Out of the way, and kept in the panel.
+              onRightClicked: slideAnimator.hide()
 
               onCloseClicked: {
-                Services.Notification.removeFromHistory(card.notificationId);
+                Services.Notification.removeFromHistory(slot.notificationId);
                 slideAnimator.hide();
               }
 
-              onActionClicked: actionId => {
-                Services.Notification.invokeAction(card.notificationId, actionId);
+              // Answered, it has nothing left to say in the panel either.
+              onActed: identifier => {
+                const id = slot.notificationId;
+                if (Services.Notification.invokeAction(id, identifier))
+                  Services.Notification.removeFromHistory(id);
               }
             }
           }
         }
 
-        // === Overflow counter ===
-        // Without this the queued notifications just look like they never
-        // arrived: the stack silently caps at five and the sixth appears to have
-        // pushed the oldest into nothing.
-        Components.Card {
-          id: overflowPill
+        // === The ones with no room yet ===
+        Item {
+          id: edge
 
-          readonly property int count: Services.Notification.hiddenCount
-          readonly property bool shown: overflowPill.count > 0
-
-          // The last non-zero count, so the text does not read "0 more" while
-          // the pill is fading out.
-          property int shownCount: 0
-          onCountChanged: {
-            if (overflowPill.count > 0)
-              overflowPill.shownCount = overflowPill.count;
+          readonly property var titles: {
+            const list = Services.Notification.activeList;
+            const waiting = [];
+            for (let i = Services.Notification.maxVisible; i < list.count; i++)
+              waiting.push(list.get(i).summary);
+            return waiting;
           }
-          Component.onCompleted: overflowPill.shownCount = overflowPill.count
 
-          // Kept visible until the fade-out has finished. Driving opacity off
-          // `visible` itself meant the pill was already hidden by the time the
-          // animation would have started, so neither direction ever played.
-          visible: overflowPill.shown || overflowPill.opacity > 0
-          enabled: overflowPill.shown
+          // What it last said, while it fades out.
+          property string label: ""
+          onTitlesChanged: {
+            if (edge.titles.length > 0)
+              edge.label = `${edge.titles.length} more: ${edge.titles.join(", ")}`;
+          }
 
-          x: (notificationStack.width - width) / 2
-          width: overflowRow.implicitWidth + Core.Style.spaceL * 2
-          height: Core.Style.controlHeightS
-
-          radius: Core.Style.radiusFull
-          interactive: true
-          onClicked: Services.Panels.open("notifications", notifWindow.screen)
-
-          // Grows from the middle as it appears, so it reads as part of the
-          // stack settling rather than as a row that blinked into existence.
-          opacity: overflowPill.shown ? 1 : 0
-          scale: overflowPill.shown ? 1 : Core.Style.popHiddenScale
+          width: notificationStack.width
+          height: strip.y + strip.height
+          visible: edge.titles.length > 0 || edge.opacity > 0
+          enabled: edge.titles.length > 0
+          opacity: edge.titles.length > 0 ? 1 : 0
 
           Behavior on opacity {
             Components.AnimNormal {}
           }
 
-          Behavior on scale {
-            NumberAnimation {
-              duration: Core.Style.duration(Core.Style.animNormal)
-              easing.type: Core.Style.easeEnter
-              easing.overshoot: Core.Style.enterOvershoot
-            }
+          Components.FoldRow {
+            id: strip
+
+            x: notifWindow.shadowRoom + Core.Style.spaceS
+            // Just under the last card.
+            y: notifWindow.shadowRoom - Core.Style.spaceS + Core.Style.spaceXXS
+            width: parent.width - x * 2
+            height: implicitHeight
+            radius: 0
+            bottomLeftRadius: Core.Style.radiusM
+            bottomRightRadius: Core.Style.radiusM
+            color: Qt.tint(Core.Theme.bg, Core.Theme.alpha(Core.Theme.surface, stripHover.hovered ? 0.8 : 0.3))
+            border.color: Core.Theme.surfaceHover
+            border.width: Core.Style.borderThin
+            text: edge.label
+            onClicked: Services.Panels.open("notifications", notifWindow.screen)
           }
 
-          RowLayout {
-            id: overflowRow
-
-            anchors.centerIn: parent
-            spacing: Core.Style.spaceXS
-
-            Components.Icon {
-              icon: "bell"
-              size: Core.Style.fontM
-              color: Core.Theme.textDim
-            }
-
-            Components.Text {
-              text: overflowPill.shownCount === 1 ? "1 more notification" : `${overflowPill.shownCount} more notifications`
-              size: Core.Style.fontS
-              color: Core.Theme.textDim
-            }
+          HoverHandler {
+            id: stripHover
           }
         }
       }

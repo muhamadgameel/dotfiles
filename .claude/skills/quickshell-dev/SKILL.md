@@ -248,8 +248,9 @@ reload says `Configuration Loaded`. The argument is the edited file's directory.
   that the exit belongs to the item it is showing for.
 - **A singleton that gains an inline component fails to hot-reload:** "Reader is not a
   type", and the old config keeps running. A fresh start loads the same file. Keep a
-  service's helpers as functions.
-- **Any other file that gains an inline component stays unloaded after the first
+  service's helpers as functions. The same goes for a file the shell loads at its start:
+  the bar, the pop-ups, and any component they use. Another reload does not help there.
+- **A panel that gains an inline component stays unloaded after the first
   reload:** the log says "Dial is not a type" and still `Configuration Loaded`, and the
   panel does not open. The next reload loads it: append a comment to `shell.qml`, wait,
   restore. `qs-reloaded` exits 1 until then.

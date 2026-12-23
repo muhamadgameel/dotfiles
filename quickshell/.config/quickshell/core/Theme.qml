@@ -143,22 +143,6 @@ Singleton {
   }
 
   /**
-  * Get color based on notification urgency level
-  * @param urgency - Urgency level (0=low, 1=normal, 2=critical)
-  * @returns Color for the urgency level
-  */
-  function urgencyColor(urgency) {
-    if (urgency === Enums.Urgency.Critical)
-      return error;
-    if (urgency === Enums.Urgency.Normal)
-      return accent;
-    if (urgency === Enums.Urgency.Low)
-      return textMuted;
-
-    return transparent;
-  }
-
-  /**
   * Color for a "normal"/"warning"/"critical" status string.
   * @param normalColor - what "normal" should be; defaults to the accent.
   */

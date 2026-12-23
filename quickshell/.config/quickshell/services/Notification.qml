@@ -58,10 +58,6 @@ Singleton {
   // Rows that arrived after this are new to the user. It moves when the panel closes.
   readonly property real seenAt: Number(saved.seenAt)
 
-  // Active notifications with no room on screen. Derived, so the popup stack's
-  // counter can never drift out of step with what is actually queued.
-  readonly property int hiddenCount: Math.max(0, activeList.count - maxVisible)
-
   // === Models ===
   property ListModel activeList: ListModel {}
   property ListModel historyList: ListModel {}
@@ -77,7 +73,16 @@ Singleton {
     model: [...new Set(root.history.map(row => row.image))].filter(image => image !== "")
 
     ColorQuantizer {
+      id: palette
+
       property string modelData
+      // Its colours are in, or are not coming: it does not say when a file cannot be read.
+      property bool settled: colors.length > 0
+      property Timer patience: Timer {
+        interval: 200
+        running: true
+        onTriggered: palette.settled = true
+      }
 
       // It reads files only: an icon's address holds the file's path, or its name in the theme.
       source: modelData.replace("image://icon//", "file:///").replace(/^image:\/\/icon\/(.+)$/, "file:///usr/share/icons/hicolor/256x256/apps/$1.png")
@@ -201,8 +206,12 @@ Singleton {
     }
   }
 
+  // An icon's colours: none when it cannot be read, null until that is known.
   function iconColors(image) {
-    return [...palettes.instances].find(palette => palette.modelData === image)?.colors ?? [];
+    if (image === "")
+      return [];
+    const palette = [...palettes.instances].find(palette => palette.modelData === image);
+    return palette?.settled ? palette.colors : null;
   }
 
   function markSeen() {
@@ -241,6 +250,14 @@ Singleton {
       }
     }
     return false;
+  }
+
+  // The share of its time a pop-up has left, or -1 for one that stays.
+  function timeLeft(id) {
+    const meta = _active[id]?.meta;
+    if (!meta || meta.duration < 0)
+      return -1;
+    return Math.max(0, 1 - ((meta.paused ? meta.pausedAt : Date.now()) - meta.startTime) / meta.duration);
   }
 
   function pauseTimeout(id) {
@@ -296,7 +313,7 @@ Singleton {
     const shown = !doNotDisturb || data.urgency === Core.Enums.Urgency.Critical;
     const kept = shown || (n.actions || []).length > 0;
 
-    _addToHistory(Object.assign({}, _lasting(n, data), {
+    _addToHistory(Object.assign({}, data, {
       live: kept,
       held: !shown
     }));
@@ -321,30 +338,19 @@ Singleton {
           identifier: a.identifier || ""
         }));
     const site = _site(n);
+    // Pixel data, or a temporary file, as Chromium sends a sender's photo: gone when the
+    // notification closes, so it is only good while the row is live.
+    const picture = /^image:\/\/(qsimage\/|icon\/\/tmp\/)/.test(n.image) ? n.image : "";
 
     return {
       summary: n.summary || "",
       body: Core.Utils.stripTags(site ? n.body.slice(site.address.length).trim() : n.body || ""),
       appName: site ? site.app?.name ?? site.address : Core.Utils.formatAppName(n.appName || n.desktopEntry || ""),
       urgency: (n.urgency >= 0 && n.urgency <= 2) ? n.urgency : 1,
-      image: _resolveImage(n),
+      image: n.image && !picture ? n.image : _appIcon(n),
+      picture: picture,
       actionsJson: JSON.stringify(actions)
     };
-  }
-
-  function _resolveImage(n) {
-    return n.image || _appIcon(n);
-  }
-
-  // A picture sent as pixel data or in a temporary file, as Chromium sends a sender's
-  // photo, goes when its notification closes. A history row shows it only while live,
-  // and has the app's icon to fall back on.
-  function _lasting(n, content) {
-    const passing = /^image:\/\/(qsimage\/|icon\/\/tmp\/)/.test(content.image);
-    return Object.assign({}, content, {
-      image: passing ? _appIcon(n) : content.image,
-      picture: passing ? content.image : ""
-    });
   }
 
   // Chromium sends every site's notifications as its own, with a Settings button and the
@@ -425,7 +431,7 @@ Singleton {
     root._waiting = false;
 
     // Only the backstop is enforced here. Everything between maxVisible and
-    // maxActive stays in the model and is counted by hiddenCount. The ids are
+    // maxActive stays in the model and waits for room. The ids are
     // collected first, so the loop does not walk a model it is shrinking.
     const overflow = [];
     for (let i = maxActive; i < activeList.count; i++)
@@ -453,7 +459,7 @@ Singleton {
     // The history row is a separate copy of the same data. Updating only the
     // popup left the notification center showing the first version.
     Core.Utils.updateModelItem(activeList, "id", id, content);
-    Core.Utils.updateModelItem(historyList, "id", id, _lasting(n, content));
+    Core.Utils.updateModelItem(historyList, "id", id, content);
     Qt.callLater(root._saveHistory);
 
     // Update duration if urgency changed

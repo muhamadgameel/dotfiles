@@ -169,6 +169,12 @@ list but not the open notifications, and a restart empties it. Do Not Disturb
 can end by itself, after an hour or at 07:00; `doNotDisturbUntil` in
 `settings.json` holds the end.
 
+The pop-ups are the same cards (`components/NotificationCard.qml`). The ring
+around an icon runs down with the time its card has left, and both stand still
+under the pointer. A right click puts a card away and leaves it in the panel;
+its x takes it out of both, and so does answering it. The ones with no room yet
+are named on the edge under the stack.
+
 Chromium sends every site's notifications as its own. A web app from the
 `desktop` package goes by its launcher's name and icon instead, and any other
 site by its address.
