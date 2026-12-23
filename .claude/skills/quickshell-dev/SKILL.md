@@ -281,6 +281,13 @@ reload says `Configuration Loaded`. The argument is the edited file's directory.
   `Layout.fillWidth` on it does nothing and a row of such columns bunches up at the left.
   Give the labels `Layout.fillWidth: true` with `horizontalAlignment: Text.AlignHCenter`,
   and the row `uniformCellSizes: true` for equal columns. Only a render shows it.
+- **`ColorQuantizer` reads files only.** `Quickshell.iconPath()` gives
+  `image://icon/<name>`, or `image://icon//<path>`, and both leave it with no colours;
+  `palettes` in `services/Notification.qml` turns them into a file's address.
+- **What the lint passes and a click breaks:** `Array.flatMap` is not in QML's engine,
+  and a signal's own parameter hides an id of the same name, so in the `onClicked` of a
+  `Components.Button` with `id: button`, `button` is the mouse button's number. Press
+  every new control once in a rig.
 - **`Array.sort` is not stable in QML's engine:** equal elements come out shuffled.
   Where their order matters, compare their places last.
 - **`Services.Panels.closeNow()` destroys the panel that calls it.** Work out what its

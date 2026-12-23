@@ -271,11 +271,6 @@ PanelWindow {
     return null;
   }
 
-  // The shell looks icons up in hicolor alone; Papirus names the rest.
-  function iconUrl(name) {
-    return Quickshell.iconPath(name, true) || `file:///usr/share/icons/Papirus/48x48/apps/${name}.svg`;
-  }
-
   onModeChanged: {
     if (root.mode === ":" && root.emoji.length === 0)
       emojiList.running = true;
@@ -562,7 +557,7 @@ PanelWindow {
               IconImage {
                 anchors.fill: parent
                 visible: row.modelData.icon !== undefined
-                source: visible ? root.iconUrl(row.modelData.icon) : ""
+                source: visible ? Core.Icons.app(row.modelData.icon) : ""
               }
 
               Components.Text {

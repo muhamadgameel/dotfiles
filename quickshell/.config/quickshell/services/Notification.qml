@@ -69,6 +69,23 @@ Singleton {
   // The history as plain rows, newest first, for a view that groups and filters.
   property var history: []
 
+  // The colours in each row's icon. Read as the row arrives and not by the panel, whose
+  // cards would change colour while it slides in.
+  Variants {
+    id: palettes
+
+    model: [...new Set(root.history.map(row => row.image))].filter(image => image !== "")
+
+    ColorQuantizer {
+      property string modelData
+
+      // It reads files only: an icon's address holds the file's path, or its name in the theme.
+      source: modelData.replace("image://icon//", "file:///").replace(/^image:\/\/icon\/(.+)$/, "file:///usr/share/icons/hicolor/256x256/apps/$1.png")
+      depth: 3
+      rescaleSize: 64
+    }
+  }
+
   // === Internal ===
   property var _active: ({})  // id -> {notification, watcher, meta}
 
@@ -182,6 +199,10 @@ Singleton {
     } else {
       _remove(id);
     }
+  }
+
+  function iconColors(image) {
+    return [...palettes.instances].find(palette => palette.modelData === image)?.colors ?? [];
   }
 
   function markSeen() {
@@ -299,11 +320,12 @@ Singleton {
           text: a.text || "Action",
           identifier: a.identifier || ""
         }));
+    const site = _site(n);
 
     return {
       summary: n.summary || "",
-      body: Core.Utils.stripTags(n.body || ""),
-      appName: Core.Utils.formatAppName(n.appName || n.desktopEntry || ""),
+      body: Core.Utils.stripTags(site ? n.body.slice(site.address.length).trim() : n.body || ""),
+      appName: site ? site.app?.name ?? site.address : Core.Utils.formatAppName(n.appName || n.desktopEntry || ""),
       urgency: (n.urgency >= 0 && n.urgency <= 2) ? n.urgency : 1,
       image: _resolveImage(n),
       actionsJson: JSON.stringify(actions)
@@ -314,17 +336,33 @@ Singleton {
     return n.image || _appIcon(n);
   }
 
-  // A picture sent as pixel data is freed with its notification, so a history
-  // row takes the app's icon in its place.
+  // A picture sent as pixel data or in a temporary file, as Chromium sends a sender's
+  // photo, goes when its notification closes. A history row shows it only while live,
+  // and has the app's icon to fall back on.
   function _lasting(n, content) {
-    if (!content.image.startsWith("image://qsimage/"))
-      return content;
+    const passing = /^image:\/\/(qsimage\/|icon\/\/tmp\/)/.test(content.image);
     return Object.assign({}, content, {
-      image: _appIcon(n)
+      image: passing ? _appIcon(n) : content.image,
+      picture: passing ? content.image : ""
     });
   }
 
+  // Chromium sends every site's notifications as its own, with a Settings button and the
+  // site's address on the first line. `app` is the launcher that opens it as a web app.
+  function _site(n) {
+    const sent = /chrom/i.test(n.appName) && (n.actions || []).some(action => action.identifier === "settings");
+    const address = sent ? /^\S+[.:]\S+(?=\n|$)/.exec(n.body)?.[0] : undefined;
+    return address ? {
+      address: address,
+      app: DesktopEntries.applications.values.find(entry => entry.execString.includes(`--app=https://${address}/`))
+    } : null;
+  }
+
   function _appIcon(n) {
+    const webApp = _site(n)?.app;
+    if (webApp)
+      return Core.Icons.app(webApp.icon);
+
     // Try to resolve icon from various sources
     const iconSources = [n.appIcon, n.desktopEntry].filter(s => s && s !== "");
 

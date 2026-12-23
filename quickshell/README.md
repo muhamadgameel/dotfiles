@@ -157,14 +157,21 @@ Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 (`modules/ipc/Shortcuts.qml`; see [hypr/README.md](../hypr/README.md#keybinds)).
 `hyprctl globalshortcuts` lists the 24 the shell registers.
 
-The notification panel lists what arrived, one group per app: urgent ones on
-top until removed, then New, since the panel was last closed, and Earlier. A
-notification with actions stays open after its pop-up leaves, so a click on its
-line runs its default action and its buttons still work; removing the line
-closes it. One without actions is closed when its pop-up leaves. A reload keeps
-the list but not the open notifications, and a restart empties it. Do Not
-Disturb can end by itself, after an hour or at 07:00; `doNotDisturbUntil` in
+The notification panel lists what arrived, one stack of cards per app: urgent
+ones on top until removed, then New, since the panel was last closed, and
+Earlier. New cards wear the colour of their app's icon. Notifications with the
+same title share a card, and the edge under a stack names the ones it leaves
+out. A notification with actions stays open after its pop-up leaves, so a click
+on its card runs its default action, its buttons still work and it shows the
+sender's photo; removing the card, with its x, a right click or Delete, closes
+it. One without actions is closed when its pop-up leaves. A reload keeps the
+list but not the open notifications, and a restart empties it. Do Not Disturb
+can end by itself, after an hour or at 07:00; `doNotDisturbUntil` in
 `settings.json` holds the end.
+
+Chromium sends every site's notifications as its own. A web app from the
+`desktop` package goes by its launcher's name and icon instead, and any other
+site by its address.
 
 The Bluetooth panel shows the devices you have paired as tiles, also while the
 radio is off: a tap on one turns Bluetooth on and connects it. The radio scans

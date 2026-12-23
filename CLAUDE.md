@@ -143,6 +143,9 @@ loads a panel only while it is open.
   palette's lines from `$XDG_RUNTIME_DIR/hypr-palette`, which
   `settings/keybinds.lua` writes, and runs one by its line number through that
   module's `run()`.
+- Web apps: `_site()` in `services/Notification.qml` finds the launcher of the
+  site a Chromium notification came from by the `--app=https://<site>/` in
+  `desktop/`'s `web-*.desktop` files.
 - Games: `games` in `settings/rules.lua` and `_gameClass` in
   `services/GameMode.qml` hold the same regex.
 - Login screen: `setup/system/etc/greetd/hyprland.lua` repeats the panel's mode and

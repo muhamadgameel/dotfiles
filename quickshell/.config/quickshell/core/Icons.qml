@@ -181,6 +181,14 @@ Singleton {
     return name ? (_icons[name] ?? "") : "";
   }
 
+  /**
+  * Address of an app's icon. The shell looks icons up in hicolor alone; Papirus
+  * names the rest.
+  */
+  function app(name) {
+    return Quickshell.iconPath(name, true) || `file:///usr/share/icons/Papirus/48x48/apps/${name}.svg`;
+  }
+
   function has(name) {
     return root._icons[name] !== undefined;
   }
