@@ -13,6 +13,25 @@ and aren't stowed.
 `quickshell/`, `zsh/` and `gitconfig/` each have a README of their own: read
 it before changing that package.
 
+## What matters here
+
+In this order, for every change:
+
+1. **Speed and memory.** The desktop, the prompt and the editor should feel instant, and
+   nothing should run or hold memory that nobody is using. Measure before and after, give
+   both numbers, and say "not measured" where there are none. A feature that costs
+   something every second needs a reason.
+2. **Security.** No secret in a tracked file, a log or a command's arguments; text from
+   outside is never run or rendered as markup; no new privilege, open port or AUR package
+   without saying so. The repo is public: no Wi-Fi names, addresses or hostnames either.
+3. **Easy and quick to use.** Fewer steps and keys for what is done often, all of it
+   reachable from the keyboard.
+4. **Ready on a new machine** from a clone and `./setup.sh install`. What was done by hand
+   on this laptop is missing there.
+
+Prefer deleting to adding, and what a tool already does to a script that does it again.
+macOS has to keep working but comes last.
+
 ## The repo is the running system
 
 - Stow has linked the packages into `~`, most of them as whole directories
@@ -28,6 +47,17 @@ it before changing that package.
   else. Stow skips the README but links other entries into `~`, such as a
   notes file, a nested `CLAUDE.md` or a stray `.claude/`. Keep the working
   directory at the repo root and don't `cd` into a package.
+
+The owner is usually at the machine while you work on it:
+
+- Try a change on a copy, off screen, before it goes live. The skills say how.
+- Leave their clipboard, history, keyring, notifications and open windows alone. Nothing
+  under test runs a bare `wl-copy`, a key-changing `gpg` or a real yank.
+- Nothing may ask for a password. An unanswered polkit prompt, and `sudo` without a
+  terminal, count as failed logins.
+- Stop what you started by its pid. `pkill -f <pattern>` also matches the shell that runs
+  it.
+- Before removing or replacing something they use, say what they would lose and ask.
 
 ## Commands
 
@@ -65,18 +95,15 @@ After an edit, check what reloaded:
   `pkill qs`.
 - The other daemons: `journalctl --user -u <unit>`.
 
-`.claude/skills/` has the recipes and helper scripts for trying a change away
-from the live session:
+Your own shell is zsh: quote globs that are not for it (`--include='*.qml'`), or the
+command stops with "no matches found", which reads like an empty result. `$var` is not
+split into words. Put anything longer in `bash <file>`.
 
-- `quickshell-dev`: where a shell feature goes, a throwaway offscreen instance
-  that renders to a PNG (`qsrig`), and a check that the live shell reloaded
-  (`qs-reloaded`).
-- `hyprland-lua`: the stub file, `hyprctl eval` probes, and a virtual keyboard
-  for real key presses (`vkbd.py`).
-- `setup-and-stow`: packages, stow packages, system files, units, and what is
-  the user's to run.
-- `zsh-nvim-testing`: an isolated interactive zsh in a pty (`ptyshell.py`),
-  scratch XDG directories for Neovim, and proving a removal is a no-op.
+The skills in `.claude/skills/` hold the rest: where a new thing goes, how to try it away
+from the live session, how to measure it, and the traps. Load the one for a package before
+its first edit: `quickshell-dev`, `hyprland-lua`, `setup-and-stow`, or `zsh-nvim-testing`
+for everything in the terminal. When one turns out wrong or out of date, correct it in the
+same step.
 
 ## How the pieces fit
 
@@ -172,12 +199,13 @@ settings are in `after/lsp/<name>.lua`; most servers are system packages from
   copy a whole packaged config into `~/.config`: the copy stops following the
   package.
 - Comment only what the code can't show: a trap, a platform quirk, an ordering
-  dependency. Why a change was made goes in the commit message.
-- Commit subjects are `<package>: <lowercase imperative summary>`, with
-  several packages comma-separated (`setup, quickshell: …`). The body says
-  why, with the measurements if there were any.
+  dependency. Why a change was made, and what was measured, goes in the report to the
+  owner. The section banners in the configs stay.
+- A commit message is one line, `<package>: <lowercase imperative summary>`, with
+  several packages comma-separated (`setup, quickshell: …`), and no body. The owner
+  commits: end a step with the suggested line.
 - Keep the docs in step with a change: the package and system-changes tables
   in `README.md`, the keybind table in `hypr/README.md`, and the package's own
   README.
-- "Considered and not installed" in `README.md` lists the tools and features
-  already declined. Don't propose them again.
+- "Considered and not installed" in `README.md` gives the reason each tool was left out.
+  It is not a ban: propose one when its reason no longer holds, and say what changed.

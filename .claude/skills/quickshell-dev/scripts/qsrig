@@ -67,7 +67,7 @@ ShellRoot {
   IpcHandler {
     target: "probe"
 
-    // One JavaScript expression; `qs ipc call` splits arguments at commas, so it cannot contain one.
+    // One JavaScript expression.
     function js(code: string): string {
       try {
         return String(eval(code));

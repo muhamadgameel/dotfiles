@@ -32,8 +32,11 @@ ANSI = re.compile(r"\x1b\[[0-9;?<>=]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)
 
 
 def isolated_env(scratch):
-    """The real config, with every file the shell writes moved under scratch."""
+    """The real config, with every file the shell writes moved under scratch, and no
+    display: a yank in Neovim would otherwise land in the owner's clipboard history."""
     env = dict(os.environ, TERM="xterm-256color")
+    env.pop("WAYLAND_DISPLAY", None)
+    env.pop("DISPLAY", None)
     env.update(XDG_CACHE_HOME=f"{scratch}/cache", XDG_STATE_HOME=f"{scratch}/state", _ZO_DATA_DIR=f"{scratch}/zoxide")
     for key in ("XDG_CACHE_HOME", "XDG_STATE_HOME", "_ZO_DATA_DIR"):
         os.makedirs(env[key], exist_ok=True)
