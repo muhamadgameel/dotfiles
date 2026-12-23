@@ -133,6 +133,7 @@ Components.SlidingPanel {
 
   Components.AnimatedColumn {
     Layout.fillWidth: true
+    visible: root._all.length > 0
     animated: root.revealed
     spacing: Core.Style.spaceS
 
