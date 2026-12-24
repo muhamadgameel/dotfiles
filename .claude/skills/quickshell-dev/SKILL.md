@@ -112,7 +112,9 @@ Measure before and after, on the live shell or on two rigs, and give the numbers
 It prints memory, CPU and wake-ups a second. Read the quietest and the median second: an
 idle shell makes 10 to 20, and one workspace switch adds 300 to 500 while the bar
 animates. An empty shell takes 33 MB. Compare memory between two shells of the same age that
-opened the same panels: a long-lived one holds freed memory.
+opened the same panels: a long-lived one holds freed memory. And start them one at a time,
+with a picture in both bars, such as an app icon beside the title: the first picture a
+shell draws takes 13 MB in the graphics driver, and so do windows that others push around.
 
 ## Security
 

@@ -16,7 +16,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
 | `modules/panels/` | The 11 panels, the frame they open in, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
-| `modules/popups/` | The OSD, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
+| `modules/popups/` | The OSD for fullscreen windows, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |
 | `../systemd/user/quickshell.service` | The unit; see [Running it](#running-it). |
@@ -241,17 +241,26 @@ app that needs more rights is refused.
 
 The bar is three islands, and between them a click goes to what is underneath.
 The left one has the launcher, the workspaces, with a dot for each window up to
-three, and the title of the window in front. The centre one shows the date and
-the time. In the right one, what comes and goes (the tray, updates, Stay Awake,
-an app that records, the player) is on the left, so the icons that are always
-there keep their place.
+three, and the title of the window in front. In the right one, what comes and
+goes (the tray, updates, Stay Awake, an app that records) is on the left, so the
+icons that are always there keep their place.
+
+The middle one (`modules/bar/CentreIsland.qml`) shows the date and the time, and
+gives its place to what matters more. A level that just changed, such as the
+volume, the brightness or the keyboard layout, has it for `osdDuration`. A screen
+recording has it until it ends, with how long it has run and a stop button, and
+music for as long as it plays; both keep the time at their end. A player that is
+paused, or that something else pushed out, waits beside it as a dot. A click on
+the track or on the dot opens the media panel, a middle click plays or pauses, a
+right click is the next track, and the wheel changes the player's volume. Over a
+fullscreen window, which covers the bar, a level shows in a pop-up at the bottom.
 
 It is quiet while all is well: the volume, the network and the system monitor
 are icons until they have news: a figure past 100% volume, "No internet",
 "Offline" or "Sign in", and the reading that crossed its warning level, such as
-"CPU 92%". A running recording shows its minutes. Each tooltip opens with the
-sentence its panel's header shows (`verdict` in `services/Network.qml` and
-`services/SystemStats.qml`), then says what the other clicks do.
+"CPU 92%". Each tooltip opens with the sentence its panel's header shows
+(`verdict` in `services/Network.qml` and `services/SystemStats.qml`), then says
+what the other clicks do.
 
 The launcher finds apps, open windows, the commands of Hyprland's palette with
 their keys, and themes, by name first and by description after. `249*1.15` or

@@ -8,7 +8,8 @@ import "../config" as Config
 /**
 * OSD - on-screen display controller
 *
-* Services push a payload here; the OSD windows (one per screen) render it.
+* Services push a payload here. The island in the middle of the bar shows it, or the
+* window in modules/popups/OSD.qml where a fullscreen window covers the bar.
 */
 Singleton {
   id: root
@@ -18,8 +19,14 @@ Singleton {
   // QML Item, so `OSD.data` reads as a child list rather than OSD content.
   property var payload: ({})
 
-  // === Signals ===
-  signal showRequested
+  // Whether it is still news.
+  property bool showing: false
+
+  Timer {
+    id: hideTimer
+    interval: Config.Config.osdDuration
+    onTriggered: root.showing = false
+  }
 
   // === Startup Suppression ===
   //
@@ -42,13 +49,14 @@ Singleton {
   * Show an OSD.
   *
   * @param osdPayload - { icon, iconColor, value, maxValue, progressColor,
-  *   valueText }, as read in modules/popups/OSD.qml
+  *   valueText }, as components/ProgressRow.qml reads them
   */
   function show(osdPayload) {
     if (!Config.Config.osdEnabled || !root._settled)
       return;
 
     payload = osdPayload ?? ({});
-    showRequested();
+    showing = true;
+    hideTimer.restart();
   }
 }

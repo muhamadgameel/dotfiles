@@ -120,6 +120,7 @@ Singleton {
       // === Media ===
       "play": "󰐊",
       "pause": "󰏤",
+      "stop": "󰓛",
       "skip-next": "󰒭",
       "skip-previous": "󰒮",
       "shuffle": "󰒟",

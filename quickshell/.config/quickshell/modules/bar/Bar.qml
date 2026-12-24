@@ -9,8 +9,8 @@ import "widgets" as Widgets
 /**
 * Bar - the bar contents, on three islands
 *
-* The clock's is always at the centre of the screen, and the two side ones stop short of
-* it: a RowLayout of three cells cannot do that, because the side cells push the middle
+* The middle one is always at the centre of the screen, and the two side ones stop short
+* of it: a RowLayout of three cells cannot do that, because the side cells push the middle
 * one wherever their contents leave it.
 *
 * In the right one, what comes and goes is on the left, so that nothing to the right of
@@ -23,7 +23,7 @@ Item {
   property var screen: null
 
   // The islands, for the window's input region.
-  readonly property var islands: [leftIsland, centreIsland.visible ? centreIsland : null, rightIsland]
+  readonly property var islands: [leftIsland, centreIsland, rightIsland]
 
   // A widget asked for its panel. The id is one of Services.Panels.ids; the bar
   // only names it, and BarWindow does the routing.
@@ -34,12 +34,12 @@ Item {
   function place(id) {
     const own = ({
         audio: volume,
-        media: media,
+        media: centreIsland.origin("media"),
         network: network,
         bluetooth: bluetooth,
         systemstats: stats,
         notifications: bell,
-        calendar: centreIsland
+        calendar: centreIsland.origin("calendar")
       })[id];
     const widget = own?.visible ? own : quick;
     return {
@@ -50,15 +50,12 @@ Item {
 
   readonly property int islandY: Config.Config.barPosition === "top" ? Core.Style.islandGap : root.height - Core.Style.islandGap - Core.Style.islandHeight
 
-  // How much of the bar a side island may take.
-  readonly property real sideRoom: (centreIsland.visible ? centreIsland.x : root.width / 2) - Core.Style.spaceM * 2
-
   Island {
     id: leftIsland
 
     x: Core.Style.spaceM
     y: root.islandY
-    room: root.sideRoom
+    room: centreIsland.x - Core.Style.spaceM * 2
 
     Widgets.Launcher {
       visible: Config.Config.barShowLauncher
@@ -77,18 +74,12 @@ Item {
     }
   }
 
-  Island {
+  CentreIsland {
     id: centreIsland
 
-    anchors.horizontalCenter: parent.horizontalCenter
+    x: Math.round((root.width - mainWidth) / 2)
     y: root.islandY
-    padding: 0
-    visible: Config.Config.barShowClock
-
-    Widgets.Clock {
-      Layout.fillHeight: true
-      onCalendarRequested: root.panelRequested("calendar")
-    }
+    onPanelRequested: panelId => root.panelRequested(panelId)
   }
 
   Island {
@@ -97,7 +88,7 @@ Item {
     anchors.right: parent.right
     anchors.rightMargin: Core.Style.spaceM
     y: root.islandY
-    room: root.sideRoom
+    room: root.width - centreIsland.x - centreIsland.width - Core.Style.spaceM * 2
 
     // === Only while there is something to say ===
 
@@ -109,7 +100,12 @@ Item {
       shown: Config.Config.barShowKeyboardLayout && Services.KeyboardLayout.hasChoice && !Services.KeyboardLayout.isDefault
     }
 
-    Widgets.Indicators {}
+    Widgets.BarButton {
+      shown: Services.Privacy.screenShared
+      icon: "monitor"
+      iconColor: Core.Theme.warning
+      tooltipText: "An app is sharing the screen or a window"
+    }
 
     Widgets.Updates {
       shown: Config.Config.barShowUpdates && Services.Updates.count > 0
@@ -125,13 +121,6 @@ Item {
     Widgets.Microphone {
       shown: Config.Config.barShowMicrophone && Services.Privacy.micInUse
       onPanelRequested: root.panelRequested("audio")
-    }
-
-    Widgets.Media {
-      id: media
-
-      shown: Config.Config.barShowMedia && Services.Media.hasPlayer
-      onPanelRequested: root.panelRequested("media")
     }
 
     // === Always there ===

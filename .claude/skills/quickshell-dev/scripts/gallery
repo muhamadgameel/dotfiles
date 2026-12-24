@@ -20,6 +20,10 @@ REPO = subprocess.check_output(["git", "-C", os.path.dirname(os.path.realpath(__
 QML = "quickshell/.config/quickshell"
 NOW = "new Date(2026, 11, 24, 9, 41).getTime()"
 
+BAR = "Services.OSD.showing = false; Services.Recorder.recording = false; p.width = 1500; p.height = Core.Style.barHeight"
+LEVEL = "; Services.OSD._settled = true; Services.OSD.show({ icon: 'volume-high', value: .65, maxValue: 1.5, valueText: '65%' })"
+FULLSCREEN = "Services.Fake.hyprland = Object.assign({}, Services.Fake.hyprland, { activeToplevel: { title: 'Film', workspace: Services.Fake.hyprland.focusedWorkspace, wayland: { appId: 'Video', fullscreen: true, screens: { includes: () => true } } } })"
+
 # name -> what to load, and what to set on it
 SHOTS = {
     "quicksettings": ("panels/QuickSettingsPanel", ""), "audio": ("panels/AudioPanel", ""), "media": ("panels/MediaPanel", ""),
@@ -30,14 +34,15 @@ SHOTS = {
     "settings-look": ("panels/SettingsPanel", ""), "settings-bar": ("panels/SettingsPanel", "p.tab = 'bar'"),
     "settings-display": ("panels/SettingsPanel", "p.tab = 'display'"), "settings-system": ("panels/SettingsPanel", "p.tab = 'system'"),
     "launcher": ("panels/LauncherPanel", ""), "power": ("panels/PowerPanel", ""),
-    "bar": ("bar/Bar", "p.width = 1500; p.height = Core.Style.barHeight"), "popups": ("popups/NotificationPopups", ""),
-    "osd": ("popups/OSD", "Services.OSD.show({ icon: 'volume-high', value: .65, maxValue: 1.5, valueText: '65%' })"), "password": ("popups/PasswordPrompt", ""),
+    "bar": ("bar/Bar", BAR), "bar-level": ("bar/Bar", BAR + LEVEL), "bar-recording": ("bar/Bar", BAR + "; Services.Recorder.startedAt = Date.now() - 83000; Services.Recorder.recording = true"),
+    "bar-paused": ("bar/Bar", BAR + "; Services.Media.players = Services.Media.players.map(player => Object.assign({}, player, { isPlaying: false }))"), "popups": ("popups/NotificationPopups", ""),
+    "osd": ("popups/OSD", FULLSCREEN + LEVEL), "password": ("popups/PasswordPrompt", ""),
 }
 # The middle of a window that covers the screen: width, height.
 MIDDLE = {"power": (760, 240), "password": (520, 420)}
 # The top of one that is mostly empty: height.
 TOP = {"popups": 320}
-PANEL_ID = {"quicksettings": "quicksettings", "network": "network", "bluetooth": "bluetooth", "media": "media", "launcher": "launcher", "power": "power", "bar": "", "popups": "", "osd": "", "password": ""}
+PANEL_ID = {"quicksettings": "quicksettings", "network": "network", "bluetooth": "bluetooth", "media": "media", "launcher": "launcher", "power": "power", "bar": "", "bar-level": "", "bar-recording": "", "bar-paused": "", "popups": "", "osd": "", "password": ""}
 
 NODE = lambda i, desc, sink, vol, props="", stream="false": f'{{ id: {i}, name: "n{i}", nickname: "", description: "{desc}", isSink: {sink}, isStream: {stream}, ready: true, audio: {{ volume: {vol}, muted: false }}, properties: ({{ {props} }}) }}'
 BT = lambda name, icon, con, paired, bat="0", has="false": f'{{ name: "{name}", deviceName: "{name}", icon: "{icon}", address: "00:00:5E:00:53:01", connected: {con}, paired: {paired}, bonded: {paired}, trusted: {paired}, pairing: false, blocked: false, batteryAvailable: {has}, battery: {bat}, state: {con} ? 1 : 0 }}'
@@ -160,7 +165,7 @@ def art(path):
 
 def prepare(where, cfg, scale):
     for f in os.listdir(f"{cfg}/services"):
-        if f.endswith(".qml") and f not in ("AudioDevice.qml", "Panels.qml"):
+        if f.endswith(".qml") and f not in ("AudioDevice.qml", "Panels.qml", "OSD.qml"):
             text = open(f"{cfg}/services/{f}").read(); open(f"{cfg}/services/{f}", "w").write(stand_in(f[:-4], text, f"{where}/art"))
     fake = "import QtQuick\nimport Quickshell.Services.UPower\nItem {\n  property var surface: null\n  function tell(item) { surface = item; return true; }\n  property var upower: ({ onBattery: true, displayDevice: { type: UPowerDeviceType.Battery, ready: true, isPresent: true, percentage: .82, state: UPowerDeviceState.Discharging, timeToEmpty: 18600, timeToFull: 0, healthPercentage: 87, changeRate: 14 } })\n  property var hyprland: ({ toplevels: { values: [] }, focusedWorkspace: { id: 1 }, activeToplevel: { title: 'cart.tsx - shop-app', workspace: { id: 1 }, wayland: { appId: 'Editor' } }, workspaces: { values: [3, 2, 1].map((n, i) => ({ id: i + 1, name: String(i + 1), urgent: false, toplevels: { values: Array(n).fill(0) } })) } })\n  property var flow: ({ isResponseRequired: true, failed: false, supplementaryMessage: '', supplementaryIsError: false, message: 'Authentication is required to install software', inputPrompt: 'Password: ', responseVisible: false, selectedIdentity: { displayName: 'user' } })\n  property var desktopentries: ({ applications: { values: " + "[" + ", ".join(f'{{ id: "{n}", name: "{n}", genericName: "{g}", comment: "", keywords: [], icon: "", execString: "" }}' for n, g in (("Browser", "Web browser"), ("Editor", "Text editor"), ("Files", "File manager"), ("Music", "Music player"), ("Notes", "Write things down"), ("Photos", "Picture viewer"), ("Terminal", "Terminal emulator"), ("Video", "Video player"))) + "] }, heuristicLookup: () => null })\n}\n"
     open(f"{cfg}/services/Fake.qml", "w").write("pragma Singleton\n" + fake); open(f"{cfg}/services/qmldir", "a").write("\nsingleton Fake 1.0 Fake.qml\n")

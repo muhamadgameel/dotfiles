@@ -2,19 +2,18 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 
 import "../../components" as Components
-import "../../config" as Config
 import "../../core" as Core
 import "../../services" as Services
 
 /**
-* OSD - the transient volume/brightness overlay
+* OSD - the volume or brightness over a fullscreen window
 *
-* One Loader per screen, all listening to the same service. The loader stays
-* inactive until something is shown and is torn down again once the hide
-* animation finishes, so an idle session carries no OSD windows at all.
+* Everywhere else the island in the middle of the bar shows it. One Loader per screen,
+* which exists only from show to the end of the hide animation.
 *
 * It draws the payload the caller passed to Services.OSD.show(). Every field
 * is read with a default, so a caller that omits one gets a sane value.
@@ -30,20 +29,21 @@ Variants {
     required property var modelData
     property var screen: modelData
 
+    // The window in front covers the bar on this screen.
+    readonly property bool covered: {
+      const toplevel = Hyprland.activeToplevel;
+      const window = toplevel?.wayland;
+      return (window?.fullscreen ?? false) && toplevel.workspace === Hyprland.focusedWorkspace && window.screens.includes(osdLoader.modelData);
+    }
+    readonly property bool wanted: osdLoader.covered && Services.OSD.showing
+
     active: false
 
-    Connections {
-      target: Services.OSD
-
-      function onShowRequested() {
-        if (!osdLoader.active)
-          osdLoader.active = true;
-
-        Qt.callLater(function () {
-          if (osdLoader.item)
-            osdLoader.item.show(); // qmllint disable missing-property
-        });
-      }
+    onWantedChanged: {
+      if (osdLoader.wanted)
+        osdLoader.active = true;
+      else
+        osdLoader.item?.hide(); // qmllint disable missing-property
     }
 
     sourceComponent: PanelWindow {
@@ -67,19 +67,11 @@ Variants {
 
       implicitWidth: Core.Style.osdWidth + (shadowRoom - Core.Style.spaceXS) * 2
       implicitHeight: Core.Style.osdHeight + (shadowRoom - Core.Style.spaceXS) * 2
-      visible: content.visible
 
-      function show() {
-        hideTimer.stop();
-        if (!content.visible) {
-          content.visible = true;
-          animator.show();
-        } else {
-          // A fresh update must cancel a fade-out before it unloads the window.
-          // Do not replay the entry animation for every volume/brightness step.
-          animator.setVisible();
-        }
-        hideTimer.restart();
+      Component.onCompleted: animator.show()
+
+      function hide() {
+        animator.hide();
       }
 
       Core.ShowHideAnimator {
@@ -92,22 +84,18 @@ Variants {
         hideDuration: Core.Style.duration(Core.Style.animNormal)
         showEasing: Core.Style.easeStandard
         hideEasing: Core.Style.easeExit
+        // Wanted again while it was going: a fresh level must not lose its window.
         onHideFinished: {
-          content.visible = false;
-          osdLoader.active = false;
+          if (osdLoader.wanted)
+            animator.setVisible();
+          else
+            osdLoader.active = false;
         }
-      }
-
-      Timer {
-        id: hideTimer
-        interval: Config.Config.osdDuration
-        onTriggered: animator.hide()
       }
 
       Item {
         id: content
         anchors.fill: parent
-        visible: false
 
         Components.Elevation {
           surface: osdBody

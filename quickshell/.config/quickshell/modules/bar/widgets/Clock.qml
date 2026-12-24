@@ -8,14 +8,17 @@ import "../../../services" as Services
 /**
 * Clock - the date and the time, and the way in to the calendar
 *
-* Left click opens the calendar panel.
+* Left click opens the calendar panel. `brief` leaves the date out, for the end of an
+* island that something else has.
 */
 Item {
   id: root
 
+  property bool brief: false
+
   signal calendarRequested
 
-  implicitWidth: content.implicitWidth + Core.Style.spaceXL * 2
+  implicitWidth: content.implicitWidth + (root.brief ? Core.Style.spaceM : Core.Style.spaceXL) * 2
   implicitHeight: Core.Style.widgetSize
 
   Row {
@@ -26,6 +29,7 @@ Item {
 
     Components.Text {
       anchors.verticalCenter: parent.verticalCenter
+      visible: !root.brief
       text: Services.Time.dateBrief
       color: Core.Theme.textDim
     }
