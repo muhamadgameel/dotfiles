@@ -15,15 +15,27 @@ import "../core" as Core
 *   animation.
 * - Opening one closes any other, without panels having to know about each other.
 * - IPC and global shortcuts have a single entry point.
-*
-* Panel ids are the plain names in modules/panels (see Panels.ids below).
 */
 Singleton {
   id: root
 
-  // Known panel ids. Kept here so IPC can validate a requested name and report
-  // what is available rather than silently doing nothing.
-  readonly property var ids: ["audio", "network", "bluetooth", "systemstats", "notifications", "media", "calendar", "power", "screenshot", "quicksettings", "wallpaper", "settings", "launcher"]
+  // Every panel by its id, with its file in modules/panels.
+  readonly property var files: ({
+      audio: "AudioPanel",
+      network: "NetworkPanel",
+      bluetooth: "BluetoothPanel",
+      systemstats: "SystemStatsPanel",
+      notifications: "NotificationCenter",
+      media: "MediaPanel",
+      calendar: "CalendarPanel",
+      power: "PowerPanel",
+      screenshot: "ScreenshotPanel",
+      quicksettings: "QuickSettingsPanel",
+      wallpaper: "WallpaperPanel",
+      settings: "SettingsPanel",
+      launcher: "LauncherPanel"
+    })
+  readonly property var ids: Object.keys(root.files)
 
   // Currently open panel id, or "" when none is open.
   property string openPanel: ""

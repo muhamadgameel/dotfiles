@@ -73,22 +73,6 @@ Variants {
 
     // === Panels (built on first open, torn down after the close animation) ===
 
-    readonly property var panelFiles: ({
-        audio: "AudioPanel",
-        network: "NetworkPanel",
-        bluetooth: "BluetoothPanel",
-        systemstats: "SystemStatsPanel",
-        notifications: "NotificationCenter",
-        media: "MediaPanel",
-        calendar: "CalendarPanel",
-        power: "PowerPanel",
-        screenshot: "ScreenshotPanel",
-        quicksettings: "QuickSettingsPanel",
-        wallpaper: "WallpaperPanel",
-        settings: "SettingsPanel",
-        launcher: "LauncherPanel"
-      })
-
     Variants {
       model: Services.Panels.ids
 
@@ -96,7 +80,7 @@ Variants {
         required property string modelData
 
         active: Services.Panels.isLoaded(modelData, barWindow.modelData)
-        source: Qt.resolvedUrl(`../panels/${barWindow.panelFiles[modelData]}.qml`)
+        source: Qt.resolvedUrl(`../panels/${Services.Panels.files[modelData]}.qml`)
       }
     }
   }

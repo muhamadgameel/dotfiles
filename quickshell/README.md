@@ -15,7 +15,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `services/scripts/` | The awk program behind the system monitor's app list, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the sliding panel frame. |
 | `modules/bar/` | `BarWindow` and the bar widgets. |
-| `modules/panels/` | The 11 sliding panels, and the power menu: a row in the middle of the screen with one key per action. |
+| `modules/panels/` | The 11 sliding panels, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
 | `modules/popups/` | The OSD, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |

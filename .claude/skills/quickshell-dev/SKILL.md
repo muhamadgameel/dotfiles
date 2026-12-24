@@ -31,12 +31,15 @@ Read when needed:
 | Adding | Touch |
 |---|---|
 | A system concern (state, a program to run) | One singleton `services/<Name>.qml` and a line in `services/qmldir`. Services import `core/` and `config/`, never `components/` or `modules/`. Run one-shot programs through `core/Command.qml` (`onDone: (code, out, err) =>`; code -1 means it could not start). |
-| A bar widget | `modules/bar/widgets/<Name>.qml`, on `BarButton` if it is a button, a line in its `qmldir`, its place in `modules/bar/Bar.qml`, a `barShow<Name>` flag in `config/Config.qml` and a row in `barWidgets` in `modules/panels/SettingsPanel.qml`. |
-| A panel | `modules/panels/<Name>Panel.qml` on `components/SlidingPanel`, a line in that `qmldir`, its id in `ids` in `services/Panels.qml`, and the id with its file name in `panelFiles` in `modules/bar/BarWindow.qml`. |
+| A bar widget | `modules/bar/widgets/<Name>.qml`, on `BarButton` if it is a button, its place in `modules/bar/Bar.qml`, a `barShow<Name>` flag in `config/Config.qml` and a row in `barWidgets` in `modules/panels/SettingsPanel.qml`. |
+| A panel | `modules/panels/<Name>Panel.qml` on `components/SlidingPanel`, and its id with that file name in `files` in `services/Panels.qml`. |
 | A setting | `config/Config.qml`: `readonly property … : Settings.get("key", default)`. Save it with `Config.Settings.set("key", value)`, which refuses a name `Config.qml` does not declare and a value of another type than the default: a misspelt name only shows as a warning in the log. `~/.local/state/quickshell/settings.json` holds only the values that differ from their default. |
 | A key | A name in `shortcuts` in `modules/ipc/Shortcuts.qml`; the bind is in Hyprland (the hyprland-lua skill). |
 | A `qs ipc` function | `modules/ipc/Ipc.qml`. Return a string that says what happened. |
 | An icon | A name in `core/Icons.qml`, read with `Core.Icons.get(name)`. Glyphs are private-use characters that tools drop silently: check the code point after writing one. |
+
+Only `core/`, `config/`, `services/` and `modules/ipc/` have a `qmldir`: the lint cannot
+follow a singleton without one. A new file anywhere else is found by itself.
 
 Then the docs: the IPC examples and the shortcut count in `quickshell/README.md`, and the
 keybind table in `hypr/README.md`.
