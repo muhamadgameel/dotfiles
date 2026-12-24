@@ -83,7 +83,8 @@ over on a USB stick.
    `install` asks for sudo once, then works through its steps in order:
    pacman (multilib, coloured output and verbose package lists, mirrors),
    packages, stow, AUR (it builds yay first), system files, user settings,
-   services.
+   services. Whatever fails is marked "not fixed" and the rest goes on: run
+   `./setup.sh install` again for what is left. Ctrl+C stops all of it.
 3. Reboot, so zram, the new initramfs and the audio settings apply. The login
    screen starts Hyprland through uwsm. If it can't start itself, a text login
    takes its place and gives a shell; `journalctl -t greeter` says why.
@@ -174,7 +175,8 @@ failed passwords, instead of ten minutes after three.
 every start. To pick the LTS kernel, tap Space again and again from power-on
 until the menu shows. Holding it down isn't enough: in a virtual machine the
 firmware mostly missed a held key. From a running system,
-`systemctl reboot --boot-loader-entry=arch-lts.conf` starts it once, and
+`systemctl reboot --boot-loader-entry=arch-lts.conf` starts it once (`=help`
+lists the names: archinstall gives its own entry another one), and
 `sudo bootctl set-timeout ''` brings the menu back for good.
 
 **Firewall.** Networks use the public zone unless you trust them. List the

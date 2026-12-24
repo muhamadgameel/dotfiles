@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# fresh-install - run setup.sh on a pretend new machine: check, install -y, reboot, check.
+#
+#   fresh-install [group...]                     default: the groups setup.sh picks itself
+#   FAIL="chsh waydroid-image" fresh-install     these commands or packages fail
+#
+# Nothing is installed or changed: bubblewrap gives it an empty home, a copy of /etc set
+# back to a new system's, no network and no system bus. A command exists only once
+# "pacman" has installed its package, going by this machine's package database, so every
+# listed package has to be installed here. stow, git, dconf and xfconf-query are the real
+# ones; pacman, yay, sudo, systemctl and the like only keep a record in $S.
+set -euo pipefail
+
+S=/tmp/fresh
+FAIL=" ${FAIL:-} "
+self=$(realpath "$0") name=$(basename "$0")
+fails() { [[ $FAIL == *" $1 "* ]] && echo "$1: pretend failure" >&2; }
+has() { grep -qxF -- "$2" "$S/$1"; }
+var() { printf '\7\0\0\0%s\0' "$2" | iconv -f UTF-8 -t UTF-16LE | tail -c +5 >"/sys/firmware/efi/efivars/$1-0"; }
+
+add_packages() { # with what they depend on
+  local p f
+  for p; do pactree -lu "$p" 2>/dev/null || echo "$p"; done | sort -u | comm -23 - <(sort "$S/have") >"$S/new"
+  cat "$S/new" >>"$S/have"
+  { xargs -r pacman-real -Qlq <"$S/new" 2>/dev/null || true; } | { grep -E '^/usr/(bin|lib/systemd)/.*[^/]$' || true; } | while read -r f; do
+    if [[ $f != /usr/bin/* ]]; then
+      basename "$f" >>"$S/units"
+    elif [[ ${f##*/} =~ ^(yay|pkgfile|code|rustup)$ ]]; then
+      ln -sf "$self" "$S/bin/${f##*/}"
+    elif [[ ! -e $S/fake/${f##*/} ]]; then
+      ln -sf "$f" "$S/bin/${f##*/}"
+    fi
+  done
+  if grep -qx gamemode "$S/new"; then echo gamemode:x:59967: >>/etc/group; fi
+}
+
+case $name in
+  sudo)
+    [[ $1 == -* ]] || AS_ROOT=1 exec "$@"
+    exit
+    ;;
+  pacman)
+    op=$1
+    shift
+    names=()
+    for a; do [[ $a == -* ]] || names+=("$a"); done
+    case $op in
+      -T) for p in "${names[@]}"; do has have "$p" || echo "$p"; done ;;
+      -Syu)
+        for p in "${names[@]}"; do ! fails "$p" || exit 1; done
+        printf '%s\n' "${names[@]}" >>"$S/explicit"
+        add_packages "${names[@]}"
+        ;;
+      -D) printf '%s\n' "${names[@]}" >>"$S/explicit" ;;
+      -Qqd) sort -u "$S/have" | comm -23 - <(sort -u "$S/explicit") ;;
+      -Qqe) sort -u "$S/explicit" ;;
+      -Q) has have "${names[0]}" ;;
+    esac
+    exit
+    ;;
+  yay)
+    case $1 in
+      -Pg) cat "$S/yay" 2>/dev/null ;;
+      --save) echo '"cleanAfter": true' >"$S/yay" ;;
+      -S) # builds what it can and fails at the end, like yay
+        rc=0
+        for p in "${@:2}"; do
+          [[ $p != -* ]] || continue
+          if fails "$p"; then rc=1; else pacman -Syu "$p"; fi
+        done
+        exit $rc
+        ;;
+    esac
+    exit
+    ;;
+  makepkg)
+    pacman -Syu yay
+    exit
+    ;;
+  git)
+    [[ $1 == clone ]] || exec /usr/bin/git "$@"
+    exit
+    ;;
+  systemctl)
+    [[ $1 != --user ]] || shift
+    case $1 in
+      is-enabled) has enabled "$3" ;;
+      is-active) exit 3 ;;
+      cat) has units "$2" || [[ -e $HOME/.config/systemd/user/${2/@*./@.} ]] ;;
+      enable) printf '%s\n' "${*: -1}" "${*: -1}.service" >>"$S/enabled" ;;
+    esac
+    exit
+    ;;
+  usermod) # -aG gamemode <user>
+    grep -q "^$2:" /etc/group || { echo "usermod: group '$2' does not exist" >&2 && exit 6; }
+    sed -i "/^$2:/s/\$/$3/" /etc/group
+    exit
+    ;;
+  chsh)
+    ! fails chsh || exit 1
+    [[ -n ${AS_ROOT:-} ]] || { echo "chsh: asks for a password that nobody types" >&2 && exit 1; }
+    sed -i "/^$USER:/s|[^:]*\$|$2|" /etc/passwd
+    exit
+    ;;
+  bootctl) var LoaderConfigTimeout "$2" && exit ;;
+  pkgfile) touch /var/cache/pkgfile/core.files && exit ;;
+  code | rustup)
+    fails "$name" && exit 1
+    touch "$S/$name"
+    case "$*" in
+      --list-extensions | *--installed) cat "$S/$name" ;;
+      default*) ;;
+      *) printf '%s\n' "${@:2}" >>"$S/$name" ;;
+    esac
+    exit
+    ;;
+  mkinitcpio | sysctl | locale-gen | nmcli | busctl) if fails "$name"; then exit 1; else exit 0; fi ;;
+esac
+
+if [[ ${1:-} == --reboot ]]; then
+  var LoaderEntries "$(ls /boot/loader/entries)"
+  exit
+fi
+
+# --- outside the sandbox -------------------------------------------------------
+if [[ ${1:-} != --inside ]]; then
+  repo=$(realpath "$(dirname "$self")/../../../..")
+  exec bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --tmpfs /boot \
+    --tmpfs /usr/local --tmpfs /var/cache/pkgfile --tmpfs /sys/firmware/efi/efivars --tmpfs "$HOME" \
+    --ro-bind /etc /tmp/etc-real --tmpfs /etc --ro-bind "$repo" "$HOME/Projects/dotfiles" \
+    --unshare-net --unshare-pid --die-with-parent --clearenv --chdir "$HOME/Projects/dotfiles" \
+    --setenv HOME "$HOME" --setenv USER "$USER" --setenv TERM linux --setenv FAIL "$FAIL" --setenv LANG C.UTF-8 \
+    --setenv PATH /usr/bin --setenv XDG_RUNTIME_DIR /run ${1:+--setenv SETUP_GROUPS "$*"} \
+    /usr/bin/bash "$HOME/Projects/dotfiles/.claude/skills/setup-and-stow/scripts/fresh-install" --inside
+fi
+
+# --- inside: build the machine ---------------------------------------------------
+export PATH=/usr/bin
+mkdir -p $S/{fake,bin} /boot/loader/entries
+touch $S/{have,explicit,enabled,units}
+cp -R /tmp/etc-real/. /etc/ 2>/dev/null || true
+chmod -R u+w /etc
+find setup/system/etc -type f -printf '/etc/%P\0' | xargs -0 rm -f
+sed -i -e 's/^\(Color\|VerbosePkgLists\)/#\1/' -e '/^\[multilib\]/,/^Include/s/^/#/' /etc/pacman.conf
+sed -i 's/^\(deny\|unlock_time\) =/# &/' /etc/security/faillock.conf
+sed -i "/^$USER:/s|[^:]*\$|/usr/bin/bash|" /etc/passwd
+sed -i /^gamemode:/d /etc/group
+rm -f /etc/resolv.conf
+printf 'LANG=en_US.UTF-8\n' >/etc/locale.conf
+sed -i 's/^en_US/#&/' /etc/locale.gen
+printf 'title Arch Linux\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions root=x\n' >/boot/loader/entries/a_linux.conf
+var LoaderEntries a_linux.conf
+for f in sudo pacman makepkg git systemctl usermod chsh bootctl mkinitcpio sysctl locale-gen nmcli busctl; do ln -s "$self" "$S/fake/$f"; done
+ln -s /usr/bin/pacman "$S/fake/pacman-real"
+export PATH=$S/fake:$S/bin:/usr/bin
+add_packages base linux linux-firmware linux-lts networkmanager sudo git efibootmgr
+echo "$(wc -l <$S/have) packages on the pretend machine"
+export PATH=$S/fake:$S/bin
+
+# --- run ---------------------------------------------------------------------
+{ ./setup.sh || true; } | tail -1
+# shellcheck disable=SC2016 # the inner bash expands it
+/usr/bin/dbus-run-session --dbus-daemon=/usr/bin/dbus-daemon -- bash -euo pipefail -c '
+  rc=0
+  ./setup.sh install -y || rc=$?
+  printf "\n== install ended with %s. After a reboot, still missing:\n" "$rc"
+  "$0" --reboot
+  { ./setup.sh || true; } | grep "^  x" || echo "  nothing"' "$self"

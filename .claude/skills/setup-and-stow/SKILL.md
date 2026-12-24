@@ -54,11 +54,25 @@ A new item shows as missing on this machine until the owner runs its step.
   the global `mode`, and bash looks variables up through the callers: a `local mode` in a fix
   makes check mode run the real command. The same goes for the other globals at the top of
   `setup.sh`.
-- After an edit to a fix, run the check with a stand-in `sudo` that only logs first on
-  PATH, then the plain `./setup.sh`.
-- `item` runs the check again after the fix and stops everything when it still fails. So a
-  check must read what the fix changes, at once: not this login's groups, and nothing that
-  only a reboot refreshes.
+- After an edit to `setup.sh`, run it on a pretend new machine, then the plain
+  `./setup.sh`. Never try `install` itself outside that sandbox, not even with a wrong
+  argument: it asks for sudo.
+
+  ```bash
+  .claude/skills/setup-and-stow/scripts/fresh-install                     # check, install -y, reboot, check
+  FAIL="chsh steam" .claude/skills/setup-and-stow/scripts/fresh-install   # those two fail
+  ```
+
+  It ends with what is still missing, which should be nothing. A new command that needs
+  root or a running service gets a stand-in there.
+- `item` runs the check again after the fix. When that still fails, or any command under
+  `run` did, the item counts as not fixed and the next one gets its turn. So a check must
+  read what the fix changes, at once: not this login's groups, and nothing that only a
+  reboot refreshes.
+- errexit is off inside a fix. Where one command must not run after another failed, join
+  them with `&&`, as `resolv_fix` does.
+- A check for something that belongs to an optional package passes when its tool is not
+  there: `SETUP_GROUPS="base dev"` has no Thunar.
 - A check that reads a command's output captures it first
   (`have=$(cmd) && [[ $have == *x* ]]`). The script sets `pipefail`, and `cmd | grep -q x`
   fails when grep stops reading before `cmd` has finished writing.

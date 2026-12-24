@@ -6,7 +6,8 @@
 # Usage
 #   ./setup.sh [check]               report what is missing; changes nothing
 #   ./setup.sh install [-y] [step]   fix what check reports, asking per item;
-#                                    -y answers yes and passes --noconfirm on
+#                                    -y answers yes and passes --noconfirm on.
+#                                    What fails is counted, and the rest goes on
 #   ./setup.sh lint                  syntax and style checks for the repo
 #   ./setup.sh stale                 name the listed packages that the repositories
 #                                    or the AUR no longer have; needs the network
@@ -28,8 +29,9 @@
 set -Eeuo pipefail
 cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 trap 'die "failed at line $LINENO"' ERR
+trap 'exit 130' INT # pacman and yay catch Ctrl+C, and the next item would start
 
-mode=check yes=0 ok=0 fixed=0 missing=0 warned=0 reboot=0 steps=()
+mode=check yes=0 ok=0 fixed=0 missing=0 warned=0 reboot=0 broke=0 steps=()
 
 # The groups for this machine's CPU and for each graphics card's vendor.
 hardware() {
@@ -79,7 +81,10 @@ warn() {
 }
 run() {
   printf '      %s%s %s%s\n' "$dim" "$i_run" "$*" "$reset"
-  [[ $mode == check ]] || "$@"
+  [[ $mode == check ]] || "$@" || {
+    broke=1
+    return 1
+  }
 }
 confirm() {
   ((yes)) && return
@@ -112,10 +117,14 @@ item() {
     missing=$((missing + 1))
     return
   fi
-  $3
-  $2 || die "$1: still missing after the fix"
-  printf '  %s%s %s fixed%s\n' "$green" "$i_ok" "$1" "$reset"
-  fixed=$((fixed + 1))
+  broke=0
+  if $3 && $2 && ((broke == 0)); then
+    printf '  %s%s %s fixed%s\n' "$green" "$i_ok" "$1" "$reset"
+    fixed=$((fixed + 1))
+  else
+    printf '  %s%s %s not fixed%s\n' "$red" "$i_miss" "$1" "$reset"
+    missing=$((missing + 1))
+  fi
 }
 
 # --- packages -----------------------------------------------------------------
@@ -186,8 +195,10 @@ stowed() {
 stow_all() {
   [[ $mode == install ]] || stow_pending $(packages) | sed 's/^/      /'
   run mkdir -p "${real_dirs[@]}"
-  run stow -d "$PWD" -t "$HOME" -S $(packages) ||
-    die "move the conflicting files aside, or stow --adopt them and review with git diff"
+  run stow -d "$PWD" -t "$HOME" -S $(packages) || {
+    warn "move the conflicting files aside, or stow --adopt them and review with git diff"
+    return 1
+  }
 }
 
 # A real ~/.gitconfig holds your identity, and `git config --global` writes there
@@ -246,11 +257,12 @@ loader_var() { tail -c +5 /sys/firmware/efi/efivars/"$1"-* 2>/dev/null | iconv -
 
 # systemd-boot has no entry for linux-lts until one is written; copy the
 # linux entry's options, which carry this machine's root partition.
-lts_ok() { ! pacman -Q linux-lts >/dev/null 2>&1 || [[ $(loader_var LoaderEntries) == *lts* ]]; }
+lts_new=0
+lts_ok() { ((lts_new)) || ! pacman -Q linux-lts >/dev/null 2>&1 || [[ $(loader_var LoaderEntries) == *lts* ]]; }
 # shellcheck disable=SC2016 # expanded by the root shell
 lts_add() {
   run sudo sh -c 'src=$(grep -ls "vmlinuz-linux\$" /boot/loader/entries/*.conf | head -1) && [ -n "$src" ] &&
-    sed -e "s/^title .*/title Arch Linux (LTS)/" -e "s/vmlinuz-linux\$/vmlinuz-linux-lts/" -e "s/initramfs-linux\.img/initramfs-linux-lts.img/" "$src" > /boot/loader/entries/arch-lts.conf'
+    sed -e "s/^title .*/title Arch Linux (LTS)/" -e "s/vmlinuz-linux\$/vmlinuz-linux-lts/" -e "s/initramfs-linux\.img/initramfs-linux-lts.img/" "$src" > /boot/loader/entries/arch-lts.conf' && lts_new=1 reboot=1
 }
 # Overrides the timeout in loader.conf.
 menu_ok() { [[ $(loader_var LoaderConfigTimeout) == menu-hidden ]]; }
@@ -261,11 +273,12 @@ pkgfile_fill() { run sudo pkgfile --update; }
 
 # --- user ---------------------------------------------------------------------
 
-gamemode_ok() { [[ " $(id -nG) " == *" gamemode "* ]]; }
+# Asked by name: this login keeps the groups it started with.
+gamemode_ok() { ! getent group gamemode >/dev/null || [[ " $(id -nG "$USER") " == *" gamemode "* ]]; }
 gamemode_join() { run sudo usermod -aG gamemode "$USER"; }
 zsh_ok() { [[ $(getent passwd "$USER" | cut -d: -f7) == */zsh ]]; }
-zsh_use() { run chsh -s /usr/bin/zsh; }
-gtk_ok() { ! grep -qvxFf <(dconf dump /org/gnome/desktop/interface/) setup/dconf/interface.ini; }
+zsh_use() { run sudo chsh -s /usr/bin/zsh "$USER"; }
+gtk_ok() { ! command -v dconf >/dev/null || ! grep -qvxFf <(dconf dump /org/gnome/desktop/interface/) setup/dconf/interface.ini; }
 gtk_set() { run sh -c 'dconf load /org/gnome/desktop/interface/ < setup/dconf/interface.ini'; }
 thunar_prefs=(
   "thunar /misc-single-click bool true"
@@ -276,6 +289,7 @@ thunar_prefs=(
   "thunar-volman /automount-media/enabled bool true"
 )
 thunar_ok() {
+  command -v xfconf-query >/dev/null || return 0
   local pref c p v
   for pref in "${thunar_prefs[@]}"; do
     read -r c p _ v <<<"$pref"
@@ -291,6 +305,7 @@ thunar_set() {
 }
 home_dirs=(TEMPLATES PUBLICSHARE MUSIC VIDEOS)
 dirs_ok() {
+  command -v xdg-user-dir >/dev/null || return 0
   local d p
   for d in "${home_dirs[@]}"; do
     p=$(xdg-user-dir "$d")
@@ -362,9 +377,9 @@ unit_on() { if [[ $1 == user ]]; then run systemctl --user enable "$2"; else run
 # the stub, and the stub exists only while resolved runs: start it first.
 resolv_ok() { [[ $(readlink /etc/resolv.conf) == /run/systemd/resolve/stub-resolv.conf ]]; }
 resolv_fix() {
-  run sudo systemctl enable --now systemd-resolved
-  run sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
-  run sudo systemctl reload NetworkManager
+  run sudo systemctl enable --now systemd-resolved &&
+    run sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf &&
+    run sudo systemctl reload NetworkManager
 }
 
 # --- moving box ---------------------------------------------------------------
@@ -417,7 +432,7 @@ lint_one() { # lint_one <label> <command...>
   fi
 }
 lint() {
-  local f sh=(setup.sh quickshell/.config/quickshell/qs-fmt quickshell/.config/quickshell/services/scripts/*.sh setup/system/etc/NetworkManager/dispatcher.d/* setup/system/usr/local/bin/* .claude/skills/*/scripts/qs*)
+  local f sh=(setup.sh quickshell/.config/quickshell/qs-fmt quickshell/.config/quickshell/services/scripts/*.sh setup/system/etc/NetworkManager/dispatcher.d/* setup/system/usr/local/bin/* .claude/skills/*/scripts/{qs*,fresh-install})
   for f in shellcheck shfmt stylua zsh; do
     command -v $f >/dev/null || {
       printf '%s%s setup: lint needs %s%s\n' "$red" "$i_miss" "$f" "$reset" >&2
@@ -464,7 +479,13 @@ case ${1:-check} in
   install)
     mode=install
     shift
-    for a; do if [[ $a == -y ]]; then yes=1; else steps+=("$a"); fi; done
+    for a; do
+      case $a in
+        -y) yes=1 ;;
+        pacman | packages | stow | aur | system | user | services) steps+=("$a") ;;
+        *) die "no step called $a (try --help)" ;;
+      esac
+    done
     ;;
   lint | stale) if $1; then exit 0; else exit 1; fi ;;
   pack | unpack)
@@ -484,7 +505,12 @@ if [[ $(uname -s) == Darwin ]]; then
 else
   [[ -e /etc/arch-release ]] || die "this is for Arch Linux and macOS"
   ((EUID != 0)) || die "run it as your user; it uses sudo where needed"
-  [[ $mode == check ]] || sudo -v
+  for g in "${groups[@]}"; do [[ -r setup/packages/$g.txt ]] || die "no package group called $g"; done
+  if [[ $mode == install ]]; then
+    sudo -v
+    # Downloads and builds outlast sudo's memory, and a prompt nobody answers fails the item.
+    while sleep 60 && kill -0 $$ && sudo -nv; do :; done &>/dev/null &
+  fi
 
   if want pacman; then
     step $'\uf1b3' pacman
@@ -574,6 +600,6 @@ else
   fi
 fi
 
-if ((reboot)) && [[ $mode == install ]]; then warn "reboot to apply the modprobe and zram changes"; fi
+if ((reboot)) && [[ $mode == install ]]; then warn "reboot to apply all of it"; fi
 summary
 ((missing == 0)) || exit 1
