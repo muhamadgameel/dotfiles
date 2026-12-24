@@ -57,6 +57,8 @@ Rectangle {
   // === Text Input ===
   TextInput {
     id: textInput
+
+    activeFocusOnTab: true
     anchors.fill: parent
     anchors.leftMargin: Core.Style.spaceS
     anchors.rightMargin: Core.Style.spaceS

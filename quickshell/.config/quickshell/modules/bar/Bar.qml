@@ -30,6 +30,25 @@ Rectangle {
   // only names it, and BarWindow does the routing.
   signal panelRequested(string panelId)
 
+  // The widget a panel belongs to, as { x, width }: its frame grows out of that. The
+  // quick settings button stands in for one that has none, or whose widget is hidden.
+  function place(id) {
+    const own = ({
+        audio: volume,
+        media: media,
+        network: network,
+        bluetooth: bluetooth,
+        systemstats: stats,
+        notifications: bell,
+        calendar: clock
+      })[id];
+    const widget = own?.visible ? own : quick;
+    return {
+      x: widget.mapToItem(root, 0, 0).x,
+      width: widget.width
+    };
+  }
+
   color: Core.Theme.barBg
 
   Behavior on color {
@@ -135,6 +154,8 @@ Rectangle {
 
     BarGroup {
       Widgets.Volume {
+        id: volume
+
         visible: Config.Config.barShowVolume
         onPanelRequested: root.panelRequested("audio")
       }
@@ -146,16 +167,22 @@ Rectangle {
       }
 
       Widgets.Media {
+        id: media
+
         visible: Config.Config.barShowMedia && Services.Media.hasPlayer
         onPanelRequested: root.panelRequested("media")
       }
 
       Widgets.Network {
+        id: network
+
         visible: Config.Config.barShowNetwork
         onPanelRequested: root.panelRequested("network")
       }
 
       Widgets.Bluetooth {
+        id: bluetooth
+
         visible: Config.Config.barShowBluetooth
         onPanelRequested: root.panelRequested("bluetooth")
       }
@@ -163,6 +190,8 @@ Rectangle {
 
     BarGroup {
       Widgets.SystemStats {
+        id: stats
+
         visible: Config.Config.barShowSystemStats
         onPanelRequested: root.panelRequested("systemstats")
       }
@@ -176,11 +205,15 @@ Rectangle {
 
     BarGroup {
       Widgets.NotificationBell {
+        id: bell
+
         visible: Config.Config.barShowNotification
         onPanelRequested: root.panelRequested("notifications")
       }
 
       Widgets.BarButton {
+        id: quick
+
         icon: "dashboard"
         tooltipText: "Quick settings"
         onClicked: root.panelRequested("quicksettings")

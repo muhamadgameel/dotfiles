@@ -111,8 +111,8 @@ not from the code.
 ## A real panel, out of sight
 
 On a headless output (the hyprland-lua skill,
-"A screen nobody sees"), start the rig with `QSRIG_PLATFORM=wayland`, put the panel in
-`Scene.qml` and call
+"A screen nobody sees"), start the rig with `QSRIG_PLATFORM=wayland`, put a
+`PanelFrame` with the panel's id as `first` in `Scene.qml` and call
 `Services.Panels.open("<id>", Quickshell.screens.find(s => s.name === "<output>"))`.
 `grim -o <output>` captures it with the real icons and the real scroll area.
 

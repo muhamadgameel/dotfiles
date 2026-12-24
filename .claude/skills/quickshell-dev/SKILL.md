@@ -35,7 +35,7 @@ Read when needed:
 |---|---|
 | A system concern (state, a program to run) | One singleton `services/<Name>.qml` and a line in `services/qmldir`. Services import `core/` and `config/`, never `components/` or `modules/`. Run one-shot programs through `core/Command.qml` (`onDone: (code, out, err) =>`; code -1 means it could not start). |
 | A bar widget | `modules/bar/widgets/<Name>.qml`, on `BarButton` if it is a button, its place in `modules/bar/Bar.qml`, a `barShow<Name>` flag in `config/Config.qml` and a row in `barWidgets` in `modules/panels/SettingsPanel.qml`. |
-| A panel | `modules/panels/<Name>Panel.qml` on `components/SlidingPanel`, and its id with that file name in `files` in `services/Panels.qml`. |
+| A panel | `modules/panels/<Name>Panel.qml` on `components/Page`, and its id with that file name in `files` in `services/Panels.qml`. If a bar widget opens it, the widget goes in `place()` in `modules/bar/Bar.qml`, so that the panel grows out of it. |
 | A setting | `config/Config.qml`: `readonly property … : Settings.get("key", default)`. Save it with `Config.Settings.set("key", value)`, which refuses a name `Config.qml` does not declare and a value of another type than the default: a misspelt name only shows as a warning in the log. `~/.local/state/quickshell/settings.json` holds only the values that differ from their default. |
 | A key | A name in `shortcuts` in `modules/ipc/Shortcuts.qml`; the bind is in Hyprland (the hyprland-lua skill). |
 | A `qs ipc` function | `modules/ipc/Ipc.qml`. Return a string that says what happened. |
@@ -52,7 +52,8 @@ keybind table in `hypr/README.md`.
 
 Look in `components/` first; each file opens with what it is for.
 
-- **Frames:** `SlidingPanel` (header, pinned part, scrolling body, footer), `Card`,
+- **Frames:** `Page` (what a panel is made of: header, pinned part, scrolling body,
+  footer; `modules/panels/PanelFrame.qml` is the window around it), `Card`,
   `Elevation` (a shadow with no texture; never put `layer.enabled` on a big surface).
 - **Controls:** `Button`, `Tile`, `Toggle`, `Segmented`, `Slider`, `BarSlider`, `TextField`,
   `QuickToggle`, `ForgetButton`, `WheelSteps`, `FocusRing`. What can't be undone asks
@@ -158,8 +159,9 @@ qsrig stop  <scratch>/rig
 - After a rename, a move or a removal, compile every file, panels included. Nothing shows
   on the screen: `QSRIG_PLATFORM=wayland qsrig start <rig>`, then `qsrig load <rig>`.
 - The bar, panels, pop-ups and OSD do not load offscreen, because they are
-  `PanelWindow`s. Lift the part under test into `Scene.qml`, or put a window-less
-  stand-in with the same properties over `components/SlidingPanel.qml` in the copy.
+  `PanelWindow`s. A panel is a `Page`, which is an ordinary item: put it in `Scene.qml`.
+  For the frame or another window, take over `windowless()` from `scripts/gallery`, which
+  turns a `PanelWindow` into an item in the copy.
 
 ## Format and lint
 

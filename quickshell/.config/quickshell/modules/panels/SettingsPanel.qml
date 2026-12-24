@@ -15,7 +15,7 @@ import "../../services" as Services
 * fixed steps rather than a slider: it drives panelWidth, the padding and every
 * font, so a drag would resize the panel under the pointer.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "settings"

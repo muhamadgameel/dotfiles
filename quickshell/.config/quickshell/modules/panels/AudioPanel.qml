@@ -13,7 +13,7 @@ import "../../services" as Services
 *
 * Devices sit under their bar as chips, and only when there is a choice.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "audio"

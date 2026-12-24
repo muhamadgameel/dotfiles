@@ -6,13 +6,14 @@ import Quickshell
 import "../core" as Core
 
 /**
-* Panels - registry of which sliding panel is open, and where
+* Panels - registry of which panel is open, and where
 *
 * Exactly one panel is open at a time, on one screen. Centralising that here
 * means:
 *
 * - A panel is instantiated only while it is open, and through its close
 *   animation.
+* - A panel can open another one over itself (push), with a way back.
 * - Opening one closes any other, without panels having to know about each other.
 * - IPC and global shortcuts have a single entry point.
 */
@@ -37,8 +38,15 @@ Singleton {
     })
   readonly property var ids: Object.keys(root.files)
 
-  // Currently open panel id, or "" when none is open.
-  property string openPanel: ""
+  // These two have a window of their own. The others are pages of a PanelFrame.
+  readonly property var ownWindow: ["power", "launcher"]
+
+  // The open panels: the one the frame opened with, and what was opened over it.
+  property var path: []
+  readonly property string rootPanel: root.path[0] ?? ""
+
+  // The panel on top, or "" when none is open.
+  readonly property string openPanel: root.path[root.path.length - 1] ?? ""
 
   // The screen the open panel belongs to.
   property var targetScreen: null
@@ -46,21 +54,22 @@ Singleton {
   // What the open panel starts with. Only the launcher takes one: its first characters.
   property string argument: ""
 
-  // The open panel's width. SlidingPanel sets it.
-  property int openPanelWidth: Core.Style.panelWidth
+  // Where the open panel's left and right edges are on its screen. PanelFrame sets them.
+  property int openPanelLeft: 0
+  property int openPanelRight: 0
 
-  // Panel id whose window should still exist. Lags openPanel until the panel
+  // Panel id whose window should still exist. Lags rootPanel until the panel
   // reports that its close animation has finished (release()), so it is not
   // torn down mid-slide.
   property string retainedPanel: ""
 
   // Whether the pointer is over the shell's own surfaces, maintained by
-  // SlidingPanel and BarWindow. One flag each, so moving between them cannot
+  // PanelFrame and BarWindow. One flag each, so moving between them cannot
   // race a single shared one. dismiss() is the only reader.
   property bool pointerOverPanel: false
   property bool pointerOverBar: false
 
-  // === Queries used by the bar and by SlidingPanel ===
+  // === Queries used by the bar and by the panels ===
 
   /**
   * Whether this panel should be *visible* on this screen.
@@ -70,13 +79,13 @@ Singleton {
   }
 
   /**
-  * Whether this panel should be *instantiated* on this screen. True while it is
-  * open and for the duration of its close animation.
+  * Whether the window that opens with this panel should be *instantiated* on this
+  * screen. True while it is open and for the duration of its close animation.
   */
   function isLoaded(id, screen) {
     if (targetScreen !== null && targetScreen !== screen)
       return false;
-    return openPanel === id || retainedPanel === id;
+    return rootPanel === id || retainedPanel === id;
   }
 
   // === Commands ===
@@ -91,12 +100,31 @@ Singleton {
       targetScreen = screen;
 
     root.argument = argument ?? "";
-    openPanel = id;
+    path = [id];
     return true;
   }
 
+  /**
+  * Open a panel over the open one, in the same frame. One with a window of its own
+  * takes over instead.
+  */
+  function push(id) {
+    if (root.path.length === 0 || root.ownWindow.includes(id) || !ids.includes(id))
+      return root.open(id);
+    path = [...root.path, id];
+    return true;
+  }
+
+  // One panel back, or closed from the first.
+  function back() {
+    if (root.path.length > 1)
+      path = root.path.slice(0, -1);
+    else
+      close();
+  }
+
   function close() {
-    openPanel = "";
+    path = [];
     pointerOverPanel = false;
   }
 
@@ -130,7 +158,7 @@ Singleton {
   * down. Ignored if that panel has been reopened, or another one has taken over.
   */
   function release(id) {
-    if (retainedPanel === id && openPanel !== id) {
+    if (retainedPanel === id && rootPanel !== id) {
       retainTimer.stop();
       retainedPanel = "";
     }
@@ -146,10 +174,10 @@ Singleton {
     return open(id, screen, argument);
   }
 
-  onOpenPanelChanged: {
-    if (openPanel !== "") {
+  onRootPanelChanged: {
+    if (rootPanel !== "") {
       retainTimer.stop();
-      retainedPanel = openPanel;
+      retainedPanel = rootPanel;
     } else {
       retainTimer.restart();
     }

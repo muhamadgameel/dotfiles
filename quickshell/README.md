@@ -1,6 +1,6 @@
 # Quickshell
 
-The desktop shell: the bar, the sliding panels, the OSD, notifications and the
+The desktop shell: the bar, the panels, the OSD, notifications and the
 tooltip, written in QML for Quickshell 0.3.2. It runs as a systemd user unit.
 Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 
@@ -13,9 +13,9 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
 | `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, screenshots, system stats and the keys Hyprland has bound. Two are not singletons: the system monitor makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
 | `services/scripts/` | The awk program behind the system monitor's app list, and the Python one behind the launcher's emoji. |
-| `components/` | Reusable controls: buttons, toggles, sliders, cards and the sliding panel frame. |
+| `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow` and the bar widgets. |
-| `modules/panels/` | The 11 sliding panels, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
+| `modules/panels/` | The 11 panels, the frame they open in, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
 | `modules/popups/` | The OSD, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |
@@ -146,7 +146,7 @@ switch. GTK 3 apps take their dark look from the `gnome-themes-extra` package.
 qs ipc call panel toggle audio          # audio, network, bluetooth, systemstats, notifications,
                                         # media, calendar, power, screenshot, quicksettings,
                                         # wallpaper, settings, launcher
-qs ipc call panel closeNow              # no slide; hypridle calls it before locking
+qs ipc call panel closeNow              # no animation; hypridle calls it before locking
 qs ipc call theme set tokyo-night       # catppuccin-mocha, catppuccin-macchiato,
                                         # catppuccin-latte, tokyo-night, tokyo-night-storm,
                                         # gruvbox, nord, everforest, rose-pine, kanagawa
@@ -169,6 +169,11 @@ Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 Every panel works from the keyboard: Tab goes from one control to the next, Enter
 or Space clicks it, the left and right arrows move a bar such as the volume by
 5%, and Escape closes the panel.
+
+A panel grows out of the widget it belongs to: the calendar under the clock, and
+one without a widget under the quick settings button. What Quick Settings opens,
+such as the network panel, takes its place in the same window; the arrow in its
+header or Backspace goes back.
 
 The notification panel lists what arrived, one stack of cards per app: urgent
 ones on top until removed, then New, since the panel was last closed, and

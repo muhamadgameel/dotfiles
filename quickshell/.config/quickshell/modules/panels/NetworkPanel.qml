@@ -14,7 +14,7 @@ import "../../services" as Services
 * The connection and the saved networks in range are tiles. Everyone else's
 * networks sit in a list that opens by itself when nothing is connected.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "network"

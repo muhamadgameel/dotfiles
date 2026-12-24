@@ -24,7 +24,7 @@ import "../../services" as Services
 * - Disk: space, and read and write history
 * The last lines are network and disk activity, and the battery.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "systemstats"

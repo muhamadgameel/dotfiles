@@ -16,7 +16,7 @@ import "../../services" as Services
 * their app's colour and show more of their text; seen ones are grey and short.
 * What a stack does not show is named on the edge under it.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "notifications"

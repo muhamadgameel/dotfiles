@@ -12,21 +12,20 @@ import "../../services" as Services
 /**
 * QuickSettingsPanel - the everyday toggles and sliders in one place
 *
-* Tap a tile to toggle its setting. The chevron on a tile hands off to the full
-* panel for that setting - opening a panel replaces this one, so there is no
-* back-stack to manage.
+* Tap a tile to toggle its setting. The chevron on a tile opens the full panel for that
+* setting in the same frame, with a way back here.
 *
 * The sliders here would otherwise raise the OSD on every step of a drag, on
 * top of the panel that is already showing the value; Audio and Brightness skip
 * the OSD while this panel is open.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "quicksettings"
 
   function _openPanel(id) {
-    Services.Panels.open(id, root.screen);
+    Services.Panels.push(id);
   }
 
   onOpened: Services.ChargeLimit.refresh()

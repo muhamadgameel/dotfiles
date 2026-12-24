@@ -18,7 +18,7 @@ import "../../services" as Services
 * as tracks change. A cover with no usable colour (near-black, greyscale) falls
 * back to the theme accent. Other players are listed under the card.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "media"

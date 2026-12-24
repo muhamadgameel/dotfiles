@@ -13,7 +13,7 @@ import "../../services" as Services
 *
 * The panel closes before the capture runs, so it never ends up in the shot.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "screenshot"

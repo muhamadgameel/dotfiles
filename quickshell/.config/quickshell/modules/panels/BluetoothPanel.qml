@@ -14,7 +14,7 @@ import "../../services" as Services
 * Known devices are tiles, shown while the radio is off too. Pairing is its own
 * section, and the radio scans only while that section is open.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "bluetooth"

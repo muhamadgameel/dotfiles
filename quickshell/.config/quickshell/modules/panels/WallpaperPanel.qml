@@ -14,7 +14,7 @@ import "../../services" as Services
 * grid's measured width: a thumbnail whose sourceSize is read before layout
 * has run decodes at full size, and these are 4K files.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "wallpaper"

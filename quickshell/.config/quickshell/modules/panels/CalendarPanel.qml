@@ -15,7 +15,7 @@ import "../../services" as Services
 * One picked day drives everything under the grid: the line that says how far
 * off it is, the hours of its weather and its tile in the week's strip.
 */
-Components.SlidingPanel {
+Components.Page {
   id: root
 
   panelId: "calendar"

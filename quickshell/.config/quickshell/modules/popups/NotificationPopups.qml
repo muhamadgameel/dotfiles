@@ -43,7 +43,7 @@ Variants {
       // Below the bar at the right edge, as a fixed full-height column rather than
       // one sized to the stack: that resized the layer surface on every arrival and
       // every dismissal, a compositor round trip each time. Same approach as
-      // SlidingPanel.
+      // PanelFrame.
       anchors {
         top: true
         right: true
@@ -66,19 +66,16 @@ Variants {
 
       readonly property int shadowRoom: Math.max(Core.Style.spaceXS, Core.Style.elevationRoom(2))
 
-      // While a panel is open on this screen the stack sits to its left, a
-      // spaceM gap from the panel's surface (SlidingPanel's width and inset).
-      // The window is sized for the widest panel and never moves; only the
-      // stack slides inside it, which needs no compositor round trip. The power
+      // While a panel is open where the stack would be, the stack sits to its left, a
+      // spaceM gap from it. The window is sized for the widest panel and never moves; only
+      // the stack slides inside it, which needs no compositor round trip. The power
       // menu is in the middle of the screen, so nothing moves for it.
-      readonly property bool besidePanel: !["", "power", "launcher"].includes(Services.Panels.openPanel) && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData)
-      readonly property int panelShift: shiftFor(Services.Panels.openPanelWidth)
+      readonly property int fullWidth: notifWindow.screen?.width ?? 0
+      readonly property bool besidePanel: !["", "power", "launcher"].includes(Services.Panels.openPanel) && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData) && Services.Panels.openPanelRight > fullWidth - Core.Style.spaceL - notifWidth
+      readonly property int panelShift: Math.min(notifWindow.widestShift, fullWidth - Services.Panels.openPanelLeft + Core.Style.spaceM - Core.Style.spaceL - shadowRoom)
+      readonly property int widestShift: Core.Style.panelWidthWide + Core.Style.elevationRoom(2) + Core.Style.spaceM
 
-      function shiftFor(panelWidth) {
-        return panelWidth + Math.max(Core.Style.spaceS, Core.Style.elevationRoom(2)) - 2 * Core.Style.spaceS + Core.Style.spaceM - Core.Style.spaceL - shadowRoom;
-      }
-
-      implicitWidth: notifWidth + (shadowRoom - Core.Style.spaceXS) * 2 + shiftFor(Core.Style.panelWidthWide)
+      implicitWidth: notifWidth + (shadowRoom - Core.Style.spaceXS) * 2 + widestShift
 
       Components.AnimatedColumn {
         id: notificationStack

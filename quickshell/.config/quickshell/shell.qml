@@ -57,7 +57,7 @@ ShellRoot {
     Services.Brightness.ready;
   }
 
-  // === Bar (one per screen), which owns the sliding panels ===
+  // === Bar (one per screen), which owns the panels ===
   Bar.BarWindow {}
 
   // === On-screen display for volume, brightness and friends ===

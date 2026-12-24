@@ -33,7 +33,11 @@ RowLayout {
   property string subtitle: ""
   property color subtitleColor: Core.Theme.textDim
 
+  // On a page opened over another one.
+  property bool nested: false
+
   signal closeClicked
+  signal backClicked
 
   // Prevent expanding in parent ColumnLayout
   Layout.fillHeight: false
@@ -42,6 +46,17 @@ RowLayout {
   Layout.margins: Core.Style.panelPadding
 
   spacing: Core.Style.spaceM
+
+  Components.Button {
+    Layout.leftMargin: -Core.Style.spaceS
+    Layout.rightMargin: -Core.Style.spaceS
+    visible: root.nested
+    icon: "chevron-left"
+    iconSize: Core.Style.fontXL
+    tooltipText: "Back"
+    tooltipDirection: "right"
+    onClicked: root.backClicked()
+  }
 
   Rectangle {
     visible: root.icon !== ""

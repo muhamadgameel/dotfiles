@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import "../../config" as Config
 import "../../core" as Core
 import "../../services" as Services
+import "../panels" as Panels
 
 /**
 * BarWindow - the bar window for each screen, plus that screen's panels
@@ -74,7 +75,25 @@ Variants {
     // === Panels (built on first open, torn down after the close animation) ===
 
     Variants {
-      model: Services.Panels.ids
+      model: Services.Panels.ids.filter(id => !Services.Panels.ownWindow.includes(id))
+
+      LazyLoader {
+        id: loader
+
+        required property string modelData
+
+        active: Services.Panels.isLoaded(modelData, barWindow.modelData)
+
+        Panels.PanelFrame {
+          screen: barWindow.modelData
+          first: loader.modelData
+          place: bar.place(loader.modelData)
+        }
+      }
+    }
+
+    Variants {
+      model: Services.Panels.ownWindow
 
       LazyLoader {
         required property string modelData

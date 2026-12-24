@@ -133,15 +133,18 @@ Rectangle {
   id: scene
   color: "#4a4668"
   property var p: null
-  function show(file, id, set) {
-    if (p) p.destroy();
-    p = null; Services.Fake.surface = null; Services.Panels.openPanel = id;
-    const c = Qt.createComponent("modules/" + file + ".qml");
+  property var made: null
+  // A panel goes in the shell's own frame, if that is a file of its own.
+  function show(file, id, set, framed) {
+    if (made) made.destroy();
+    p = null; Services.Fake.surface = null; Services.Panels.closeNow(); if (id) Services.Panels.open(id);
+    const c = Qt.createComponent(framed ? "modules/panels/PanelFrame.qml" : "modules/" + file + ".qml");
     if (c.status !== 1) return c.errorString();
-    p = c.createObject(scene);
+    made = framed ? c.createObject(scene, { first: id, place: { x: 0, width: 26 } }) : c.createObject(scene);
+    p = framed ? made.page : made;
     eval(set); return "ok";
   }
-  function fit() { const s = Services.Fake.surface ?? p; if (!s) return "no surface"; s.parent = scene; s.visible = true; s.x = 0; s.y = 0; const w = s.width, h = p.surfaceHeight !== undefined ? p.surfaceHeight + p.surfaceInset * 2 : s.height; scene.width = w; scene.height = Math.min(h, 1300); return `${w}x${h}`; }
+  function fit() { const s = Services.Fake.surface ?? p; if (!s) return "no surface"; s.parent = scene; s.visible = true; s.x = 0; s.y = 0; const framed = s.maxHeight !== undefined; const w = framed ? p.width + s.inset * 2 : s.width, h = framed ? p.height + s.inset * 2 : p.surfaceHeight !== undefined ? p.surfaceHeight + p.surfaceInset * 2 : s.height; scene.width = w; scene.height = Math.min(h, 1300); return `${w}x${h}`; }
 }
 '''
 BUS = '<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd"><busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>'
@@ -157,7 +160,7 @@ def art(path):
 
 def prepare(where, cfg, scale):
     for f in os.listdir(f"{cfg}/services"):
-        if f.endswith(".qml") and f != "AudioDevice.qml":
+        if f.endswith(".qml") and f not in ("AudioDevice.qml", "Panels.qml"):
             text = open(f"{cfg}/services/{f}").read(); open(f"{cfg}/services/{f}", "w").write(stand_in(f[:-4], text, f"{where}/art"))
     fake = "import QtQuick\nimport Quickshell.Services.UPower\nItem {\n  property var surface: null\n  function tell(item) { surface = item; return true; }\n  property var upower: ({ onBattery: true, displayDevice: { type: UPowerDeviceType.Battery, ready: true, isPresent: true, percentage: .82, state: UPowerDeviceState.Discharging, timeToEmpty: 18600, timeToFull: 0, healthPercentage: 87, changeRate: 14 } })\n  property var hyprland: ({ toplevels: { values: [] }, focusedWorkspace: { id: 1 }, activeToplevel: { title: 'cart.tsx - shop-app', workspace: { id: 1 }, wayland: { appId: 'Editor' } }, workspaces: { values: [3, 2, 1].map((n, i) => ({ id: i + 1, name: String(i + 1), urgent: false, toplevels: { values: Array(n).fill(0) } })) } })\n  property var flow: ({ isResponseRequired: true, failed: false, supplementaryMessage: '', supplementaryIsError: false, message: 'Authentication is required to install software', inputPrompt: 'Password: ', responseVisible: false, selectedIdentity: { displayName: 'user' } })\n  property var desktopentries: ({ applications: { values: " + "[" + ", ".join(f'{{ id: "{n}", name: "{n}", genericName: "{g}", comment: "", keywords: [], icon: "", execString: "" }}' for n, g in (("Browser", "Web browser"), ("Editor", "Text editor"), ("Files", "File manager"), ("Music", "Music player"), ("Notes", "Write things down"), ("Photos", "Picture viewer"), ("Terminal", "Terminal emulator"), ("Video", "Video player"))) + "] }, heuristicLookup: () => null })\n}\n"
     open(f"{cfg}/services/Fake.qml", "w").write("pragma Singleton\n" + fake); open(f"{cfg}/services/qmldir", "a").write("\nsingleton Fake 1.0 Fake.qml\n")
@@ -188,7 +191,7 @@ def run(side, cfg, out, names, scale):
         else: raise SystemExit(f"gallery: {side} did not start, see {where}/log")
         if call("js", "scene.status") == "3": raise SystemExit(f"gallery: {side} does not load:\n" + "\n".join(l for l in re.sub(r"\x1b\[[0-9;]*m", "", open(f"{where}/log").read()).split("\n") if "scene:" in l))
         for n in names:
-            file, setup = SHOTS[n]; pid = PANEL_ID.get(n, re.sub("-.*", "", n)); got = call("js", f'scene.item.show("{file}", "{pid}", "{setup}")')
+            file, setup = SHOTS[n]; pid = PANEL_ID.get(n, re.sub("-.*", "", n)); framed = str("Page {" in open(f"{cfg}/modules/{file}.qml").read()).lower(); got = call("js", f'scene.item.show("{file}", "{pid}", "{setup}", {framed})')
             if got != "ok": print(f"{side} {n}: {got}"); continue
             time.sleep(.3); call("js", "1"); call("js", "scene.item.fit()"); time.sleep(.25); size = call("js", "scene.item.fit()"); png = f"{out}/{side}-{n}.png"; call("grab", png)
             for _ in range(30):
@@ -241,4 +244,5 @@ def main():
     print(f"{len(sheets)} pictures in {out}")
 
 
-main()
+if __name__ == "__main__":
+    main()
