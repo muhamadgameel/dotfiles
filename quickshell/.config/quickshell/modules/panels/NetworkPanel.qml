@@ -426,66 +426,51 @@ Components.SlidingPanel {
     Layout.fillWidth: true
     spacing: 0
 
-    Rectangle {
-      Layout.fillWidth: true
-      implicitHeight: rowCells.implicitHeight + Core.Style.spaceXS * 2
-      radius: Core.Style.radiusS
-      color: rowHover.hovered || row.asking ? Core.Theme.surface : Core.Theme.transparent
+    // The password field had the keyboard: give it back to the row.
+    onAskingChanged: {
+      if (!row.asking && Services.Network.passwordRequiredFor === "")
+        line.forceActiveFocus();
+    }
 
-      MouseArea {
-        anchors.fill: parent
-        enabled: !row.joining && !row.asking
-        cursorShape: Qt.PointingHandCursor
-        onClicked: Services.Network.connect(row.ssid)
+    Components.HoverRow {
+      id: line
+
+      interactive: !row.joining && !row.asking
+      backgroundColor: row.asking ? Core.Theme.surface : Core.Theme.transparent
+      onClicked: Services.Network.connect(row.ssid)
+
+      Components.Icon {
+        Layout.preferredWidth: Core.Style.iconSize
+        Layout.preferredHeight: Core.Style.iconSize
+        icon: Services.Network.getSignalIcon(row.network.signal ?? 0)
+        size: Core.Style.fontL
+        color: Core.Theme.textDim
       }
 
-      RowLayout {
-        id: rowCells
-
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: Core.Style.spaceXS
-        anchors.rightMargin: Core.Style.spaceXS
-        spacing: Core.Style.spaceS
-
-        Components.Icon {
-          Layout.preferredWidth: Core.Style.iconSize
-          Layout.preferredHeight: Core.Style.iconSize
-          icon: Services.Network.getSignalIcon(row.network.signal ?? 0)
-          size: Core.Style.fontL
-          color: Core.Theme.textDim
-        }
-
-        Components.Text {
-          Layout.fillWidth: true
-          text: row.ssid
-          weight: Core.Style.weightBold
-        }
-
-        Components.Spinner {
-          visible: row.joining
-          size: Core.Style.fontM
-          color: Core.Theme.textDim
-        }
-
-        Components.Text {
-          visible: row.joining || !(row.network.secured ?? true)
-          text: row.joining ? "Joining" : "Open"
-          size: Core.Style.fontS
-          color: row.joining ? Core.Theme.textMuted : Core.Theme.warning
-        }
-
-        Components.Icon {
-          visible: !row.joining && (row.network.secured ?? true)
-          icon: "lock"
-          size: Core.Style.fontM
-          color: Core.Theme.textMuted
-        }
+      Components.Text {
+        Layout.fillWidth: true
+        text: row.ssid
+        weight: Core.Style.weightBold
       }
 
-      HoverHandler {
-        id: rowHover
+      Components.Spinner {
+        visible: row.joining
+        size: Core.Style.fontM
+        color: Core.Theme.textDim
+      }
+
+      Components.Text {
+        visible: row.joining || !(row.network.secured ?? true)
+        text: row.joining ? "Joining" : "Open"
+        size: Core.Style.fontS
+        color: row.joining ? Core.Theme.textMuted : Core.Theme.warning
+      }
+
+      Components.Icon {
+        visible: !row.joining && (row.network.secured ?? true)
+        icon: "lock"
+        size: Core.Style.fontM
+        color: Core.Theme.textMuted
       }
     }
 

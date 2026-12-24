@@ -13,6 +13,7 @@ EmptyState 1.0 EmptyState.qml
 FocusRing 1.0 FocusRing.qml
 FoldRow 1.0 FoldRow.qml
 FormRow 1.0 FormRow.qml
+HoverRow 1.0 HoverRow.qml
 Icon 1.0 Icon.qml
 NotificationCard 1.0 NotificationCard.qml
 PanelHeader 1.0 PanelHeader.qml

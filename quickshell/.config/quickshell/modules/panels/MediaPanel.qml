@@ -325,58 +325,35 @@ Components.SlidingPanel {
         values: Services.Media.others
       }
 
-      delegate: Rectangle {
+      // A click moves this player into the card.
+      delegate: Components.HoverRow {
         id: other
 
         required property var modelData
 
-        Layout.fillWidth: true
-        implicitHeight: otherCells.implicitHeight + Core.Style.spaceXS * 2
-        radius: Core.Style.radiusS
-        color: otherHover.hovered ? Core.Theme.surface : Core.Theme.transparent
+        endMargin: Core.Style.spaceS
+        onClicked: Services.Media.selectPlayer(other.modelData.dbusName)
 
-        // A click moves this player into the card.
-        MouseArea {
-          anchors.fill: parent
-          cursorShape: Qt.PointingHandCursor
-          onClicked: Services.Media.selectPlayer(other.modelData.dbusName)
+        Components.Button {
+          variant: "secondary"
+          icon: other.modelData.isPlaying ? "pause" : "play"
+          iconSize: Core.Style.fontM
+          padding: Core.Style.spaceXS
+          tooltipText: other.modelData.isPlaying ? "Pause" : "Play"
+          onClicked: other.modelData.togglePlaying()
         }
 
-        RowLayout {
-          id: otherCells
-
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          anchors.leftMargin: Core.Style.spaceXS
-          anchors.rightMargin: Core.Style.spaceS
-          spacing: Core.Style.spaceS
-
-          Components.Button {
-            variant: "secondary"
-            icon: other.modelData.isPlaying ? "pause" : "play"
-            iconSize: Core.Style.fontM
-            padding: Core.Style.spaceXS
-            tooltipText: other.modelData.isPlaying ? "Pause" : "Play"
-            onClicked: other.modelData.togglePlaying()
-          }
-
-          Components.Text {
-            Layout.fillWidth: true
-            text: other.modelData.trackTitle || other.modelData.identity
-            weight: Core.Style.weightBold
-          }
-
-          Components.Text {
-            visible: other.modelData.trackTitle !== ""
-            text: other.modelData.identity
-            size: Core.Style.fontS
-            color: Core.Theme.textMuted
-          }
+        Components.Text {
+          Layout.fillWidth: true
+          text: other.modelData.trackTitle || other.modelData.identity
+          weight: Core.Style.weightBold
         }
 
-        HoverHandler {
-          id: otherHover
+        Components.Text {
+          visible: other.modelData.trackTitle !== ""
+          text: other.modelData.identity
+          size: Core.Style.fontS
+          color: Core.Theme.textMuted
         }
       }
     }

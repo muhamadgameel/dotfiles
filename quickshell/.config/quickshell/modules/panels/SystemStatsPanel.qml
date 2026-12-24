@@ -440,7 +440,9 @@ Components.SlidingPanel {
       }
     }
 
-    Item {
+    FocusScope {
+      id: appList
+
       Layout.fillWidth: true
       implicitHeight: appRows.implicitHeight
 
@@ -471,11 +473,6 @@ Components.SlidingPanel {
 
     HoverHandler {
       id: appListHover
-
-      onHoveredChanged: {
-        if (!hovered)
-          root._rank();
-      }
     }
   }
 
@@ -611,9 +608,15 @@ Components.SlidingPanel {
     return apps;
   }
 
-  // The names of the rows. The order holds while the pointer is on the list,
-  // so a row cannot move from under a click.
+  // The names of the rows. The order holds while the pointer or the keyboard is on
+  // the list, so a row cannot move from under a click.
   property var _shown: []
+  readonly property bool _held: appListHover.hovered || appList.activeFocus
+
+  on_HeldChanged: {
+    if (!root._held)
+      root._rank();
+  }
 
   function _rank() {
     const key = root._sortKey;
@@ -621,7 +624,7 @@ Components.SlidingPanel {
   }
 
   on_AppsByNameChanged: {
-    if (!appListHover.hovered || root._shown.length === 0)
+    if (!root._held || root._shown.length === 0)
       root._rank();
   }
   on_SortKeyChanged: root._rank()
@@ -687,7 +690,7 @@ Components.SlidingPanel {
     onTriggered: root.pendingKill = ""
   }
 
-  component AppRow: Rectangle {
+  component AppRow: Components.HoverRow {
     id: appRow
 
     required property var app
@@ -697,63 +700,52 @@ Components.SlidingPanel {
     readonly property bool marked: appRow.armed || appRow.blamed
     readonly property color _tone: appRow.armed ? Core.Theme.error : Core.Theme.statusColor(Services.SystemStats.healthStatus)
 
-    Layout.fillWidth: true
-    implicitHeight: cells.implicitHeight + Core.Style.spaceXS * 2
+    interactive: false
+    spacing: Core.Style.spaceXS
     opacity: appRow.app.name === "" ? 0 : 1
-    radius: Core.Style.radiusS
-    color: appRow.marked ? Core.Theme.alpha(appRow._tone, Core.Style.opacityTint) : rowHover.hovered ? Core.Theme.surface : Core.Theme.transparent
+    backgroundColor: appRow.marked ? Core.Theme.alpha(appRow._tone, Core.Style.opacityTint) : Core.Theme.transparent
+    hoverColor: appRow.marked ? appRow.backgroundColor : Core.Theme.surface
 
-    RowLayout {
-      id: cells
+    Components.Text {
+      Layout.fillWidth: true
+      text: appRow.armed ? `End ${appRow.app.name}?` : appRow.app.name
+      color: appRow.marked ? appRow._tone : Core.Theme.text
+    }
 
-      anchors.fill: parent
-      anchors.leftMargin: Core.Style.spaceXS
-      anchors.rightMargin: Core.Style.spaceXS
-      spacing: Core.Style.spaceXS
+    Components.Text {
+      visible: appRow.armed
+      text: "Click again to confirm"
+      size: Core.Style.fontS
+      color: appRow._tone
+    }
+
+    Repeater {
+      model: root._columns
 
       Components.Text {
-        Layout.fillWidth: true
-        text: appRow.armed ? `End ${appRow.app.name}?` : appRow.app.name
-        color: appRow.marked ? appRow._tone : Core.Theme.text
-      }
+        required property string modelData
 
-      Components.Text {
-        visible: appRow.armed
-        text: "Click again to confirm"
-        size: Core.Style.fontS
-        color: appRow._tone
-      }
-
-      Repeater {
-        model: root._columns
-
-        Components.Text {
-          required property string modelData
-
-          Layout.preferredWidth: root._columnWidths[modelData]
-          visible: !appRow.armed
-          horizontalAlignment: Text.AlignRight
-          text: modelData === "cpu" ? root._share(appRow.app.cpu) : root._size(appRow.app[modelData])
-          color: appRow.blamed ? appRow._tone : root._sortKey === modelData ? Core.Theme.text : Core.Theme.textDim
-        }
-      }
-
-      Components.Button {
-        Layout.preferredWidth: root._endWidth
-        Layout.preferredHeight: root._endWidth
-        icon: "close"
-        iconSize: Core.Style.fontS
-        padding: Core.Style.spaceXXS
-        iconColor: appRow.armed ? Core.Theme.error : Core.Theme.textDim
-        // Kept in the layout, so hovering a row does not shift the columns.
-        opacity: appRow.app.pids.length > 0 && (rowHover.hovered || appRow.armed) ? 1 : 0
-        enabled: opacity > 0
-        onClicked: root.endApp(appRow.app)
+        Layout.preferredWidth: root._columnWidths[modelData]
+        visible: !appRow.armed
+        horizontalAlignment: Text.AlignRight
+        text: modelData === "cpu" ? root._share(appRow.app.cpu) : root._size(appRow.app[modelData])
+        color: appRow.blamed ? appRow._tone : root._sortKey === modelData ? Core.Theme.text : Core.Theme.textDim
       }
     }
 
-    HoverHandler {
-      id: rowHover
+    Components.Button {
+      id: endButton
+
+      Layout.preferredWidth: root._endWidth
+      Layout.preferredHeight: root._endWidth
+      icon: "close"
+      iconSize: Core.Style.fontS
+      padding: Core.Style.spaceXXS
+      iconColor: appRow.armed ? Core.Theme.error : Core.Theme.textDim
+      // Kept in the layout, so hovering a row does not shift the columns, and Tab finds it.
+      opacity: endButton.enabled && (appRow.hovered || appRow.armed || endButton.activeFocus) ? 1 : 0
+      enabled: appRow.app.pids.length > 0
+      onClicked: root.endApp(appRow.app)
     }
   }
 

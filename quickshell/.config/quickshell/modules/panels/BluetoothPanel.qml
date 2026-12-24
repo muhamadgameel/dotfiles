@@ -289,7 +289,7 @@ Components.SlidingPanel {
   }
 
   // A device in range that is not paired: a tap pairs it, then connects it.
-  component NearbyRow: Rectangle {
+  component NearbyRow: Components.HoverRow {
     id: nearby
 
     required property var modelData
@@ -299,57 +299,33 @@ Components.SlidingPanel {
     // One with no name of its own is told apart by the end of its address.
     readonly property string label: Services.Bluetooth.isNamed(nearby.device) ? Services.Bluetooth.deviceLabel(nearby.device) : `${Services.Bluetooth.deviceLabel(nearby.device)} ${(nearby.device?.address ?? "").slice(-5)}`
 
-    Layout.fillWidth: true
-    implicitHeight: nearbyCells.implicitHeight + Core.Style.spaceXS * 2
-    radius: Core.Style.radiusS
-    color: nearbyHover.hovered ? Core.Theme.surface : Core.Theme.transparent
+    interactive: !nearby.busy
+    onClicked: Services.Bluetooth.activate(nearby.device)
 
-    MouseArea {
-      anchors.fill: parent
-      enabled: !nearby.busy
-      cursorShape: Qt.PointingHandCursor
-      onClicked: Services.Bluetooth.activate(nearby.device)
+    Components.Icon {
+      Layout.preferredWidth: Core.Style.iconSize
+      Layout.preferredHeight: Core.Style.iconSize
+      icon: Services.Bluetooth.getDeviceIcon(nearby.device)
+      size: Core.Style.fontL
+      color: Core.Theme.textDim
     }
 
-    RowLayout {
-      id: nearbyCells
-
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      anchors.leftMargin: Core.Style.spaceXS
-      anchors.rightMargin: Core.Style.spaceXS
-      spacing: Core.Style.spaceS
-
-      Components.Icon {
-        Layout.preferredWidth: Core.Style.iconSize
-        Layout.preferredHeight: Core.Style.iconSize
-        icon: Services.Bluetooth.getDeviceIcon(nearby.device)
-        size: Core.Style.fontL
-        color: Core.Theme.textDim
-      }
-
-      Components.Text {
-        Layout.fillWidth: true
-        text: nearby.label
-        weight: Core.Style.weightBold
-      }
-
-      Components.Spinner {
-        visible: nearby.busy
-        size: Core.Style.fontM
-        color: Core.Theme.textDim
-      }
-
-      Components.Text {
-        text: nearby.busy ? Services.Bluetooth.getDeviceStatus(nearby.device).replace("...", "") : "Pair"
-        size: Core.Style.fontS
-        color: Core.Theme.textMuted
-      }
+    Components.Text {
+      Layout.fillWidth: true
+      text: nearby.label
+      weight: Core.Style.weightBold
     }
 
-    HoverHandler {
-      id: nearbyHover
+    Components.Spinner {
+      visible: nearby.busy
+      size: Core.Style.fontM
+      color: Core.Theme.textDim
+    }
+
+    Components.Text {
+      text: nearby.busy ? Services.Bluetooth.getDeviceStatus(nearby.device).replace("...", "") : "Pair"
+      size: Core.Style.fontS
+      color: Core.Theme.textMuted
     }
   }
 }

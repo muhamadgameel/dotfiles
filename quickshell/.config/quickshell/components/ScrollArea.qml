@@ -29,6 +29,22 @@ Flickable {
   boundsBehavior: Flickable.StopAtBounds
   flickableDirection: Flickable.VerticalFlick
 
+  // === Following the keyboard ===
+  // Tab moves to what is out of view as well: bring it in.
+  readonly property Item _focused: root.Window.activeFocusItem
+
+  on_FocusedChanged: {
+    let item = root._focused;
+    while (item && item !== root.contentItem)
+      item = item.parent;
+    if (!item)
+      return;
+    const top = root._focused.mapToItem(root.contentItem, 0, 0).y - Core.Style.spaceS;
+    const bottom = top + root._focused.height + Core.Style.spaceS * 2;
+    const y = Math.min(Math.max(root.contentY, bottom - root.height), top);
+    root.contentY = Math.max(0, Math.min(y, root.contentHeight - root.height));
+  }
+
   // === Scrollbar ===
   Rectangle {
     id: scrollbar
