@@ -51,7 +51,7 @@ Components.SlidingPanel {
       barShowNotification: ["Bell", "bell", ""]
     })
   readonly property var barKeys: Object.keys(root.barWidgets)
-  readonly property int hiddenCount: root.barKeys.filter(key => !Config.Config.flag(key)).length
+  readonly property int hiddenCount: root.barKeys.filter(key => !Config.Config[key]).length
 
   // What the pointer or the keyboard is on, for the lines that read it out: a theme's name, a widget's flag.
   property string hoverTheme: ""
@@ -121,7 +121,7 @@ Components.SlidingPanel {
           borderWidth: swatch.current ? Core.Style.borderThin * 2 : Core.Style.borderThin
           borderColor: swatch.current ? swatch.colors.accent : swatch.hovered ? Core.Theme.textMuted : Core.Theme.surfaceHover
 
-          onClicked: Config.Config.setTheme(swatch.modelData)
+          onClicked: Config.Settings.set("theme", swatch.modelData)
 
           // The next swatch's entry comes before this one's exit.
           onReachedChanged: {
@@ -164,7 +164,7 @@ Components.SlidingPanel {
             label: `${Math.round(scale * 100)}%`
           }))
       current: Config.Config.uiScale
-      onChosen: value => Config.Config.setUiScale(value)
+      onChosen: value => Config.Settings.set("uiScale", value)
     }
 
     GridLayout {
@@ -179,7 +179,7 @@ Components.SlidingPanel {
         icon: "play"
         label: "Animations"
         active: Config.Config.animationsEnabled
-        onToggled: Config.Config.setFlag("animationsEnabled", !active)
+        onToggled: Config.Settings.set("animationsEnabled", !active)
       }
 
       Components.QuickToggle {
@@ -187,7 +187,7 @@ Components.SlidingPanel {
         icon: "layers"
         label: "Shadows"
         active: Config.Config.shadowsEnabled
-        onToggled: Config.Config.setFlag("shadowsEnabled", !active)
+        onToggled: Config.Settings.set("shadowsEnabled", !active)
       }
     }
 
@@ -202,7 +202,7 @@ Components.SlidingPanel {
             label: type.charAt(0).toUpperCase() + type.slice(1)
           }))
       current: Config.Config.wallpaperTransition
-      onChosen: value => Config.Config.setWallpaperTransition(value)
+      onChosen: value => Config.Settings.set("wallpaperTransition", value)
     }
   }
 
@@ -229,7 +229,7 @@ Components.SlidingPanel {
         }
       ]
       current: Config.Config.barPosition
-      onChosen: value => Config.Config.setBarPosition(value)
+      onChosen: value => Config.Settings.set("barPosition", value)
     }
 
     Heading {
@@ -253,7 +253,7 @@ Components.SlidingPanel {
           required property string modelData
 
           readonly property var about: root.barWidgets[widgetTile.modelData]
-          readonly property bool on: Config.Config.flag(widgetTile.modelData)
+          readonly property bool on: Config.Config[widgetTile.modelData]
           readonly property bool reached: widgetTile.hovered || widgetTile.activeFocus
 
           Layout.fillWidth: true
@@ -266,7 +266,7 @@ Components.SlidingPanel {
           hoverColor: widgetTile.on ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong) : Core.Theme.surface
           activeColor: widgetTile.on ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong + Core.Style.opacityHover) : Core.Theme.surfaceActive
 
-          onClicked: Config.Config.setFlag(widgetTile.modelData, !widgetTile.on)
+          onClicked: Config.Settings.set(widgetTile.modelData, !widgetTile.on)
 
           // The next tile's entry comes before this one's exit.
           onReachedChanged: {
@@ -309,7 +309,7 @@ Components.SlidingPanel {
       value: {
         if (!widgetLine.about)
           return "";
-        if (!Config.Config.flag(root.hoverWidget))
+        if (!Config.Config[root.hoverWidget])
           return "hidden";
         return widgetLine.about[2] !== "" ? `shows ${widgetLine.about[2]}` : "always shows";
       }
@@ -328,7 +328,7 @@ Components.SlidingPanel {
         label: "Clock"
         subtitle: "Show seconds"
         active: Config.Config.barClockShowSeconds
-        onToggled: Config.Config.setFlag("barClockShowSeconds", !active)
+        onToggled: Config.Settings.set("barClockShowSeconds", !active)
       }
 
       Components.QuickToggle {
@@ -337,7 +337,7 @@ Components.SlidingPanel {
         label: "Workspaces"
         subtitle: "Show empty ones"
         active: Config.Config.workspaceShowEmpty
-        onToggled: Config.Config.setFlag("workspaceShowEmpty", !active)
+        onToggled: Config.Settings.set("workspaceShowEmpty", !active)
       }
     }
   }
@@ -406,13 +406,13 @@ Components.SlidingPanel {
       TimeStepper {
         label: "From"
         time: Config.Config.nightLightStart
-        onStepped: time => Config.Config.setNightLightHours(time, Config.Config.nightLightEnd)
+        onStepped: time => Config.Settings.set("nightLightStart", time)
       }
 
       TimeStepper {
         label: "Until"
         time: Config.Config.nightLightEnd
-        onStepped: time => Config.Config.setNightLightHours(Config.Config.nightLightStart, time)
+        onStepped: time => Config.Settings.set("nightLightEnd", time)
       }
     }
 
@@ -432,7 +432,7 @@ Components.SlidingPanel {
         label: "Volume pop-up"
         subtitle: "And brightness"
         active: Config.Config.osdEnabled
-        onToggled: Config.Config.setFlag("osdEnabled", !active)
+        onToggled: Config.Settings.set("osdEnabled", !active)
       }
 
       Components.QuickToggle {
@@ -441,7 +441,7 @@ Components.SlidingPanel {
         label: `${Config.Config.batteryRefreshRate} Hz on battery`
         subtitle: "Lower refresh rate"
         active: Config.Config.lowRefreshOnBattery
-        onToggled: Config.Config.setFlag("lowRefreshOnBattery", !active)
+        onToggled: Config.Settings.set("lowRefreshOnBattery", !active)
       }
     }
   }
@@ -504,7 +504,7 @@ Components.SlidingPanel {
         }
       ]
       current: Config.Config.calendarWeekStart
-      onChosen: value => Config.Config.setCalendarWeekStart(value)
+      onChosen: value => Config.Settings.set("calendarWeekStart", value)
     }
 
     Heading {
@@ -526,7 +526,7 @@ Components.SlidingPanel {
         }
       ]
       current: Config.Config.networkBackend
-      onChosen: value => Config.Config.setNetworkBackend(value)
+      onChosen: value => Config.Settings.set("networkBackend", value)
     }
   }
 

@@ -232,7 +232,7 @@ Components.SlidingPanel {
       label: "Microphone"
       subtitle: active ? "Recorded too" : "Not recorded"
       active: Config.Config.recordMicrophone
-      onToggled: Config.Config.setFlag("recordMicrophone", !active)
+      onToggled: Config.Settings.set("recordMicrophone", !active)
     }
   }
 

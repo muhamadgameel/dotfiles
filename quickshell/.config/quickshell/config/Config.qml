@@ -15,7 +15,7 @@ import "../core" as Core
 * - Anything can be changed at runtime and survives a restart.
 * - Adding a key needs no migration; an older settings.json simply falls back.
 *
-* Use the setters below rather than assigning, so the change is persisted.
+* Settings.set("theme", "nord") changes one.
 */
 Singleton {
   id: root
@@ -47,7 +47,7 @@ Singleton {
 
   // === Appearance ===
   readonly property string theme: Settings.get("theme", Core.Themes.defaultName)
-  readonly property real uiScale: Settings.get("uiScale", 1.0)
+  readonly property real uiScale: Core.Utils.clamp(Settings.get("uiScale", 1.0), 0.5, 2.0)
 
   readonly property string fontFamily: Settings.get("fontFamily", "Roboto")
 
@@ -70,9 +70,8 @@ Singleton {
   readonly property int batteryRefreshRate: Settings.get("batteryRefreshRate", 60)
 
   // === Night Light ===
-  // Applied by hyprsunset; see services/NightLight.qml. The schedule is off by
-  // default - a screen that turns orange on its own at 20:00 should be asked
-  // for. Times are "HH:MM", and a start after the end runs over midnight.
+  // Applied by hyprsunset; see services/NightLight.qml. nightLightAuto keeps it to the
+  // hours below. Times are "HH:MM", and a start after the end runs over midnight.
   readonly property bool nightLight: Settings.get("nightLight", false)
   readonly property int nightLightTemperature: Settings.get("nightLightTemperature", 4000)
   readonly property bool nightLightAuto: Settings.get("nightLightAuto", true)
@@ -155,32 +154,7 @@ Singleton {
   // or "nmcli". See services/Network.qml.
   readonly property string networkBackend: Settings.get("networkBackend", "native")
 
-  // === Setters ===
-  // Assigning to the readonly properties above is not possible by design -
-  // route changes through here so they persist.
-
-  // A settings UI names a setting by its key. Reading it back through the
-  // property keeps its default declared in one place, and a key that is not a
-  // boolean setting is refused rather than written to a file nothing reads.
-  function flag(key) {
-    return typeof root[key] === "boolean" ? root[key] : false;
-  }
-
-  function setFlag(key, value) {
-    if (typeof root[key] !== "boolean") {
-      Core.Logger.w("Config", `no boolean setting named ${key}`);
-      return;
-    }
-    Settings.set(key, !!value);
-  }
-
-  function setTheme(name) {
-    Settings.set("theme", name);
-  }
-
-  function setUiScale(scale) {
-    Settings.set("uiScale", Core.Utils.clamp(scale, 0.5, 2.0));
-  }
+  // === Settings that change together ===
 
   function setDoNotDisturb(enabled, until) {
     Settings.set("doNotDisturbUntil", enabled && until ? until : 0);
@@ -191,48 +165,10 @@ Singleton {
     return root.setDoNotDisturb(!root.doNotDisturb);
   }
 
-  function setNetworkBackend(name) {
-    Settings.set("networkBackend", name);
-  }
-
-  function setCalendarWeekStart(day) {
-    Settings.set("calendarWeekStart", day);
-  }
-
-  function setWallpaper(path) {
-    Settings.set("wallpaper", path);
-  }
-
-  function setWallpaperTransition(type) {
-    Settings.set("wallpaperTransition", type);
-  }
-
   // The city last, so nothing sees the new name with the old place.
   function setWeatherPlace(city, latitude, longitude) {
     Settings.set("weatherLatitude", latitude);
     Settings.set("weatherLongitude", longitude);
     Settings.set("weatherCity", city);
-  }
-
-  function setNightLight(enabled) {
-    Settings.set("nightLight", enabled);
-  }
-
-  function setNightLightTemperature(kelvin) {
-    Settings.set("nightLightTemperature", kelvin);
-  }
-
-  function setNightLightAuto(enabled) {
-    Settings.set("nightLightAuto", enabled);
-  }
-
-  // Both as "HH:mm".
-  function setNightLightHours(start, end) {
-    Settings.set("nightLightStart", start);
-    Settings.set("nightLightEnd", end);
-  }
-
-  function setBarPosition(position) {
-    Settings.set("barPosition", position);
   }
 }

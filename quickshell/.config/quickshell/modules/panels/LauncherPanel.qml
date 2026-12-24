@@ -234,7 +234,7 @@ PanelWindow {
       launches.setText(Object.entries(counts).map(([id, count]) => `${id}|${count}\n`).join(""));
     }
     if (item.kind === "theme")
-      Config.Config.setTheme(item.theme);
+      Config.Settings.set("theme", item.theme);
     const task = root.task(item);
     if (["window", "command"].includes(item.kind))
       root.after = task;

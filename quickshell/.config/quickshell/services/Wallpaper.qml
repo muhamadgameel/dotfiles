@@ -60,14 +60,14 @@ Singleton {
 
   // Back to the hourly changes, starting from the one on screen.
   function shuffle() {
-    Config.Config.setWallpaper("");
+    Config.Settings.set("wallpaper", "");
     Core.Logger.i("Wallpaper", "rotating every hour");
   }
 
   // Stay on the one on screen.
   function keep() {
     if (root.current !== "")
-      Config.Config.setWallpaper(root.current);
+      Config.Settings.set("wallpaper", root.current);
   }
 
   // Another one now. While one is pinned the new one is pinned in its place;
@@ -162,7 +162,7 @@ Singleton {
 
       if (root._requested !== "") {
         if (root.current === root._requested)
-          Config.Config.setWallpaper(root.current);
+          Config.Settings.set("wallpaper", root.current);
         else
           Core.Logger.w("Wallpaper", `awww did not take ${root._requested}`);
         root._requested = "";

@@ -17,11 +17,9 @@ import "../core" as Core
 * immediately - every Config property is a binding on `values`, and replacing
 * that object re-evaluates all of them.
 *
-* Config.qml wraps this with typed, named accessors - prefer those over calling
-* get() directly.
+* Config.qml declares every setting with its default. Read one there, and change it here:
 *
-* Usage:
-*   Config.Settings.get("barShowClock", true)
+*   Config.Config.barShowClock
 *   Config.Settings.set("barShowClock", false)
 */
 Singleton {
@@ -57,14 +55,20 @@ Singleton {
   */
   function get(key, fallback) {
     _defaults[key] = fallback;
+    // A hand edit can hold anything.
     const v = values[key];
-    return v === undefined ? fallback : v;
+    return typeof v === typeof fallback ? v : fallback;
   }
 
   /**
-  * Write a setting and schedule a save.
+  * Write a setting and schedule a save. One that Config does not declare, or a value of
+  * another type than its default, is refused rather than written where nothing reads it.
   */
   function set(key, value) {
+    if (typeof value !== typeof _defaults[key]) {
+      Core.Logger.w("Settings", `refused ${key}: ${value}`);
+      return;
+    }
     if (values[key] === value)
       return value;
 

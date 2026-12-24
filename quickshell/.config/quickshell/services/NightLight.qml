@@ -57,20 +57,20 @@ Singleton {
   // === Public API ===
 
   function toggle() {
-    Config.Config.setNightLight(!root.enabled);
+    Config.Settings.set("nightLight", !root.enabled);
     return root.enabled;
   }
 
   function setEnabled(on) {
-    Config.Config.setNightLight(on);
+    Config.Settings.set("nightLight", on);
   }
 
   function setTemperature(kelvin) {
-    Config.Config.setNightLightTemperature(Math.round(Core.Utils.clamp(kelvin, root.temperatureMin, root.temperatureMax)));
+    Config.Settings.set("nightLightTemperature", Math.round(Core.Utils.clamp(kelvin, root.temperatureMin, root.temperatureMax)));
   }
 
   function setSchedule(on) {
-    Config.Config.setNightLightAuto(on);
+    Config.Settings.set("nightLightAuto", on);
   }
 
   // Put the daemon into the state this service says it should be in.

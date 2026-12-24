@@ -169,7 +169,7 @@ Scope {
     function backend(name: string): string {
       if (name !== "nmcli" && name !== "native")
         return `unknown backend "${name}"; known: nmcli, native`;
-      Config.Config.setNetworkBackend(name);
+      Config.Settings.set("networkBackend", name);
       return `network backend: ${name}`;
     }
 
@@ -383,7 +383,7 @@ Scope {
     function set(name: string): string {
       if (!Core.Themes.has(name))
         return `unknown theme "${name}"; known: ${Core.Themes.names.join(", ")}`;
-      Config.Config.setTheme(name);
+      Config.Settings.set("theme", name);
       return `theme: ${name}`;
     }
 
@@ -398,7 +398,7 @@ Scope {
     function scale(factor: real): string {
       if (!isFinite(factor))
         return "refused: not a number";
-      Config.Config.setUiScale(factor);
+      Config.Settings.set("uiScale", factor);
       return `scale: ${Config.Config.uiScale}`;
     }
   }
