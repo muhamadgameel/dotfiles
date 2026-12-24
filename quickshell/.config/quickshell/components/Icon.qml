@@ -96,6 +96,7 @@ Item {
     id: iconText
     visible: !root._isFilePath && root._source !== ""
     text: root._source
+    textFormat: Text.PlainText
     font.family: Core.Icons.fontFamily
     font.pixelSize: root.size
     color: Core.Theme.text

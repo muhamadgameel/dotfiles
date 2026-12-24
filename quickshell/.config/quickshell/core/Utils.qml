@@ -116,6 +116,23 @@ Singleton {
     }
   }
 
+  // === Starting Apps ===
+
+  /**
+  * What Quickshell.execDetached() takes to start an app: in a scope of its own,
+  * so that it outlives the shell, and without the MALLOC_CONF that
+  * quickshell.service sets for the shell alone.
+  */
+  function app(command, directory) {
+    return {
+      command: ["uwsm-app", "--", ...command],
+      workingDirectory: directory ?? "",
+      environment: {
+        MALLOC_CONF: null
+      }
+    };
+  }
+
   // === Value Utilities ===
 
   function clamp(value, min, max) {

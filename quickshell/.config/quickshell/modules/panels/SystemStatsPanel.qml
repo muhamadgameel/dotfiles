@@ -440,13 +440,32 @@ Components.SlidingPanel {
       }
     }
 
-    Repeater {
-      model: root._shown.length
+    Item {
+      Layout.fillWidth: true
+      implicitHeight: appRows.implicitHeight
 
-      AppRow {
-        required property int index
+      ColumnLayout {
+        id: appRows
 
-        app: root._appsByName[root._shown[index]] ?? root._noApp
+        width: parent.width
+        spacing: Core.Style.spaceXXS
+
+        // Always five, so the panel keeps its height until the first report.
+        Repeater {
+          model: 5
+
+          AppRow {
+            required property int index
+
+            app: root._appsByName[root._shown[index]] ?? root._noApp
+          }
+        }
+      }
+
+      Components.Spinner {
+        anchors.centerIn: parent
+        visible: Services.SystemStats.apps.length === 0
+        size: Core.Style.fontXL
       }
     }
 
@@ -602,7 +621,7 @@ Components.SlidingPanel {
   }
 
   on_AppsByNameChanged: {
-    if (!appListHover.hovered)
+    if (!appListHover.hovered || root._shown.length === 0)
       root._rank();
   }
   on_SortKeyChanged: root._rank()
@@ -680,6 +699,7 @@ Components.SlidingPanel {
 
     Layout.fillWidth: true
     implicitHeight: cells.implicitHeight + Core.Style.spaceXS * 2
+    opacity: appRow.app.name === "" ? 0 : 1
     radius: Core.Style.radiusS
     color: appRow.marked ? Core.Theme.alpha(appRow._tone, Core.Style.opacityTint) : rowHover.hovered ? Core.Theme.surface : Core.Theme.transparent
 

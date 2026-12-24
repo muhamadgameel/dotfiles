@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 
 import "../config" as Config
+import "../core" as Core
 import "network" as Backends
 
 /**
@@ -170,7 +171,7 @@ Singleton {
   }
 
   function openSignIn() {
-    Quickshell.execDetached(["xdg-open", root.signInUrl]);
+    Quickshell.execDetached(Core.Utils.app(["xdg-open", root.signInUrl]));
   }
 
   function setWifiEnabled(enabled) {

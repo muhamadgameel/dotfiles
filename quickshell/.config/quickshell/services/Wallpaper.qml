@@ -87,7 +87,7 @@ Singleton {
   }
 
   function openFolder() {
-    Quickshell.execDetached(["xdg-open", root.directory]);
+    Quickshell.execDetached(Core.Utils.app(["xdg-open", root.directory]));
   }
 
   // awww shows the last image again by itself, so only a pin it never saw is sent.
@@ -105,7 +105,7 @@ Singleton {
   function _send(path) {
     root.busy = true;
     root._retried = false;
-    _set.command = ["awww", "img", "--transition-type", Config.Config.wallpaperTransition, "--transition-duration", "1", path];
+    _set.command = ["awww", "img", "--transition-type", Config.Config.wallpaperTransition, "--transition-duration", "1", "--", path];
     _set.running = true;
   }
 

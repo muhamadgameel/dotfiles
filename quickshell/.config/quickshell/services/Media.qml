@@ -51,7 +51,11 @@ Singleton {
   readonly property string trackTitle: active?.trackTitle ?? ""
   readonly property string trackArtist: active?.trackArtist ?? ""
   readonly property string trackAlbum: active?.trackAlbum ?? ""
-  readonly property string trackArtUrl: active?.trackArtUrl ?? ""
+  // The player's word, and an Image fetches whatever it is given.
+  readonly property string trackArtUrl: {
+    const url = active?.trackArtUrl ?? "";
+    return /^(file|https):\/\//i.test(url) ? url : "";
+  }
   readonly property string identity: active?.identity ?? ""
 
   // === Position ===

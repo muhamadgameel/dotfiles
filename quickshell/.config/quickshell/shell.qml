@@ -54,6 +54,7 @@ ShellRoot {
     Services.Display.apply();
     Services.NightLight.apply();
     Services.Wallpaper.apply();
+    Services.Brightness.ready;
   }
 
   // === Bar (one per screen), which owns the sliding panels ===

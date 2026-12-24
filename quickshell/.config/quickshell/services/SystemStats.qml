@@ -508,6 +508,9 @@ Singleton {
   // A new rate needs a new process: the old one exits and the same object starts
   // again with the current command.
   on_MonitorOpenChanged: {
+    // What was running last time may be gone, and its pids another program's.
+    if (root._monitorOpen)
+      root.apps = [];
     if (!root._nvidia)
       return;
     _nvidiaProcess.running = false;
@@ -902,6 +905,8 @@ Singleton {
   Process {
     command: ["awk", "-v", "interval=" + root.pollingInterval / 1000, "-f", Quickshell.shellPath("services/scripts/top-apps.awk")]
     running: root._monitorOpen
+    // The last run can have stopped halfway through a report.
+    onStarted: root._apps = {}
 
     stdout: SplitParser {
       onRead: line => root._readApp(line)

@@ -247,15 +247,7 @@ PanelWindow {
   function task(item) {
     switch (item.kind) {
     case "app":
-      // A scope of its own for each app, so none lives in the shell's unit.
-      return {
-        command: ["uwsm-app", "--", ...(item.entry.runInTerminal ? ["alacritty", "-T", item.name, "-e"] : []), ...item.entry.command],
-        workingDirectory: item.entry.workingDirectory,
-        // Set for the shell alone, in quickshell.service.
-        environment: {
-          MALLOC_CONF: null
-        }
-      };
+      return Core.Utils.app([...(item.entry.runInTerminal ? ["alacritty", "-T", item.name, "-e"] : []), ...item.entry.command], item.entry.workingDirectory);
     // Through hyprctl and not the shell's own socket: Hyprland refuses to focus a window while the
     // launcher still holds the keyboard, and starting a program takes longer than letting go of it.
     case "window":

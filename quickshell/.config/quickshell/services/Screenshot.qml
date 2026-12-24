@@ -244,7 +244,7 @@ Singleton {
   function openLast() {
     if (lastPath === "")
       return;
-    Quickshell.execDetached(["xdg-open", lastPath]);
+    Quickshell.execDetached(Core.Utils.app(["xdg-open", lastPath]));
   }
 
   /**
@@ -254,7 +254,7 @@ Singleton {
   function editLast() {
     if (lastPath === "")
       return;
-    Quickshell.execDetached(["uwsm-app", "--", "swappy", "-f", lastPath]);
+    Quickshell.execDetached(Core.Utils.app(["swappy", "-f", lastPath]));
   }
 
   /**

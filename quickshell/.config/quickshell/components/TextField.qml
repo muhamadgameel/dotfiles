@@ -84,6 +84,7 @@ Rectangle {
       anchors.fill: parent
       verticalAlignment: Text.AlignVCenter
       text: root.placeholder
+      textFormat: Text.PlainText
       color: Core.Theme.textMuted
       font.family: Core.Style.fontFamily
       font.pixelSize: Core.Style.fontM

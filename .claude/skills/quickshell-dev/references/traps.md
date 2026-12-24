@@ -58,7 +58,8 @@ Each of these passed the lint and looked right in the code.
 
 - **A reload or a restart kills the shell's child processes.** Anything that must outlive a
   saved QML file, such as an upgrade in a terminal or a recording, runs in its own unit:
-  `Quickshell.execDetached(["uwsm-app", "--", …])` or `systemd-run --user`.
+  `Quickshell.execDetached(Core.Utils.app([…]))` or `systemd-run --user`. An app started any
+  other way also inherits the shell's `MALLOC_CONF`.
 - **A `Process` remembers `running = true` set while it runs** and starts once more when it
   exits. For something a user closes, toggle with `running = !running`.
 - **A program that cannot be started emits no `exited`.** `core/Command.qml` turns that into
