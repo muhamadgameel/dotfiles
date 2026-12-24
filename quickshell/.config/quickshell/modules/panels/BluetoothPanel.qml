@@ -207,36 +207,29 @@ Components.SlidingPanel {
   }
 
   // A device you own: a tap connects or disconnects it.
-  component DeviceTile: Components.Card {
+  component DeviceTile: Components.Tile {
     id: tile
 
     required property var modelData
     required property int index
 
     readonly property var device: tile.modelData
-    readonly property string label: Services.Bluetooth.deviceLabel(tile.device)
     readonly property bool connected: tile.device?.connected ?? false
-    readonly property bool busy: Services.Bluetooth.isDeviceBusy(tile.device)
-    readonly property bool armed: root.pendingForget === tile.device
     readonly property string battery: Services.Bluetooth.getDeviceBatteryText(tile.device)
 
     // A connected device gets the full width, for its battery; so does the odd one left over.
     readonly property int _idle: root._known.length - root._connected.length
     readonly property bool wide: tile.connected || (tile._idle % 2 === 1 && tile.index === root._known.length - 1)
 
-    readonly property color _tone: tile.armed ? Core.Theme.error : Core.Theme.accent
-    readonly property bool _lit: tile.armed || tile.connected
-    readonly property int _pad: (Core.Style.controlHeightL - Core.Style.controlHeightS) / 2
-
     Layout.fillWidth: true
     Layout.columnSpan: tile.wide ? 2 : 1
-    implicitHeight: Core.Style.controlHeightL
-    radius: Core.Style.radiusM
 
-    interactive: !tile.busy
-    backgroundColor: tile._lit ? Core.Theme.alpha(tile._tone, Core.Style.opacityTint) : Core.Theme.cardBg
-    hoverColor: tile._lit ? Core.Theme.alpha(tile._tone, Core.Style.opacityTintStrong) : Core.Theme.surface
-    activeColor: tile._lit ? Core.Theme.alpha(tile._tone, Core.Style.opacityTintStrong + Core.Style.opacityHover) : Core.Theme.surfaceActive
+    icon: tile.armed ? "trash" : Services.Bluetooth.getDeviceIcon(tile.device)
+    label: Services.Bluetooth.deviceLabel(tile.device)
+    subtitle: tile.armed ? "Forget? Click again" : tile.busy ? Services.Bluetooth.getDeviceStatus(tile.device) : tile.connected ? "Connected, tap to disconnect" : "Tap to connect"
+    active: tile.connected
+    busy: Services.Bluetooth.isDeviceBusy(tile.device)
+    armed: root.pendingForget === tile.device
 
     // While a Forget waits for its second click, a click anywhere else only calls it off.
     onClicked: {
@@ -248,94 +241,49 @@ Components.SlidingPanel {
         Services.Bluetooth.activate(tile.device);
     }
 
-    RowLayout {
-      anchors.fill: parent
-      anchors.leftMargin: tile._pad
-      anchors.rightMargin: Core.Style.spaceS
-      spacing: Core.Style.spaceS
+    ColumnLayout {
+      visible: tile.battery !== "" && !tile.armed
+      spacing: Core.Style.spaceXXS
+
+      Components.Text {
+        Layout.alignment: Qt.AlignRight
+        text: tile.battery
+        size: Core.Style.fontS
+        color: Core.Theme.textDim
+      }
 
       Rectangle {
-        Layout.preferredWidth: Core.Style.controlHeightS
-        Layout.preferredHeight: Core.Style.controlHeightS
-        radius: Core.Style.radiusM
-        color: tile._lit ? tile._tone : Core.Theme.alpha(Core.Theme.text, Core.Style.opacityHover)
-
-        Behavior on color {
-          Components.AnimFast {}
-        }
-
-        Components.Icon {
-          anchors.centerIn: parent
-          visible: !tile.busy
-          icon: tile.armed ? "trash" : Services.Bluetooth.getDeviceIcon(tile.device)
-          size: Core.Style.fontXL
-          color: tile._lit ? Core.Theme.bg : Core.Theme.textDim
-        }
-
-        Components.Spinner {
-          anchors.centerIn: parent
-          visible: tile.busy
-          size: Core.Style.fontL
-          color: tile._lit ? Core.Theme.bg : Core.Theme.accent
-        }
-      }
-
-      ColumnLayout {
-        Layout.fillWidth: true
-        spacing: 0
-
-        Components.Text {
-          Layout.fillWidth: true
-          text: tile.label
-          weight: Core.Style.weightMedium
-          color: tile.armed ? Core.Theme.error : Core.Theme.text
-        }
-
-        Components.Text {
-          Layout.fillWidth: true
-          text: tile.armed ? "Forget? Click again" : tile.busy ? Services.Bluetooth.getDeviceStatus(tile.device) : tile.connected ? "Connected, tap to disconnect" : "Tap to connect"
-          size: Core.Style.fontXS
-          color: tile.armed ? Core.Theme.error : Core.Theme.textDim
-        }
-      }
-
-      ColumnLayout {
-        visible: tile.battery !== "" && !tile.armed
-        spacing: Core.Style.spaceXXS
-
-        Components.Text {
-          Layout.alignment: Qt.AlignRight
-          text: tile.battery
-          size: Core.Style.fontS
-          color: Core.Theme.textDim
-        }
+        Layout.preferredWidth: Core.Style.px(44)
+        Layout.preferredHeight: Core.Style.progressHeightS
+        radius: height / 2
+        color: Core.Theme.alpha(Core.Theme.text, Core.Style.opacityTint)
 
         Rectangle {
-          Layout.preferredWidth: Core.Style.px(44)
-          Layout.preferredHeight: Core.Style.progressHeightS
+          width: parent.width * (tile.device?.battery ?? 0)
+          height: parent.height
           radius: height / 2
-          color: Core.Theme.alpha(Core.Theme.text, Core.Style.opacityTint)
-
-          Rectangle {
-            width: parent.width * (tile.device?.battery ?? 0)
-            height: parent.height
-            radius: height / 2
-            color: (tile.device?.battery ?? 1) <= 0.2 ? Core.Theme.warning : Core.Theme.accent
-          }
+          color: (tile.device?.battery ?? 1) <= 0.2 ? Core.Theme.warning : Core.Theme.accent
         }
       }
+    }
 
-      Components.Button {
-        Layout.preferredWidth: Core.Style.px(22)
-        Layout.preferredHeight: Core.Style.px(22)
-        icon: "trash"
-        iconSize: Core.Style.fontM
-        padding: Core.Style.spaceXXS
-        iconColor: Core.Theme.textDim
-        tooltipText: "Forget this device"
-        // Only while hovered: a half-width tile has no room to keep its place free.
-        visible: tile.hovered && !tile.busy && !tile.armed
-        onClicked: root.forget(tile.device)
+    Components.Button {
+      id: forgetButton
+
+      Layout.preferredWidth: Core.Style.px(22)
+      Layout.preferredHeight: Core.Style.px(22)
+      icon: "trash"
+      iconSize: Core.Style.fontM
+      padding: Core.Style.spaceXXS
+      iconColor: Core.Theme.textDim
+      tooltipText: "Forget this device"
+      // Only when it can be used: a half-width tile has no room to keep its place free.
+      visible: tile.reached && !tile.busy && !tile.armed
+      onClicked: {
+        // The button is about to go: the second Enter lands on the tile.
+        if (forgetButton.activeFocus)
+          tile.forceActiveFocus();
+        root.forget(tile.device);
       }
     }
   }

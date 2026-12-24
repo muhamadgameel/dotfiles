@@ -265,63 +265,27 @@ Components.SlidingPanel {
       width: parent.width
       spacing: 0
 
-      Item {
+      Components.Tile {
         Layout.fillWidth: true
-        implicitHeight: Core.Style.controlHeightL
+        icon: tile.icon
+        label: tile.title
+        subtitle: tile.line
+        active: true
+        // The tint under it is the whole tile's, details included: these only add to it.
+        backgroundColor: Core.Theme.transparent
+        hoverColor: Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong - Core.Style.opacityTint)
+        activeColor: Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong)
+        endMargin: Core.Style.spaceM
+        onClicked: root.detailsOf = tile.open ? "" : tile.kind
 
-        MouseArea {
-          anchors.fill: parent
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.detailsOf = tile.open ? "" : tile.kind
-        }
+        Components.Icon {
+          icon: "chevron-right"
+          size: Core.Style.fontM
+          color: Core.Theme.textDim
+          rotation: tile.open ? 90 : 0
 
-        RowLayout {
-          anchors.fill: parent
-          anchors.leftMargin: tile._pad
-          anchors.rightMargin: Core.Style.spaceM
-          spacing: Core.Style.spaceS
-
-          Rectangle {
-            Layout.preferredWidth: Core.Style.controlHeightS
-            Layout.preferredHeight: Core.Style.controlHeightS
-            radius: Core.Style.radiusM
-            color: Core.Theme.accent
-
-            Components.Icon {
-              anchors.centerIn: parent
-              icon: tile.icon
-              size: Core.Style.fontXL
-              color: Core.Theme.bg
-            }
-          }
-
-          ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 0
-
-            Components.Text {
-              Layout.fillWidth: true
-              text: tile.title
-              weight: Core.Style.weightMedium
-            }
-
-            Components.Text {
-              Layout.fillWidth: true
-              text: tile.line
-              size: Core.Style.fontXS
-              color: Core.Theme.textDim
-            }
-          }
-
-          Components.Icon {
-            icon: "chevron-right"
-            size: Core.Style.fontM
-            color: Core.Theme.textDim
-            rotation: tile.open ? 90 : 0
-
-            Behavior on rotation {
-              Components.AnimFast {}
-            }
+          Behavior on rotation {
+            Components.AnimFast {}
           }
         }
       }
@@ -330,6 +294,7 @@ Components.SlidingPanel {
         Layout.fillWidth: true
         Layout.leftMargin: tile._pad
         Layout.rightMargin: Core.Style.spaceM
+        Layout.topMargin: Core.Style.spaceXS
         Layout.bottomMargin: Core.Style.spaceS
         visible: tile.open && tile.hasDetails
         spacing: Core.Style.spaceXXS
@@ -395,7 +360,7 @@ Components.SlidingPanel {
   }
 
   // A saved network in range: a tap joins it.
-  component SavedTile: Components.Card {
+  component SavedTile: Components.Tile {
     id: saved
 
     required property string modelData
@@ -404,20 +369,17 @@ Components.SlidingPanel {
     readonly property var network: Services.Network.networks[saved.modelData] ?? ({})
     readonly property string ssid: saved.modelData
     readonly property bool joining: Services.Network.connectingTo === saved.ssid
-    readonly property bool busy: saved.joining || Services.Network.forgettingNetwork === saved.ssid
-    readonly property bool armed: root.pendingForget === saved.ssid
     // The odd one left over gets the full width.
     readonly property bool wide: root._saved.length % 2 === 1 && saved.index === root._saved.length - 1
-    readonly property int _pad: (Core.Style.controlHeightL - Core.Style.controlHeightS) / 2
 
     Layout.fillWidth: true
     Layout.columnSpan: saved.wide ? 2 : 1
-    implicitHeight: Core.Style.controlHeightL
-    radius: Core.Style.radiusM
 
-    interactive: !saved.busy
-    backgroundColor: saved.armed ? Core.Theme.alpha(Core.Theme.error, Core.Style.opacityTint) : Core.Theme.cardBg
-    hoverColor: saved.armed ? Core.Theme.alpha(Core.Theme.error, Core.Style.opacityTintStrong) : Core.Theme.surface
+    icon: saved.armed ? "trash" : Services.Network.getSignalIcon(saved.network.signal ?? 0)
+    label: saved.ssid
+    subtitle: saved.armed ? "Forget? Click again" : saved.joining ? "Joining..." : saved.busy ? "Forgetting..." : Services.Network.isConnected ? "Saved, tap to switch" : "Saved, tap to join"
+    busy: saved.joining || Services.Network.forgettingNetwork === saved.ssid
+    armed: root.pendingForget === saved.ssid
 
     // While a Forget waits for its second click, a click anywhere else only calls it off.
     onClicked: {
@@ -429,64 +391,23 @@ Components.SlidingPanel {
         Services.Network.connect(saved.ssid);
     }
 
-    RowLayout {
-      anchors.fill: parent
-      anchors.leftMargin: saved._pad
-      anchors.rightMargin: Core.Style.spaceS
-      spacing: Core.Style.spaceS
+    Components.Button {
+      id: forgetButton
 
-      Rectangle {
-        Layout.preferredWidth: Core.Style.controlHeightS
-        Layout.preferredHeight: Core.Style.controlHeightS
-        radius: Core.Style.radiusM
-        color: saved.armed ? Core.Theme.error : Core.Theme.alpha(Core.Theme.text, Core.Style.opacityHover)
-
-        Components.Icon {
-          anchors.centerIn: parent
-          visible: !saved.busy
-          icon: saved.armed ? "trash" : Services.Network.getSignalIcon(saved.network.signal ?? 0)
-          size: Core.Style.fontXL
-          color: saved.armed ? Core.Theme.bg : Core.Theme.textDim
-        }
-
-        Components.Spinner {
-          anchors.centerIn: parent
-          visible: saved.busy
-          size: Core.Style.fontL
-          color: Core.Theme.accent
-        }
-      }
-
-      ColumnLayout {
-        Layout.fillWidth: true
-        spacing: 0
-
-        Components.Text {
-          Layout.fillWidth: true
-          text: saved.ssid
-          weight: Core.Style.weightMedium
-          color: saved.armed ? Core.Theme.error : Core.Theme.text
-        }
-
-        Components.Text {
-          Layout.fillWidth: true
-          text: saved.armed ? "Forget? Click again" : saved.joining ? "Joining..." : saved.busy ? "Forgetting..." : Services.Network.isConnected ? "Saved, tap to switch" : "Saved, tap to join"
-          size: Core.Style.fontXS
-          color: saved.armed ? Core.Theme.error : Core.Theme.textDim
-        }
-      }
-
-      Components.Button {
-        Layout.preferredWidth: Core.Style.px(22)
-        Layout.preferredHeight: Core.Style.px(22)
-        icon: "trash"
-        iconSize: Core.Style.fontM
-        padding: Core.Style.spaceXXS
-        iconColor: Core.Theme.textDim
-        tooltipText: "Forget this network"
-        // Only while hovered: a half-width tile has no room to keep its place free.
-        visible: saved.hovered && !saved.busy && !saved.armed
-        onClicked: root.forget(saved.ssid)
+      Layout.preferredWidth: Core.Style.px(22)
+      Layout.preferredHeight: Core.Style.px(22)
+      icon: "trash"
+      iconSize: Core.Style.fontM
+      padding: Core.Style.spaceXXS
+      iconColor: Core.Theme.textDim
+      tooltipText: "Forget this network"
+      // Only when it can be used: a half-width tile has no room to keep its place free.
+      visible: saved.reached && !saved.busy && !saved.armed
+      onClicked: {
+        // The button is about to go: the second Enter lands on the tile.
+        if (forgetButton.activeFocus)
+          saved.forceActiveFocus();
+        root.forget(saved.ssid);
       }
     }
   }

@@ -47,7 +47,7 @@ Look in `components/` first; each file opens with what it is for.
 
 - **Frames:** `SlidingPanel` (header, pinned part, scrolling body, footer), `Card`,
   `Elevation` (a shadow with no texture; never put `layer.enabled` on a big surface).
-- **Controls:** `Button`, `Toggle`, `Segmented`, `Slider`, `BarSlider`, `TextField`,
+- **Controls:** `Button`, `Tile`, `Toggle`, `Segmented`, `Slider`, `BarSlider`, `TextField`,
   `QuickToggle`, `WheelSteps`, `FocusRing`.
 - **Rows and lists:** `FormRow`, `FoldRow`, `AnimatedColumn`, `ScrollArea`.
 - **States:** `EmptyState`, `Spinner`, `StatusBanner`, `StatusDot`, `Badge`,

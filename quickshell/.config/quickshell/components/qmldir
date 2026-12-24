@@ -30,6 +30,7 @@ StatusBanner 1.0 StatusBanner.qml
 StatusDot 1.0 StatusDot.qml
 Text 1.0 Text.qml
 TextField 1.0 TextField.qml
+Tile 1.0 Tile.qml
 Toggle 1.0 Toggle.qml
 WarningOverlay 1.0 WarningOverlay.qml
 WheelSteps 1.0 WheelSteps.qml
