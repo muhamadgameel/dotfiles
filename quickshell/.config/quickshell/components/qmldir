@@ -21,6 +21,7 @@ ProgressRow 1.0 ProgressRow.qml
 QuickToggle 1.0 QuickToggle.qml
 RoundedImage 1.0 RoundedImage.qml
 ScrollArea 1.0 ScrollArea.qml
+SectionLabel 1.0 SectionLabel.qml
 Segmented 1.0 Segmented.qml
 Slider 1.0 Slider.qml
 SlidingPanel 1.0 SlidingPanel.qml

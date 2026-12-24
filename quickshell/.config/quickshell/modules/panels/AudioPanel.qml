@@ -64,8 +64,9 @@ Components.SlidingPanel {
     visible: Services.Audio.hasSink
     spacing: Core.Style.spaceXS
 
-    SectionLabel {
+    Components.SectionLabel {
       text: "Output"
+      inset: Core.Style.spaceXS
     }
 
     Components.BarSlider {
@@ -95,8 +96,9 @@ Components.SlidingPanel {
     visible: Services.Audio.hasSource
     spacing: Core.Style.spaceXS
 
-    SectionLabel {
+    Components.SectionLabel {
       text: "Microphone"
+      inset: Core.Style.spaceXS
     }
 
     Components.BarSlider {
@@ -124,8 +126,9 @@ Components.SlidingPanel {
     Layout.fillWidth: true
     spacing: Core.Style.spaceXS
 
-    SectionLabel {
+    Components.SectionLabel {
       text: "Apps"
+      inset: Core.Style.spaceXS
     }
 
     Repeater {
@@ -153,12 +156,6 @@ Components.SlidingPanel {
       text: "Nothing is playing"
       color: Core.Theme.textMuted
     }
-  }
-
-  component SectionLabel: Components.Text {
-    Layout.leftMargin: Core.Style.spaceXS
-    size: Core.Style.fontS
-    color: Core.Theme.textMuted
   }
 
   // The devices to choose from, under their bar. With one device there is no choice to show.

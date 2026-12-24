@@ -532,29 +532,8 @@ Components.SlidingPanel {
   }
 
   // A small label over a control, with what the control stands at on the right.
-  component Heading: RowLayout {
-    id: heading
-
-    property string text: ""
-    property string value: ""
-    property color valueColor: Core.Theme.textDim
-
-    Layout.fillWidth: true
+  component Heading: Components.SectionLabel {
     Layout.topMargin: Core.Style.spaceXS
-    spacing: Core.Style.spaceS
-
-    Components.Text {
-      Layout.fillWidth: true
-      text: heading.text
-      size: Core.Style.fontS
-      color: Core.Theme.textDim
-    }
-
-    Components.Text {
-      text: heading.value
-      size: Core.Style.fontS
-      color: heading.valueColor
-    }
   }
 
   // A time of day as "HH:mm", moved half an hour at a click.

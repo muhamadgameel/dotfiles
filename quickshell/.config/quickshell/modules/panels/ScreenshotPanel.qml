@@ -241,10 +241,8 @@ Components.SlidingPanel {
     visible: root.kind !== "record"
     spacing: Core.Style.spaceXS
 
-    Components.Text {
+    Components.SectionLabel {
       text: "Wait first"
-      size: Core.Style.fontS
-      color: Core.Theme.textDim
     }
 
     Components.Segmented {
@@ -268,22 +266,9 @@ Components.SlidingPanel {
     visible: Services.Screenshot.lastPath !== ""
     spacing: Core.Style.spaceS
 
-    RowLayout {
-      Layout.fillWidth: true
-      spacing: Core.Style.spaceS
-
-      Components.Text {
-        Layout.fillWidth: true
-        text: "Last capture"
-        size: Core.Style.fontS
-        color: Core.Theme.textDim
-      }
-
-      Components.Text {
-        text: root.taken(Services.Screenshot.lastPath)
-        size: Core.Style.fontS
-        color: Core.Theme.textDim
-      }
+    Components.SectionLabel {
+      text: "Last capture"
+      value: root.taken(Services.Screenshot.lastPath)
     }
 
     RowLayout {

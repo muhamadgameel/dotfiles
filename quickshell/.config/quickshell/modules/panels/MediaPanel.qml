@@ -312,12 +312,10 @@ Components.SlidingPanel {
     visible: Services.Media.others.length > 0
     spacing: Core.Style.spaceXXS
 
-    Components.Text {
-      Layout.leftMargin: Core.Style.spaceXS
+    Components.SectionLabel {
       Layout.bottomMargin: Core.Style.spaceXXS
       text: "Also open"
-      size: Core.Style.fontS
-      color: Core.Theme.textMuted
+      inset: Core.Style.spaceXS
     }
 
     Repeater {

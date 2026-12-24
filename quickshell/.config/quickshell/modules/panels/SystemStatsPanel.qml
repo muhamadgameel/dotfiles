@@ -200,16 +200,12 @@ Components.SlidingPanel {
     Layout.fillWidth: true
     spacing: Core.Style.spaceXS
 
-    DetailHeader {
+    Components.SectionLabel {
       text: root._cpuDetail()
-
       // Runnable tasks, averaged over 1, 5 and 15 minutes. Past one per thread
       // the machine has more work than it can run at once.
-      Components.Text {
-        text: "load " + Services.SystemStats.loadAverage.map(v => v.toFixed(2)).join(" · ")
-        size: Core.Style.fontS
-        color: Services.SystemStats.loadAverage[0] > Services.SystemStats.cpuCoreCount ? Core.Theme.warning : Core.Theme.textDim
-      }
+      value: "load " + Services.SystemStats.loadAverage.map(v => v.toFixed(2)).join(" · ")
+      valueColor: Services.SystemStats.loadAverage[0] > Services.SystemStats.cpuCoreCount ? Core.Theme.warning : Core.Theme.textDim
     }
 
     // One square per thread, brighter with load.
@@ -267,14 +263,9 @@ Components.SlidingPanel {
     Layout.fillWidth: true
     spacing: Core.Style.spaceXS
 
-    DetailHeader {
+    Components.SectionLabel {
       text: Core.Utils.formatBytes(Services.SystemStats.memUsed, 1) + " of " + Core.Utils.formatBytes(Services.SystemStats.memTotal, 1)
-
-      Components.Text {
-        text: `${root._window}: ${Core.Utils.formatBytes(memGraph.low, 1)} – ${Core.Utils.formatBytes(memGraph.peak, 1)}`
-        size: Core.Style.fontS
-        color: Core.Theme.textDim
-      }
+      value: `${root._window}: ${Core.Utils.formatBytes(memGraph.low, 1)} – ${Core.Utils.formatBytes(memGraph.peak, 1)}`
     }
 
     // RAM never approaches zero, so this axis holds the window's own range.
@@ -305,14 +296,10 @@ Components.SlidingPanel {
     Layout.fillWidth: true
     spacing: Core.Style.spaceXS
 
-    DetailHeader {
+    Components.SectionLabel {
       text: Services.SystemStats.gpuName.replace(/^NVIDIA (GeForce )?/, "")
-
-      Components.Text {
-        text: Services.SystemStats.gpuThrottle
-        size: Core.Style.fontS
-        color: Core.Theme.warning
-      }
+      value: Services.SystemStats.gpuThrottle
+      valueColor: Core.Theme.warning
     }
 
     Components.ProgressRow {
@@ -350,14 +337,10 @@ Components.SlidingPanel {
     Layout.fillWidth: true
     spacing: Core.Style.spaceXS
 
-    DetailHeader {
+    Components.SectionLabel {
       text: Core.Utils.formatBytes(Services.SystemStats.diskUsed, 0) + " of " + Core.Utils.formatBytes(Services.SystemStats.diskTotal, 0) + " on " + Services.SystemStats.diskMount
-
-      Components.Text {
-        text: "read " + Core.Utils.formatSpeed(Services.SystemStats.diskReadSpeed)
-        size: Core.Style.fontS
-        color: Core.Theme.success
-      }
+      value: "read " + Core.Utils.formatSpeed(Services.SystemStats.diskReadSpeed)
+      valueColor: Core.Theme.success
 
       Components.Text {
         text: "write " + Core.Utils.formatSpeed(Services.SystemStats.diskWriteSpeed)
@@ -804,22 +787,6 @@ Components.SlidingPanel {
 
   function _worse(a, b) {
     return [a, b].includes("critical") ? "critical" : [a, b].includes("warning") ? "warning" : "normal";
-  }
-
-  // The line over a dial's detail: what it shows, with readings on the right.
-  component DetailHeader: RowLayout {
-    property alias text: detailTitle.text
-
-    Layout.fillWidth: true
-    spacing: Core.Style.spaceS
-
-    Components.Text {
-      id: detailTitle
-
-      Layout.fillWidth: true
-      size: Core.Style.fontS
-      color: Core.Theme.textDim
-    }
   }
 
   component Dial: Rectangle {

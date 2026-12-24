@@ -247,11 +247,10 @@ Components.SlidingPanel {
     }
   }
 
-  component SectionLabel: Components.Text {
-    leftPadding: Core.Style.spaceXS
-    topPadding: Core.Style.spaceXS
-    size: Core.Style.fontS
-    color: Core.Theme.textMuted
+  component SectionLabel: Components.SectionLabel {
+    width: parent.width
+    height: implicitHeight + Core.Style.spaceXS
+    inset: Core.Style.spaceXS
   }
 
   // An app's notifications as joined cards, over the edge of the ones left out.

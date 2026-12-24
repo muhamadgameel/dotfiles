@@ -49,7 +49,7 @@ Look in `components/` first; each file opens with what it is for.
   `Elevation` (a shadow with no texture; never put `layer.enabled` on a big surface).
 - **Controls:** `Button`, `Tile`, `Toggle`, `Segmented`, `Slider`, `BarSlider`, `TextField`,
   `QuickToggle`, `WheelSteps`, `FocusRing`.
-- **Rows and lists:** `HoverRow`, `FoldRow`, `FormRow`, `AnimatedColumn`, `ScrollArea`.
+- **Rows and lists:** `SectionLabel`, `HoverRow`, `FoldRow`, `FormRow`, `AnimatedColumn`, `ScrollArea`.
 - **States:** `EmptyState`, `Spinner`, `StatusBanner`, `StatusDot`, `Badge`,
   `ProgressRow`, `Sparkline`.
 - **Basics:** `Text` (always plain text), `Icon`, `RoundedImage`, `AnimFast`,
