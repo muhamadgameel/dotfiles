@@ -11,6 +11,8 @@ StartLimitIntervalSec=0
 [Service]
 Type=simple
 ExecStart=/usr/bin/qs
+# jemalloc: no huge pages, and two memory pools instead of four per CPU thread.
+Environment=MALLOC_CONF=thp:never,narenas:2
 Slice=session.slice
 Restart=on-failure
 RestartSec=2

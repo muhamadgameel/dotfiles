@@ -48,6 +48,10 @@ Then the file goes, with its loader in `services/Network.qml`, the
 - The unit runs in `session.slice` with the compositor, the slice systemd
   keeps for the session's own parts. Apps live in `app.slice`, so a limit or
   an OOM policy set there never lands on the shell.
+- The unit's `MALLOC_CONF` keeps the shell's memory allocator (jemalloc) from
+  using huge pages and from making 128 memory pools on a 32-thread CPU. With
+  eight panels opened in turn, a test shell held 48 MB instead of 130. The
+  launcher clears it for the apps it starts.
 - The unit restarts the shell if it exits with an error, and keeps trying every
   two seconds with no limit. A config that fails to load at start comes up by
   itself once the file is fixed; until then the cause is in the journal, and
