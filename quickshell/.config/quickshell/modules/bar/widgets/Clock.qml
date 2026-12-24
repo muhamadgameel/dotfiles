@@ -15,7 +15,7 @@ Item {
 
   signal calendarRequested
 
-  implicitWidth: content.implicitWidth
+  implicitWidth: content.implicitWidth + Core.Style.spaceXL * 2
   implicitHeight: Core.Style.widgetSize
 
   Row {

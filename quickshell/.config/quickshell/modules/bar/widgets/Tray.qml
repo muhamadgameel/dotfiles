@@ -24,7 +24,7 @@ import "../../../services" as Services
 RowLayout {
   id: root
 
-  spacing: Core.Style.spaceXS
+  spacing: 0
 
   // Passive items are ones the app has explicitly said need no attention.
   readonly property var shownItems: SystemTray.items.values.filter(i => i && i.status !== Status.Passive)
@@ -50,9 +50,20 @@ RowLayout {
 
       readonly property var item: modelData
 
-      visible: root.expanded || entry.item?.status === Status.NeedsAttention
-      implicitWidth: Core.Style.widgetSize
+      readonly property bool shown: root.expanded || entry.item?.status === Status.NeedsAttention
+
+      visible: entry.shown || entry.implicitWidth > 0
+      opacity: entry.shown ? 1 : 0
+      implicitWidth: entry.shown ? Core.Style.widgetSize + Core.Style.spaceXS : 0
       implicitHeight: Core.Style.widgetSize
+
+      Behavior on opacity {
+        Components.AnimFast {}
+      }
+
+      Behavior on implicitWidth {
+        Components.AnimFast {}
+      }
 
       Rectangle {
         anchors.fill: parent

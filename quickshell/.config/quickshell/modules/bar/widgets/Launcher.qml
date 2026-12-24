@@ -1,3 +1,5 @@
+import "../../../core" as Core
+
 /**
 * Launcher - opens the launcher, as SUPER+D does
 */
@@ -8,6 +10,7 @@ BarButton {
   signal panelRequested
 
   icon: "apps"
+  iconColor: Core.Theme.accent
   tooltipText: "Applications"
   onClicked: root.panelRequested()
 }

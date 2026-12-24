@@ -51,8 +51,8 @@ Variants {
       }
 
       margins {
-        top: Core.Style.barHeight + Core.Style.spaceL
-        right: Core.Style.spaceL
+        top: Core.Style.barHeight + Core.Style.spaceS - notifWindow.shadowRoom
+        right: Core.Style.spaceM + Core.Style.spaceXS - notifWindow.shadowRoom
         bottom: Core.Style.spaceL
       }
 
@@ -71,8 +71,8 @@ Variants {
       // the stack slides inside it, which needs no compositor round trip. The power
       // menu is in the middle of the screen, so nothing moves for it.
       readonly property int fullWidth: notifWindow.screen?.width ?? 0
-      readonly property bool besidePanel: !["", "power", "launcher"].includes(Services.Panels.openPanel) && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData) && Services.Panels.openPanelRight > fullWidth - Core.Style.spaceL - notifWidth
-      readonly property int panelShift: Math.min(notifWindow.widestShift, fullWidth - Services.Panels.openPanelLeft + Core.Style.spaceM - Core.Style.spaceL - shadowRoom)
+      readonly property bool besidePanel: !["", "power", "launcher"].includes(Services.Panels.openPanel) && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData) && Services.Panels.openPanelRight > fullWidth - Core.Style.spaceM - notifWidth
+      readonly property int panelShift: Math.min(notifWindow.widestShift, fullWidth - Services.Panels.openPanelLeft)
       readonly property int widestShift: Core.Style.panelWidthWide + Core.Style.elevationRoom(2) + Core.Style.spaceM
 
       implicitWidth: notifWidth + (shadowRoom - Core.Style.spaceXS) * 2 + widestShift

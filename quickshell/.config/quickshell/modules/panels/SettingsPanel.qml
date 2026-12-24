@@ -41,12 +41,12 @@ Components.Page {
       barShowKeyboardLayout: ["Layout", "keyboard", "unless the first layout is active"],
       barShowUpdates: ["Updates", "refresh", "when updates wait"],
       barShowIdleInhibitor: ["Stay awake", "eye", "while it is on"],
-      barShowVolume: ["Volume", "volume", ""],
       barShowMicrophone: ["Microphone", "microphone", "while an app records"],
       barShowMedia: ["Media", "music", "while something plays"],
+      barShowSystemStats: ["System", "cpu", ""],
       barShowNetwork: ["Network", "wifi", ""],
       barShowBluetooth: ["Bluetooth", "bluetooth", ""],
-      barShowSystemStats: ["System", "cpu", ""],
+      barShowVolume: ["Volume", "volume", ""],
       barShowBattery: ["Battery", "battery", "on battery or charging"],
       barShowNotification: ["Bell", "bell", ""]
     })

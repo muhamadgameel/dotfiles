@@ -124,7 +124,8 @@ Rectangle {
   readonly property real spaceBetweenIconAndText: Core.Style.spaceS
 
   // === Appearance ===
-  implicitWidth: (hasIcon ? root.iconSize : 0) + (hasText ? textLabel.implicitWidth : 0) + (hasIcon && hasText ? spaceBetweenIconAndText : 0) + padding * 2
+  readonly property real contentWidth: (hasIcon ? root.iconSize : 0) + (hasText ? textLabel.implicitWidth : 0) + (hasIcon && hasText ? spaceBetweenIconAndText : 0) + padding * 2
+  implicitWidth: contentWidth
   implicitHeight: root.iconSize + padding * 2
   radius: Core.Style.radiusS
 

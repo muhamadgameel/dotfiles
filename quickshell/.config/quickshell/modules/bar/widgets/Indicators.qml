@@ -11,10 +11,10 @@ import "../../../services" as Services
 * share ends in the app that shares.
 */
 RowLayout {
-  spacing: Core.Style.spaceXS
+  spacing: 0
 
   BarButton {
-    visible: Services.Recorder.recording
+    shown: Services.Recorder.recording
     readonly property int minutes: Services.Recorder.startedAt > 0 ? Math.floor((Services.Time.now - Services.Recorder.startedAt) / 60000) : 0
 
     icon: "video"
@@ -26,7 +26,7 @@ RowLayout {
   }
 
   BarButton {
-    visible: Services.Privacy.screenShared
+    shown: Services.Privacy.screenShared
     icon: "monitor"
     iconColor: Core.Theme.warning
     tooltipText: "An app is sharing the screen or a window"

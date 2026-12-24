@@ -1,30 +1,29 @@
 import QtQuick
 import QtQuick.Layouts
 
-import "../../components" as Components
 import "../../config" as Config
 import "../../core" as Core
 import "../../services" as Services
 import "widgets" as Widgets
 
 /**
-* Bar - the bar contents
+* Bar - the bar contents, on three islands
 *
-* The clock is positioned absolutely at the centre of the bar, and the two side
-* sections are anchored *to it* rather than sharing a row with it.
+* The clock's is always at the centre of the screen, and the two side ones stop short of
+* it: a RowLayout of three cells cannot do that, because the side cells push the middle
+* one wherever their contents leave it.
 *
-* A three-cell RowLayout cannot actually centre the middle cell: the side
-* sections are sized by their content's minimums, so the centre lands wherever
-* those happen to leave it.
-*
-* Anchoring the sections to the clock's edges gives both properties at once:
-* the clock is always exactly centred, and neither section can reach it.
+* In the right one, what comes and goes is on the left, so that nothing to the right of
+* it moves.
 */
-Rectangle {
+Item {
   id: root
 
   // The screen this bar is on, so per-monitor widgets can filter.
   property var screen: null
+
+  // The islands, for the window's input region.
+  readonly property var islands: [leftIsland, centreIsland.visible ? centreIsland : null, rightIsland]
 
   // A widget asked for its panel. The id is one of Services.Panels.ids; the bar
   // only names it, and BarWindow does the routing.
@@ -40,7 +39,7 @@ Rectangle {
         bluetooth: bluetooth,
         systemstats: stats,
         notifications: bell,
-        calendar: clock
+        calendar: centreIsland
       })[id];
     const widget = own?.visible ? own : quick;
     return {
@@ -49,36 +48,17 @@ Rectangle {
     };
   }
 
-  color: Core.Theme.barBg
+  readonly property int islandY: Config.Config.barPosition === "top" ? Core.Style.islandGap : root.height - Core.Style.islandGap - Core.Style.islandHeight
 
-  Behavior on color {
-    Components.AnimFast {}
-  }
+  // How much of the bar a side island may take.
+  readonly property real sideRoom: (centreIsland.visible ? centreIsland.x : root.width / 2) - Core.Style.spaceM * 2
 
-  // ===================================================================
-  // CENTRE - absolutely centred, never overlapped
-  // ===================================================================
-  Widgets.Clock {
-    id: clock
+  Island {
+    id: leftIsland
 
-    anchors.centerIn: parent
-    visible: Config.Config.barShowClock
-
-    onCalendarRequested: root.panelRequested("calendar")
-  }
-
-  // ===================================================================
-  // LEFT
-  // ===================================================================
-  RowLayout {
-    anchors.left: parent.left
-    anchors.leftMargin: Core.Style.spaceM
-    // Bounded by the clock, so the window title elides instead of running underneath it.
-    anchors.right: clock.visible ? clock.left : parent.horizontalCenter
-    anchors.rightMargin: Core.Style.spaceM
-    anchors.verticalCenter: parent.verticalCenter
-
-    spacing: Core.Style.spaceS
+    x: Core.Style.spaceM
+    y: root.islandY
+    room: root.sideRoom
 
     Widgets.Launcher {
       visible: Config.Config.barShowLauncher
@@ -90,134 +70,119 @@ Rectangle {
     }
 
     Widgets.WindowTitle {
-      // Shrinks to elide when the row is tight, but never grows past its own text.
+      // Shrinks to elide when the island is out of room, but never grows past its text.
       Layout.fillWidth: true
       Layout.maximumWidth: implicitWidth
-      visible: Config.Config.barShowWindowTitle
+      visible: Config.Config.barShowWindowTitle && implicitWidth > 0
     }
-
-    // Takes up whatever the title does not, keeping the widgets left-packed.
-    Components.Spacer {}
   }
 
-  // ===================================================================
-  // RIGHT
-  // ===================================================================
-  RowLayout {
-    anchors.left: clock.visible ? clock.right : parent.horizontalCenter
-    anchors.leftMargin: Core.Style.spaceM
+  Island {
+    id: centreIsland
+
+    anchors.horizontalCenter: parent.horizontalCenter
+    y: root.islandY
+    padding: 0
+    visible: Config.Config.barShowClock
+
+    Widgets.Clock {
+      Layout.fillHeight: true
+      onCalendarRequested: root.panelRequested("calendar")
+    }
+  }
+
+  Island {
+    id: rightIsland
+
     anchors.right: parent.right
     anchors.rightMargin: Core.Style.spaceM
-    anchors.verticalCenter: parent.verticalCenter
+    y: root.islandY
+    room: root.sideRoom
 
-    spacing: Core.Style.spaceS
-
-    // Pushes everything to the right edge.
-    Components.Spacer {}
+    // === Only while there is something to say ===
 
     Widgets.Tray {
-      id: tray
-
-      visible: Config.Config.barShowTray && tray.shownItems.length > 0
+      visible: Config.Config.barShowTray && shownItems.length > 0
     }
 
-    Components.Divider {
-      visible: tray.visible
-      Layout.fillHeight: false
-      Layout.preferredHeight: Core.Style.iconSize
-      vertical: true
+    Widgets.KeyboardLayout {
+      shown: Config.Config.barShowKeyboardLayout && Services.KeyboardLayout.hasChoice && !Services.KeyboardLayout.isDefault
     }
 
-    BarGroup {
-      Widgets.KeyboardLayout {
-        readonly property bool wanted: Config.Config.barShowKeyboardLayout && Services.KeyboardLayout.hasChoice && !Services.KeyboardLayout.isDefault
-        visible: wanted
-      }
+    Widgets.Indicators {}
 
-      Widgets.Indicators {
-        readonly property bool wanted: Services.Recorder.recording || Services.Privacy.screenShared
-        visible: wanted
-      }
-
-      Widgets.Updates {
-        readonly property bool wanted: Config.Config.barShowUpdates && Services.Updates.count > 0
-        visible: wanted
-      }
-
-      // Only while it is on: left on by accident, it keeps the machine awake and
-      // drains the battery. Quick Settings has the switch.
-      Widgets.IdleInhibitor {
-        readonly property bool wanted: Config.Config.barShowIdleInhibitor && Services.Idle.inhibited
-        visible: wanted
-      }
+    Widgets.Updates {
+      shown: Config.Config.barShowUpdates && Services.Updates.count > 0
     }
 
-    BarGroup {
-      Widgets.Volume {
-        id: volume
-
-        visible: Config.Config.barShowVolume
-        onPanelRequested: root.panelRequested("audio")
-      }
-
-      // Only while an app records.
-      Widgets.Microphone {
-        visible: Config.Config.barShowMicrophone && Services.Privacy.micInUse
-        onPanelRequested: root.panelRequested("audio")
-      }
-
-      Widgets.Media {
-        id: media
-
-        visible: Config.Config.barShowMedia && Services.Media.hasPlayer
-        onPanelRequested: root.panelRequested("media")
-      }
-
-      Widgets.Network {
-        id: network
-
-        visible: Config.Config.barShowNetwork
-        onPanelRequested: root.panelRequested("network")
-      }
-
-      Widgets.Bluetooth {
-        id: bluetooth
-
-        visible: Config.Config.barShowBluetooth
-        onPanelRequested: root.panelRequested("bluetooth")
-      }
+    // Only while it is on: left on by accident, it keeps the machine awake and
+    // drains the battery. Quick Settings has the switch.
+    Widgets.IdleInhibitor {
+      shown: Config.Config.barShowIdleInhibitor && Services.Idle.inhibited
     }
 
-    BarGroup {
-      Widgets.SystemStats {
-        id: stats
-
-        visible: Config.Config.barShowSystemStats
-        onPanelRequested: root.panelRequested("systemstats")
-      }
-
-      // Not while it sits on mains with nothing to report.
-      Widgets.Battery {
-        visible: Config.Config.barShowBattery && (isOnBattery || isCharging)
-        onPanelRequested: root.panelRequested("systemstats")
-      }
+    // Only while an app records.
+    Widgets.Microphone {
+      shown: Config.Config.barShowMicrophone && Services.Privacy.micInUse
+      onPanelRequested: root.panelRequested("audio")
     }
 
-    BarGroup {
-      Widgets.NotificationBell {
-        id: bell
+    Widgets.Media {
+      id: media
 
-        visible: Config.Config.barShowNotification
-        onPanelRequested: root.panelRequested("notifications")
-      }
+      shown: Config.Config.barShowMedia && Services.Media.hasPlayer
+      onPanelRequested: root.panelRequested("media")
+    }
 
-      Widgets.BarButton {
-        id: quick
+    // === Always there ===
 
-        icon: "dashboard"
-        tooltipText: "Quick settings"
-        onClicked: root.panelRequested("quicksettings")
-      }
+    Widgets.SystemStats {
+      id: stats
+
+      shown: Config.Config.barShowSystemStats
+      onPanelRequested: root.panelRequested("systemstats")
+    }
+
+    Widgets.Network {
+      id: network
+
+      shown: Config.Config.barShowNetwork
+      onPanelRequested: root.panelRequested("network")
+    }
+
+    Widgets.Bluetooth {
+      id: bluetooth
+
+      shown: Config.Config.barShowBluetooth
+      onPanelRequested: root.panelRequested("bluetooth")
+    }
+
+    Widgets.Volume {
+      id: volume
+
+      shown: Config.Config.barShowVolume
+      onPanelRequested: root.panelRequested("audio")
+    }
+
+    // Not while it sits on mains with nothing to report.
+    Widgets.Battery {
+      shown: Config.Config.barShowBattery && (isOnBattery || isCharging)
+      onPanelRequested: root.panelRequested("systemstats")
+    }
+
+    Widgets.NotificationBell {
+      id: bell
+
+      shown: Config.Config.barShowNotification
+      onPanelRequested: root.panelRequested("notifications")
+    }
+
+    Widgets.BarButton {
+      id: quick
+
+      icon: "dashboard"
+      tooltipText: "Quick settings"
+      onClicked: root.panelRequested("quicksettings")
     }
   }
 }

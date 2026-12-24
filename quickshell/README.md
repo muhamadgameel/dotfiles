@@ -14,7 +14,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, screenshots, system stats and the keys Hyprland has bound. Two are not singletons: the system monitor makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
 | `services/scripts/` | The awk program behind the system monitor's app list, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
-| `modules/bar/` | `BarWindow` and the bar widgets. |
+| `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
 | `modules/panels/` | The 11 panels, the frame they open in, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
 | `modules/popups/` | The OSD, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
@@ -239,12 +239,18 @@ seconds, and stays out of screen shares. Cancelling counts as a failed login,
 so a click beside it does nothing. While the shell is down nothing asks, and an
 app that needs more rights is refused.
 
-The bar is quiet while all is well. The centre shows the date and the time.
-On the right, the volume, the network and the system monitor are icons until
-they have news: a figure past 100% volume, "No internet", "Offline" or "Sign
-in", and the reading that crossed its warning level, such as "CPU 92%". A
-running recording shows its minutes. Each tooltip opens with the sentence its
-panel's header shows (`verdict` in `services/Network.qml` and
+The bar is three islands, and between them a click goes to what is underneath.
+The left one has the launcher, the workspaces, with a dot for each window up to
+three, and the title of the window in front. The centre one shows the date and
+the time. In the right one, what comes and goes (the tray, updates, Stay Awake,
+an app that records, the player) is on the left, so the icons that are always
+there keep their place.
+
+It is quiet while all is well: the volume, the network and the system monitor
+are icons until they have news: a figure past 100% volume, "No internet",
+"Offline" or "Sign in", and the reading that crossed its warning level, such as
+"CPU 92%". A running recording shows its minutes. Each tooltip opens with the
+sentence its panel's header shows (`verdict` in `services/Network.qml` and
 `services/SystemStats.qml`), then says what the other clicks do.
 
 The launcher finds apps, open windows, the commands of Hyprland's palette with

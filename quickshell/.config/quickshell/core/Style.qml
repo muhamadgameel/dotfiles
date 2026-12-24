@@ -43,7 +43,12 @@ Singleton {
   }
 
   // === Bar Dimensions ===
-  readonly property int barHeight: Math.round(32 * uiScale)
+  readonly property int islandHeight: Math.round(36 * uiScale)
+  // Between an island and the edge of the screen.
+  readonly property int islandGap: Math.round(6 * uiScale)
+  // What the bar takes of the screen: its islands, that gap, and a sliver on the other
+  // side for a lone window, which has no gap of its own.
+  readonly property int barHeight: islandGap + islandHeight + Math.round(3 * uiScale)
 
   // === Panel Dimensions ===
   readonly property int panelWidth: Math.round(400 * uiScale)

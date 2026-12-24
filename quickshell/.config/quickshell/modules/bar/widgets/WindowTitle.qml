@@ -105,8 +105,17 @@ Item {
 
   readonly property bool hasContent: root.hasWindow && root.displayTitle !== ""
 
-  implicitWidth: root.hasContent ? Math.min(row.implicitWidth, maxWidth) : 0
+  implicitWidth: root.hasContent ? Math.min(row.implicitWidth, maxWidth) + Core.Style.spaceS * 2 : 0
   implicitHeight: Core.Style.widgetSize
+
+  // Not for a few pixels: a title that counts or spins would keep the bar redrawing.
+  Behavior on implicitWidth {
+    id: resize
+
+    enabled: Math.abs(resize.targetValue - root.implicitWidth) > Core.Style.spaceL
+
+    Components.AnimFast {}
+  }
 
   Component.onDestruction: Services.Tooltip.forget(root)
 
@@ -130,7 +139,9 @@ Item {
     visible: root.hasContent
 
     anchors.left: parent.left
+    anchors.leftMargin: Core.Style.spaceS
     anchors.right: parent.right
+    anchors.rightMargin: Core.Style.spaceS
     anchors.verticalCenter: parent.verticalCenter
     spacing: Core.Style.spaceS
 

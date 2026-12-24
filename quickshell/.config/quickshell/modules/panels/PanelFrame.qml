@@ -37,7 +37,9 @@ PanelWindow {
 
   // Transparent room around the surface for its shadow.
   readonly property int inset: Math.max(Core.Style.spaceS, Core.Style.elevationRoom(2))
-  readonly property int barGap: Core.Style.barHeight + Core.Style.spaceM
+  // Level with a tiled window below the bar, and with the islands at the sides.
+  readonly property int barGap: Core.Style.barHeight + Core.Style.spaceS - root.inset
+  readonly property int overhang: root.inset - Core.Style.spaceM
 
   // The window's real height once it has one; the screen's until then.
   readonly property int maxHeight: (root.height > 0 ? root.height : (root.screen?.height ?? 0) - root.barGap - Core.Style.spaceM) - root.inset * 2
@@ -126,7 +128,7 @@ PanelWindow {
   // Following the content with the window took a round trip to the compositor each time.
   implicitWidth: Core.Style.panelWidthWide - Core.Style.spaceS * 2 + root.inset * 2
 
-  readonly property int windowLeft: Core.Utils.clamp(Math.round(root._place.x + root._place.width / 2 - root.implicitWidth / 2), 0, Math.max(0, (root.screen?.width ?? 0) - root.implicitWidth))
+  readonly property int windowLeft: Core.Utils.clamp(Math.round(root._place.x + root._place.width / 2 - root.implicitWidth / 2), -root.overhang, Math.max(0, (root.screen?.width ?? 0) - root.implicitWidth + root.overhang))
 
   anchors {
     top: true

@@ -35,7 +35,7 @@ Item {
   // The screen this bar belongs to; set by Bar.qml.
   property var screen: null
 
-  implicitWidth: slots.implicitWidth
+  implicitWidth: root._x(root.visibleIds.length) - root.gap
   implicitHeight: Core.Style.widgetSize
 
   readonly property string monitorName: screen?.name ?? ""
@@ -56,6 +56,16 @@ Item {
   }
 
   readonly property int focusedId: Hyprland.focusedWorkspace?.id ?? -1
+  readonly property int focusedIndex: root.visibleIds.indexOf(root.focusedId)
+
+  // The slot of the workspace in front is wider.
+  readonly property int slotWidth: Core.Style.px(32)
+  readonly property int focusedWidth: Core.Style.px(46)
+  readonly property int gap: Core.Style.spaceXXS
+
+  function _x(index) {
+    return index * (root.slotWidth + root.gap) + (root.focusedIndex >= 0 && index > root.focusedIndex ? root.focusedWidth - root.slotWidth : 0);
+  }
 
   /**
   * The ids to render, in ascending order.
@@ -102,19 +112,10 @@ Item {
     Components.AnimFast {}
   }
 
-  Row {
+  Item {
     id: slots
 
-    anchors.verticalCenter: parent.verticalCenter
-    spacing: Core.Style.spaceS
-
-    // Slots that shift because a neighbour arrived or left slide across instead
-    // of teleporting to their new position.
-    move: Transition {
-      Components.AnimFast {
-        property: "x"
-      }
-    }
+    anchors.fill: parent
 
     // Removal is immediate, deliberately. Holding a departed slot back for a
     // fade-out animation meant it kept its full width - opacity and scale are
@@ -129,17 +130,28 @@ Item {
         id: slot
 
         required property int modelData
+        required property int index
 
         readonly property int workspaceId: modelData
         readonly property var workspace: root.localWorkspaces[workspaceId] ?? null
         readonly property bool occupied: (workspace?.toplevels?.values?.length ?? 0) > 0
         readonly property bool isUrgent: workspace?.urgent ?? false
 
-        width: Core.Style.widgetSize
+        x: root._x(slot.index)
+        width: slot.index === root.focusedIndex ? root.focusedWidth : root.slotWidth
         height: Core.Style.widgetSize
         radius: height / 2
 
         interactive: true
+
+        // Slots that shift because a neighbour arrived or left slide across.
+        Behavior on x {
+          Components.AnimFast {}
+        }
+
+        Behavior on width {
+          Components.AnimFast {}
+        }
 
         // Slots appear constantly - a workspace lives exactly as long as it has
         // windows or focus. Card already cross-fades its background; this is the
@@ -168,13 +180,7 @@ Item {
           }
         }
 
-        backgroundColor: {
-          if (isUrgent)
-            return Core.Theme.error;
-          // Occupied but unfocused reads as "there is something here".
-          return occupied ? Core.Theme.surface : Core.Theme.transparent;
-        }
-
+        backgroundColor: isUrgent ? Core.Theme.error : Core.Theme.transparent
         hoverColor: isUrgent ? Core.Theme.error : Core.Theme.surfaceHover
 
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
@@ -192,41 +198,22 @@ Item {
           color: slot.occupied ? Core.Theme.text : Core.Theme.textMuted
         }
 
-        // Window-count dot: one per window, capped so it stays legible.
-        Row {
-          anchors.horizontalCenter: parent.horizontalCenter
-          anchors.bottom: parent.bottom
-          anchors.bottomMargin: Core.Style.spaceXXS
-          spacing: Core.Style.spaceXXS
-          visible: slot.occupied
-
-          Repeater {
-            model: Math.min(3, slot.workspace?.toplevels?.values?.length ?? 0)
-
-            delegate: Rectangle {
-              width: Core.Style.px(3)
-              height: width
-              radius: width / 2
-              color: Core.Theme.textMuted
-            }
-          }
+        WindowDots {
+          workspace: slot.workspace
         }
       }
     }
   }
 
-  // The focused workspace: one disc over its slot, which slides to the next one
+  // The focused workspace: one pill over its slot, which slides to the next one
   // instead of one slot fading out while another fades in. Above the slots, or
-  // the filled slots it passes would hide it.
+  // the urgent ones it passes would hide it.
   Rectangle {
-    readonly property int index: root.visibleIds.indexOf(root.focusedId)
-
-    visible: index >= 0
-    x: Math.max(0, index) * (Core.Style.widgetSize + slots.spacing)
-    anchors.verticalCenter: slots.verticalCenter
-    width: Core.Style.widgetSize
-    height: width
-    radius: width / 2
+    visible: root.focusedIndex >= 0
+    x: root._x(Math.max(0, root.focusedIndex))
+    width: root.focusedWidth
+    height: Core.Style.widgetSize
+    radius: height / 2
     color: Core.Theme.accent
 
     Behavior on x {
@@ -238,6 +225,11 @@ Item {
       text: root.focusedId
       color: Core.Theme.bg
       weight: Core.Style.weightBold
+    }
+
+    WindowDots {
+      workspace: root.localWorkspaces[root.focusedId] ?? null
+      color: Core.Theme.bg
     }
   }
 }

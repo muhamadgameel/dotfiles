@@ -47,6 +47,19 @@ Variants {
     implicitHeight: Core.Style.barHeight
     color: Core.Theme.transparent
 
+    // Between the islands a click goes to what is underneath.
+    mask: Region {
+      item: bar.islands[0]
+
+      Region {
+        item: bar.islands[1]
+      }
+
+      Region {
+        item: bar.islands[2]
+      }
+    }
+
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Core.Style.barHeight
