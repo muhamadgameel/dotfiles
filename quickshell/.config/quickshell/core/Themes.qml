@@ -24,7 +24,6 @@ Singleton {
       "catppuccin-mocha": {
         dark: true,
         bg: "#1e1e2e",
-        bgAlt: "#181825",
         bgDark: "#11111b",
         surface: "#313244",
         surfaceHover: "#45475a",
@@ -45,7 +44,6 @@ Singleton {
       "catppuccin-macchiato": {
         dark: true,
         bg: "#24273a",
-        bgAlt: "#1e2030",
         bgDark: "#181926",
         surface: "#363a4f",
         surfaceHover: "#494d64",
@@ -66,7 +64,6 @@ Singleton {
       "catppuccin-latte": {
         dark: false,
         bg: "#eff1f5",
-        bgAlt: "#e6e9ef",
         bgDark: "#dce0e8",
         surface: "#ccd0da",
         surfaceHover: "#bcc0cc",
@@ -89,7 +86,6 @@ Singleton {
       "tokyo-night": {
         dark: true,
         bg: "#1a1b26",
-        bgAlt: "#16161e",
         bgDark: "#101014",
         surface: "#292e42",
         surfaceHover: "#3b4261",
@@ -110,7 +106,6 @@ Singleton {
       "tokyo-night-storm": {
         dark: true,
         bg: "#24283b",
-        bgAlt: "#1f2335",
         bgDark: "#1a1b26",
         surface: "#343a55",
         surfaceHover: "#414868",
@@ -133,7 +128,6 @@ Singleton {
       "gruvbox": {
         dark: true,
         bg: "#282828",
-        bgAlt: "#1d2021",
         bgDark: "#141617",
         surface: "#3c3836",
         surfaceHover: "#504945",
@@ -151,12 +145,11 @@ Singleton {
         selection: "#504945",
         term: ["#282828", "#cc241d", "#98971a", "#d79921", "#458588", "#b16286", "#689d6a", "#a89984", "#928374", "#fb4934", "#b8bb26", "#fabd2f", "#83a598", "#d3869b", "#8ec07c", "#ebdbb2"]
       },
-      // Nord, from nordtheme.com. Its darkest is nord0, so bgAlt and bgDark go below
+      // Nord, from nordtheme.com. Its darkest is nord0, so bgDark goes below
       // it, and textMuted is its comment grey lifted to 4.5:1.
       "nord": {
         dark: true,
         bg: "#2e3440",
-        bgAlt: "#292e39",
         bgDark: "#242933",
         surface: "#3b4252",
         surfaceHover: "#434c5e",
@@ -179,7 +172,6 @@ Singleton {
       "everforest": {
         dark: true,
         bg: "#2d353b",
-        bgAlt: "#232a2e",
         bgDark: "#1e2326",
         surface: "#343f44",
         surfaceHover: "#3d484d",
@@ -203,7 +195,6 @@ Singleton {
       "rose-pine": {
         dark: true,
         bg: "#191724",
-        bgAlt: "#16141f",
         bgDark: "#12101a",
         surface: "#26233a",
         surfaceHover: "#403d52",
@@ -226,7 +217,6 @@ Singleton {
       "kanagawa": {
         dark: true,
         bg: "#1f1f28",
-        bgAlt: "#1a1a22",
         bgDark: "#16161d",
         surface: "#2a2a37",
         surfaceHover: "#363646",

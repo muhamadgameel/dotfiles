@@ -7,7 +7,6 @@ Badge 1.0 Badge.qml
 BarSlider 1.0 BarSlider.qml
 Button 1.0 Button.qml
 Card 1.0 Card.qml
-Collapsible 1.0 Collapsible.qml
 Divider 1.0 Divider.qml
 Elevation 1.0 Elevation.qml
 EmptyState 1.0 EmptyState.qml
@@ -15,17 +14,13 @@ FocusRing 1.0 FocusRing.qml
 FoldRow 1.0 FoldRow.qml
 FormRow 1.0 FormRow.qml
 Icon 1.0 Icon.qml
-InfoList 1.0 InfoList.qml
-ListRow 1.0 ListRow.qml
 NotificationCard 1.0 NotificationCard.qml
 PanelHeader 1.0 PanelHeader.qml
 ProgressRow 1.0 ProgressRow.qml
 QuickToggle 1.0 QuickToggle.qml
 RoundedImage 1.0 RoundedImage.qml
-ScanButton 1.0 ScanButton.qml
 ScrollArea 1.0 ScrollArea.qml
 Segmented 1.0 Segmented.qml
-SectionHeader 1.0 SectionHeader.qml
 Slider 1.0 Slider.qml
 SlidingPanel 1.0 SlidingPanel.qml
 Spacer 1.0 Spacer.qml

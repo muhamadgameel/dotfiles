@@ -5,6 +5,8 @@
 #   qsrig new   <dir>             copy the live config to <dir>/cfg with a probe shell.qml
 #   qsrig start <dir>             start it offscreen (QSRIG_PLATFORM=wayland for the real platform)
 #   qsrig call  <dir> <fn> [arg]  qs ipc call probe <fn> [arg]
+#   qsrig load  <dir>             compile every QML file of the copy and name those that fail;
+#                                 start it with QSRIG_PLATFORM=wayland, or no panel compiles
 #   qsrig stop  <dir>             stop it and its children
 #
 # The probe loads no bar and no panels; a service starts when something first reads it.
@@ -12,7 +14,7 @@
 
 set -euo pipefail
 repo=$(git -C "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" rev-parse --show-toplevel)
-cmd=${1:?usage: qsrig new|start|call|stop <dir> [...]} dir=$(realpath -m "${2:?missing <dir>}")
+cmd=${1:?usage: qsrig new|start|call|load|stop <dir> [...]} dir=$(realpath -m "${2:?missing <dir>}")
 cfg=$dir/cfg
 
 case $cmd in
@@ -109,6 +111,13 @@ EOF
     exit 1
     ;;
   call) qs -p "$cfg" ipc call probe "${@:3}" ;;
+  load)
+    files=$(cd "$cfg" && find components config core modules services -name '*.qml' | sort | jq -Rs 'split("\n")[:-1]')
+    qs -p "$cfg" ipc call probe js "(() => {
+      const bad = $files.map(f => Qt.createComponent('file://$cfg/' + f)).filter(c => c.status !== 1);
+      return [bad.length + ' of ' + $files.length + ' fail'].concat(bad.map(c => c.errorString())).join('\n');
+    })()"
+    ;;
   stop)
     [[ -f $dir/pid ]] || exit 0
     # Quickshell does not stop its children; the process group does.

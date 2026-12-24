@@ -64,37 +64,20 @@ Singleton {
   readonly property int controlHeightL: Math.round(52 * uiScale)
 
   // === Progress Bars ===
-  // Thickness by importance: L for a headline figure (CPU, RAM, disk), M for a
-  // supporting one and the default, S for a dense breakdown (per-core).
+  // M unless it is a dense breakdown (per-core), which takes S.
   readonly property int progressHeightS: px(4)
   readonly property int progressHeightM: px(6)
-  readonly property int progressHeightL: px(8)
-
-  // === Sections ===
-  // The rhythm is what groups a panel: a lot of air above a heading, almost
-  // none below it, so the heading belongs to the rows under it rather than
-  // floating between two groups. The rail marks where the section ends, which
-  // spacing alone cannot say.
-  readonly property int sectionGap: spaceXL
-  readonly property int sectionLabelGap: spaceS
-  readonly property int sectionRail: Math.round(panelPadding / 2)
 
   // === Sparklines ===
   // Tall enough to read a shape, short enough that four of them fit a panel.
   readonly property int sparklineHeight: px(26)
 
   // === Empty States ===
-  // The icon over an empty list. Large is for when the whole panel has nothing
-  // to show - a radio switched off, no notifications - small for one section.
+  // The icon over an empty list.
   readonly property int emptyIconSize: Math.round(32 * uiScale)
-  readonly property int emptyIconSizeLarge: Math.round(48 * uiScale)
 
   // === Typography ===
   readonly property string fontFamily: Config.Config.fontFamily
-
-  // A section heading is set smaller than the rows it labels, so it needs more
-  // tracking than a heading set larger would.
-  readonly property real letterSpacingWider: 1.2
 
   // === Font Sizes ===
   readonly property real fontXS: 9 * uiScale

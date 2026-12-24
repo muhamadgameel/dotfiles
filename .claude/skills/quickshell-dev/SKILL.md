@@ -139,6 +139,8 @@ qsrig stop  <scratch>/rig
   others run `hyprctl`, `brightnessctl` or `systemctl`. Replace those with stand-ins
   before anything reads them, and never click a real bar widget against its real
   service ([references/rig.md](references/rig.md)).
+- After a rename, a move or a removal, compile every file, panels included. Nothing shows
+  on the screen: `QSRIG_PLATFORM=wayland qsrig start <rig>`, then `qsrig load <rig>`.
 - The bar, panels, pop-ups and OSD do not load offscreen, because they are
   `PanelWindow`s. Lift the part under test into `Scene.qml`, or put a window-less
   stand-in with the same properties over `components/SlidingPanel.qml` in the copy.

@@ -38,7 +38,7 @@ Rectangle {
 
   // === Styling Properties ===
   // Filled by default: a transparent card was invisible until hovered, so list
-  // rows read as loose text and a Collapsible header as a plain heading.
+  // rows read as loose text.
   property color backgroundColor: Core.Theme.cardBg
   property color hoverColor: Core.Theme.surface
   property color activeColor: Core.Theme.surfaceActive

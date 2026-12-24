@@ -137,7 +137,7 @@ Item {
   // The window is a fixed full-height column and never resizes; only the visible
   // surface inside it changes height. Sizing the window to the content resized
   // the layer surface on every content change - a compositor round trip that
-  // flashed for a frame, and ran every frame while a Collapsible animated.
+  // flashed for a frame, and ran every frame while a section unfolded.
   readonly property int minSurfaceHeight: Core.Style.controlHeightL
 
   // The window's real height once configured; the screen estimate covers the
@@ -148,7 +148,7 @@ Item {
   property int frameHeight: 0
 
   // Whether the content's height is already being animated by the content
-  // itself - a Collapsible opening, say - judged by changes arriving on
+  // itself - a section unfolding, say - judged by changes arriving on
   // back-to-back frames. The surface then follows it frame for frame: easing
   // the edge on top meant restarting a 250 ms animation every frame to chase a
   // moving target, so a section finished collapsing while the edge was still

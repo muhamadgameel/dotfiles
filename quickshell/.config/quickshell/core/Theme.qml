@@ -33,7 +33,6 @@ Singleton {
 
   // === Base Colors ===
   readonly property color bg: _pick("bg")
-  readonly property color bgAlt: _pick("bgAlt")
   readonly property color bgDark: _pick("bgDark")
   readonly property color surface: _pick("surface")
   readonly property color surfaceHover: _pick("surfaceHover")

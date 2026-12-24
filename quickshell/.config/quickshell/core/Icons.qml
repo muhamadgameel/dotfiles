@@ -32,7 +32,6 @@ Singleton {
       "close": "󰅖",
       "check": "󰄬",
       "refresh": "󰑓",
-      "edit": "󰏫",
       "copy": "󰆏",
       "trash": "󰆴",
       "external-link": "󰏌",
@@ -126,7 +125,6 @@ Singleton {
       "shuffle": "󰒟",
       "repeat": "󰑖",
       "repeat-one": "󰑘",
-      "playlist": "󰲸",
       "music": "󰝚",
       "video": "󰕧",
       "image": "󰋩",
@@ -165,7 +163,6 @@ Singleton {
 
       // === Misc ===
       "shield": "󰒃",
-      "rocket": "󰑣",
       "chart": "󱕎"
     })
 
@@ -187,9 +184,5 @@ Singleton {
   */
   function app(name) {
     return Quickshell.iconPath(name, true) || `file:///usr/share/icons/Papirus/48x48/apps/${name}.svg`;
-  }
-
-  function has(name) {
-    return root._icons[name] !== undefined;
   }
 }
