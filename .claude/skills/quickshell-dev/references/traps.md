@@ -40,6 +40,8 @@ Each of these passed the lint and looked right in the code.
 - **What survives a reload** is what sits in a `PersistentProperties` block, and only
   strings, numbers and booleans do: carry a list as JSON. A restart keeps nothing but
   `settings.json`.
+- **New code gets the old code's saved shape.** When a row's fields change, go live first
+  with an `onReloaded` that converts the old ones, and after that reload with the final file.
 - **`Component.onDestruction` does not run when a reload replaces a singleton,** so work
   left for it is lost. Carry it in `PersistentProperties` and finish it in `onReloaded`, as
   `config/Settings.qml` does.
@@ -71,8 +73,9 @@ Each of these passed the lint and looked right in the code.
 
 - **A Repeater over a JS array rebuilds every row** when the array changes.
   `model: ScriptModel { values: … }` keeps the rows whose values remain and reports a
-  reorder as a move, which `AnimatedColumn` animates. For fresh objects on every update,
-  pass their keys and look the object up in the row.
+  reorder as a move, which `AnimatedColumn` animates. For objects replaced on an update,
+  add `objectProp: "id"`: the row stays and its `modelData` becomes the new object, as in
+  `modules/popups/NotificationPopups.qml`.
 - **A layout of centred items does not grow.** A `ColumnLayout` whose children only set
   `Layout.alignment: Qt.AlignHCenter` ignores `Layout.fillWidth`. Give the labels
   `Layout.fillWidth: true` with `horizontalAlignment: Text.AlignHCenter`, and a row of such

@@ -97,7 +97,7 @@ Scope {
     }
 
     function clear(): string {
-      const n = Services.Notification.historyList.count;
+      const n = Services.Notification.history.length;
       Services.Notification.clearHistory();
       return `cleared ${n}`;
     }

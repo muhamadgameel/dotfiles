@@ -13,17 +13,6 @@ import Quickshell.Services.UPower
 Singleton {
   id: root
 
-  // === ID Generation ===
-  property int _idCounter: 0
-
-  /**
-  * A process-unique id, e.g. "notif_1716500000000_7".
-  */
-  function generateId(prefix) {
-    root._idCounter++;
-    return (prefix || "id") + "_" + Date.now() + "_" + root._idCounter;
-  }
-
   // === String Utilities ===
 
   /**
@@ -66,41 +55,6 @@ Singleton {
     }
 
     return capitalize(name);
-  }
-
-  // === ListModel Utilities ===
-
-  /**
-  * Index of the first row whose `property` equals `value`, or -1.
-  */
-  function findInModel(model, property, value) {
-    for (let i = 0; i < model.count; i++) {
-      if (model.get(i)[property] === value)
-        return i;
-    }
-    return -1;
-  }
-
-  function removeFromModel(model, property, value) {
-    const index = findInModel(model, property, value);
-    if (index >= 0) {
-      model.remove(index);
-      return true;
-    }
-    return false;
-  }
-
-  /**
-  * @param updates - object of field: value to apply to the matched row.
-  */
-  function updateModelItem(model, property, value, updates) {
-    const index = findInModel(model, property, value);
-    if (index < 0)
-      return false;
-    for (const key in updates) {
-      model.setProperty(index, key, updates[key]);
-    }
-    return true;
   }
 
   // === JSON Utilities ===

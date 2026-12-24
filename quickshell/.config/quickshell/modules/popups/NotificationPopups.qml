@@ -31,7 +31,7 @@ Variants {
       //
       // Also hidden while the notification centre is open: both occupy the same
       // top-right corner, so popups drew straight over the panel's list.
-      visible: Services.Notification.activeList.count > 0 && Services.Panels.openPanel !== "notifications"
+      visible: Services.Notification.popups.length > 0 && Services.Panels.openPanel !== "notifications"
 
       screen: root.modelData
       color: Core.Theme.transparent
@@ -99,16 +99,22 @@ Variants {
         width: notifWindow.notifWidth + (notifWindow.shadowRoom - Core.Style.spaceXS) * 2
 
         Repeater {
-          model: Services.Notification.activeList
+          model: ScriptModel {
+            values: Services.Notification.popups
+            objectProp: "id"
+          }
 
           delegate: Item {
             id: slot
 
-            required property var model
+            required property var modelData
             required property int index
 
-            property string notificationId: model.id
-            property real timeLeft: 1
+            // How long its time has run, in ms: not while it waits for room, nor under the
+            // pointer.
+            property real spent: 0
+            readonly property real timeLeft: slot.modelData.duration < 0 ? -1 : Math.max(0, 1 - slot.spent / slot.modelData.duration)
+            property bool leaving: false
 
             // Only the first maxVisible have room on screen; the rest are queued
             // and named on the edge at the bottom of the stack. The column
@@ -121,13 +127,28 @@ Variants {
             width: notificationStack.width
             height: card.implicitHeight + notifWindow.shadowRoom * 2
 
-            Connections {
-              target: Services.Notification
+            function leave() {
+              slot.leaving = true;
+              slideAnimator.hide();
+            }
 
-              function onAnimateAndRemove(notificationId) {
-                if (notificationId === slot.notificationId)
-                  slideAnimator.hide();
-              }
+            // A card slides in when it gets room, not when it is made. Newer ones can push
+            // it back out: it waits hidden, or goes if it was on its way out.
+            function place() {
+              if (slot.onScreen)
+                slideAnimator.show();
+              else if (slot.leaving)
+                Qt.callLater(Services.Notification.hidePopup, slot.modelData.id);
+              else
+                slideAnimator.setHidden();
+            }
+
+            Component.onCompleted: slot.place()
+            onOnScreenChanged: slot.place()
+
+            onTimeLeftChanged: {
+              if (slot.timeLeft === 0)
+                slot.leave();
             }
 
             // === Slide Animator ===
@@ -141,43 +162,20 @@ Variants {
               // rather than sliding around inside the stack.
               slideFrom: "right"
 
-              onHideFinished: Services.Notification.hidePopup(slot.notificationId)
+              onHideFinished: Services.Notification.hidePopup(slot.modelData.id)
             }
 
-            // Entry is driven by having room, not just by being constructed: a
-            // queued card has to animate in when one above it goes away.
-            property bool _entered: false
-
-            function _enter() {
-              if (!slot.onScreen || slot._entered)
-                return;
-              slot._entered = true;
-              slideAnimator.show();
-            }
-
-            onOnScreenChanged: {
-              if (slot.onScreen) {
-                slot._enter();
-              } else {
-                // Pushed back into the queue by newer arrivals. Park it in the
-                // hidden state so a later promotion has something to animate from.
-                slot._entered = false;
-                slideAnimator.setHidden();
-              }
-            }
-
-            onNotificationIdChanged: {
-              slot._entered = false;
-              slot._enter();
+            ElapsedTimer {
+              id: clock
             }
 
             // Thirty steps a second look smooth; an animation would draw 240 on this screen.
             Timer {
               interval: 33
               repeat: true
-              triggeredOnStart: true
-              running: slot.onScreen && slot.timeLeft >= 0 && !card.hovered
-              onTriggered: slot.timeLeft = Services.Notification.timeLeft(slot.notificationId)
+              running: slot.onScreen && slot.timeLeft > 0 && !slot.leaving && Services.Notification.pointedAt !== slot.modelData.id
+              onRunningChanged: clock.restart()
+              onTriggered: slot.spent += clock.restartMs()
             }
 
             // === Notification Card ===
@@ -199,15 +197,15 @@ Variants {
               anchors.fill: parent
               anchors.margins: notifWindow.shadowRoom
 
-              app: slot.model.appName
-              icon: slot.model.image
-              picture: slot.model.picture
-              title: slot.model.summary
-              messages: [slot.model.body]
-              actions: Core.Utils.parseJson(slot.model.actionsJson)
+              app: slot.modelData.appName
+              icon: slot.modelData.image
+              picture: slot.modelData.picture
+              title: slot.modelData.summary
+              messages: [slot.modelData.body]
+              actions: slot.modelData.actions
               // Only one that stays gets old enough to say so.
-              age: Services.Time.age(slot.model.timestamp.getTime()).replace("now", "")
-              urgent: slot.model.urgency === Core.Enums.Urgency.Critical
+              age: Services.Time.age(slot.modelData.time).replace("now", "")
+              urgent: slot.modelData.urgent
 
               chipSize: Core.Style.controlHeightM
               timeLeft: slot.timeLeft
@@ -218,26 +216,26 @@ Variants {
               borderWidth: Core.Style.borderThin
 
               onHoveredChanged: {
-                if (hovered) {
-                  Services.Notification.pauseTimeout(slot.notificationId);
-                } else {
-                  Services.Notification.resumeTimeout(slot.notificationId);
-                }
+                // The next card's entry comes before this one's exit.
+                if (hovered)
+                  Services.Notification.pointedAt = slot.modelData.id;
+                else if (Services.Notification.pointedAt === slot.modelData.id)
+                  Services.Notification.pointedAt = "";
               }
 
               // Out of the way, and kept in the panel.
-              onRightClicked: slideAnimator.hide()
+              onRightClicked: slot.leave()
 
               onCloseClicked: {
-                Services.Notification.removeFromHistory(slot.notificationId);
-                slideAnimator.hide();
+                Services.Notification.remove([slot.modelData.id]);
+                slot.leave();
               }
 
               // Answered, it has nothing left to say in the panel either.
               onActed: identifier => {
-                const id = slot.notificationId;
+                const id = slot.modelData.id;
                 if (Services.Notification.invokeAction(id, identifier))
-                  Services.Notification.removeFromHistory(id);
+                  Services.Notification.remove([id]);
               }
             }
           }
@@ -247,13 +245,7 @@ Variants {
         Item {
           id: edge
 
-          readonly property var titles: {
-            const list = Services.Notification.activeList;
-            const waiting = [];
-            for (let i = Services.Notification.maxVisible; i < list.count; i++)
-              waiting.push(list.get(i).summary);
-            return waiting;
-          }
+          readonly property var titles: Services.Notification.popups.slice(Services.Notification.maxVisible).map(row => row.summary)
 
           // What it last said, while it fades out.
           property string label: ""

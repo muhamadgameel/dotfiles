@@ -97,11 +97,8 @@ Components.SlidingPanel {
     return root._all.length > 0 ? `${root._all.length} earlier` : "No notifications";
   }
 
-  onOpened: Services.Notification.markAllRead()
-  onClosed: Services.Notification.markSeen()
-
   function _section(row) {
-    if (row.urgency === Core.Enums.Urgency.Critical)
+    if (row.urgent)
       return "urgent";
     if (row.time > root._seenAt)
       return "new";
@@ -127,8 +124,7 @@ Components.SlidingPanel {
   }
 
   function _clear(rows) {
-    for (const row of rows)
-      Services.Notification.removeFromHistory(row.id);
+    Services.Notification.remove(rows.map(row => row.id));
   }
 
   Components.AnimatedColumn {

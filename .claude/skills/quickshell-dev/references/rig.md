@@ -49,9 +49,14 @@ long, and an empty address puts the rig on the real bus.
   `mpv --no-config --script=/etc/mpv/scripts/mpris.so --idle=yes --no-video --ao=null --force-window=no --force-media-title=P1 av://lavfi:sine=d=900 &`
 - Icons resolve offscreen only with `QT_QPA_PLATFORMTHEME=gtk3`, and through a wider
   lookup than the live shell's: confirm a name on the real platform.
-- Afterwards run `systemctl --user --failed`. A program on the private bus can start a
-  second portal there, and the real `xdg-document-portal.service` then stops; restart it
-  if it is listed.
+- A bus that starts nothing by itself is quieter, and safer: on the usual one a program can
+  start a second portal, and the real `xdg-document-portal.service` then stops
+  (`systemctl --user --failed` lists it). Pass `dbus-run-session --config-file=<file>`:
+
+  ```xml
+  <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+  <busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>
+  ```
 
 ## Hardware: Bluetooth, the network, sound
 
