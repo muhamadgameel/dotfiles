@@ -135,15 +135,14 @@ Components.SlidingPanel {
       spacing: Core.Style.spaceM
 
       // --- Album art: a click brings the player's window forward ---
-      Item {
+      Components.Card {
         Layout.preferredWidth: root._coverSize
         Layout.preferredHeight: root._coverSize
-
-        Rectangle {
-          anchors.fill: parent
-          radius: Core.Style.radiusM
-          color: Core.Theme.surface
-        }
+        radius: Core.Style.radiusM
+        backgroundColor: Core.Theme.surface
+        activeColor: Core.Theme.surface
+        interactive: Services.Media.active?.canRaise ?? false
+        onClicked: Services.Media.raise()
 
         // Placeholder while there is no art (or it failed to load)
         Components.Icon {
@@ -175,13 +174,6 @@ Components.SlidingPanel {
             Components.AnimNormal {}
           }
         }
-
-        MouseArea {
-          anchors.fill: parent
-          enabled: Services.Media.active?.canRaise ?? false
-          cursorShape: Qt.PointingHandCursor
-          onClicked: Services.Media.raise()
-        }
       }
 
       ColumnLayout {
@@ -198,6 +190,8 @@ Components.SlidingPanel {
           Layout.fillWidth: true
           visible: Services.Media.lengthSupported
           enabled: Services.Media.canSeek
+          // The arrows already seek anywhere in the panel.
+          activeFocusOnTab: false
           value: Services.Media.progress
           liveUpdate: false
           animateValue: false

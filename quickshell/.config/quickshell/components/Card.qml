@@ -47,7 +47,6 @@ Rectangle {
 
   // === Behavior Properties ===
   property bool interactive: false
-  property bool hoverEnabled: true
   // Left only unless a card says otherwise: most handlers never look at the button.
   property int acceptedButtons: Qt.LeftButton
 
@@ -80,8 +79,6 @@ Rectangle {
   readonly property color _effectiveBackground: Qt.colorEqual(backgroundColor, Core.Theme.transparent) ? Core.Theme.transparentOf(hoverColor) : backgroundColor
 
   color: {
-    if (!hoverEnabled)
-      return backgroundColor;
     if (pressed && interactive)
       return activeColor;
     if (hovered)
@@ -102,7 +99,7 @@ Rectangle {
   MouseArea {
     id: mouseArea
     anchors.fill: parent
-    hoverEnabled: root.hoverEnabled
+    hoverEnabled: true
     cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
     acceptedButtons: root.interactive ? root.acceptedButtons : Qt.NoButton
 
@@ -114,7 +111,6 @@ Rectangle {
 
   HoverHandler {
     id: hoverHandler
-    enabled: root.hoverEnabled
   }
 
   // === Content Container ===

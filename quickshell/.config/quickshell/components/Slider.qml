@@ -39,6 +39,8 @@ Item {
   property real value: 0
   property real minValue: 0
   property real maxValue: 1
+  // What the left and right arrow keys add.
+  property real step: 0.05
 
   // === Styling Properties ===
   property color progressColor: Core.Theme.accent
@@ -103,6 +105,21 @@ Item {
     AnimFast {}
   }
 
+  // === Keyboard ===
+  activeFocusOnTab: root.enabled
+
+  Keys.onPressed: event => {
+    const way = event.key === Qt.Key_Right ? 1 : event.key === Qt.Key_Left ? -1 : 0;
+    if (way === 0 || !root.enabled)
+      return;
+    event.accepted = true;
+    const to = Core.Utils.clamp(root.displayValue + way * root.step, root.minValue, root.maxValue);
+    if (to === root.displayValue)
+      return;
+    root._hold(to);
+    root.valueUpdated(to);
+  }
+
   // === Track Background ===
   Rectangle {
     id: track
@@ -111,6 +128,10 @@ Item {
     height: root.trackHeight
     radius: root.trackRadius
     color: root.trackColor
+
+    FocusRing {
+      visible: root.activeFocus
+    }
   }
 
   // Normal range marker (100%)

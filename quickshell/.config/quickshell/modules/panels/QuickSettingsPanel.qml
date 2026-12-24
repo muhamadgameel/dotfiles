@@ -259,6 +259,7 @@ Components.SlidingPanel {
       iconTooltip: Services.NightLight.enabled ? "Turn night light off" : "Turn night light on"
       minValue: Services.NightLight.temperatureMin
       maxValue: Services.NightLight.temperatureMax
+      step: 200
       value: Services.NightLight.enabled ? nightLight.span - Services.NightLight.temperature : nightLight.minValue
       tint: Services.NightLight.active ? Core.Theme.warning : Core.Theme.textMuted
       valueText: Services.NightLight.enabled ? `${Services.NightLight.temperature}K` : "Night light off"

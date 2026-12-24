@@ -140,25 +140,42 @@ Components.SlidingPanel {
     root.pick(new Date(d.getFullYear(), d.getMonth() + count, Math.min(d.getDate(), last)).getTime());
   }
 
+  // The arrows start from the picked day, or on the first of a month browsed to without one.
+  function _arrow(days, months) {
+    const d = new Date(root.picked);
+    if (root.yearView)
+      root.show(root.viewYear, root.viewMonth + months);
+    else if (d.getFullYear() !== root.viewYear || d.getMonth() !== root.viewMonth)
+      root.pick(new Date(root.viewYear, root.viewMonth, 1).getTime());
+    else
+      root.pick(root._add(root.picked, days));
+  }
+
   onKeyPressed: event => {
     switch (event.key) {
     case Qt.Key_Left:
-      root.pick(root._add(root.picked, -1));
+      root._arrow(-1, -1);
       break;
     case Qt.Key_Right:
-      root.pick(root._add(root.picked, 1));
+      root._arrow(1, 1);
       break;
     case Qt.Key_Up:
-      root.pick(root._add(root.picked, -7));
+      root._arrow(-7, -3);
       break;
     case Qt.Key_Down:
-      root.pick(root._add(root.picked, 7));
+      root._arrow(7, 3);
       break;
     case Qt.Key_PageUp:
-      root._pickMonth(-1);
+      root.yearView ? root.step(-1) : root._pickMonth(-1);
       break;
     case Qt.Key_PageDown:
-      root._pickMonth(1);
+      root.yearView ? root.step(1) : root._pickMonth(1);
+      break;
+    case Qt.Key_Return:
+    case Qt.Key_Enter:
+      if (!root.yearView)
+        return;
+      root.yearView = false;
       break;
     case Qt.Key_Home:
       root.pick(root.today);

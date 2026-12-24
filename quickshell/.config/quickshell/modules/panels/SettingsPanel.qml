@@ -53,7 +53,7 @@ Components.SlidingPanel {
   readonly property var barKeys: Object.keys(root.barWidgets)
   readonly property int hiddenCount: root.barKeys.filter(key => !Config.Config.flag(key)).length
 
-  // What the pointer is on, for the lines that read it out: a theme's name, a widget's flag.
+  // What the pointer or the keyboard is on, for the lines that read it out: a theme's name, a widget's flag.
   property string hoverTheme: ""
   property string hoverWidget: ""
 
@@ -102,20 +102,34 @@ Components.SlidingPanel {
       Repeater {
         model: Core.Themes.names
 
-        delegate: Rectangle {
+        delegate: Components.Card {
           id: swatch
 
           required property string modelData
 
           readonly property var colors: Core.Themes.get(swatch.modelData)
           readonly property bool current: Core.Theme.name === swatch.modelData
+          readonly property bool reached: swatch.hovered || swatch.activeFocus
 
           Layout.fillWidth: true
           implicitHeight: Core.Style.px(40)
           radius: Core.Style.radiusM
-          color: swatch.colors.bg
-          border.width: swatch.current ? Core.Style.borderThin * 2 : Core.Style.borderThin
-          border.color: swatch.current ? swatch.colors.accent : swatchHover.hovered ? Core.Theme.textMuted : Core.Theme.surfaceHover
+          interactive: true
+          backgroundColor: swatch.colors.bg
+          hoverColor: swatch.colors.bg
+          activeColor: swatch.colors.bg
+          borderWidth: swatch.current ? Core.Style.borderThin * 2 : Core.Style.borderThin
+          borderColor: swatch.current ? swatch.colors.accent : swatch.hovered ? Core.Theme.textMuted : Core.Theme.surfaceHover
+
+          onClicked: Config.Config.setTheme(swatch.modelData)
+
+          // The next swatch's entry comes before this one's exit.
+          onReachedChanged: {
+            if (swatch.reached)
+              root.hoverTheme = swatch.modelData;
+            else if (root.hoverTheme === swatch.modelData)
+              root.hoverTheme = "";
+          }
 
           Row {
             anchors.centerIn: parent
@@ -134,23 +148,6 @@ Components.SlidingPanel {
               radius: width / 2
               color: swatch.colors.accent
             }
-          }
-
-          // The next swatch's entry comes before this one's exit.
-          HoverHandler {
-            id: swatchHover
-
-            cursorShape: Qt.PointingHandCursor
-            onHoveredChanged: {
-              if (hovered)
-                root.hoverTheme = swatch.modelData;
-              else if (root.hoverTheme === swatch.modelData)
-                root.hoverTheme = "";
-            }
-          }
-
-          TapHandler {
-            onTapped: Config.Config.setTheme(swatch.modelData)
           }
         }
       }
@@ -257,6 +254,7 @@ Components.SlidingPanel {
 
           readonly property var about: root.barWidgets[widgetTile.modelData]
           readonly property bool on: Config.Config.flag(widgetTile.modelData)
+          readonly property bool reached: widgetTile.hovered || widgetTile.activeFocus
 
           Layout.fillWidth: true
           implicitHeight: Core.Style.px(34)
@@ -271,8 +269,8 @@ Components.SlidingPanel {
           onClicked: Config.Config.setFlag(widgetTile.modelData, !widgetTile.on)
 
           // The next tile's entry comes before this one's exit.
-          onHoveredChanged: {
-            if (widgetTile.hovered)
+          onReachedChanged: {
+            if (widgetTile.reached)
               root.hoverWidget = widgetTile.modelData;
             else if (root.hoverWidget === widgetTile.modelData)
               root.hoverWidget = "";
@@ -395,6 +393,7 @@ Components.SlidingPanel {
       tint: Core.Theme.warning
       minValue: Services.NightLight.temperatureMin
       maxValue: Services.NightLight.temperatureMax
+      step: 200
       value: Services.NightLight.temperatureMin + Services.NightLight.temperatureMax - Services.NightLight.temperature
       valueText: `${Services.NightLight.temperature} K`
       onValueUpdated: newValue => Services.NightLight.setTemperature(Math.round((Services.NightLight.temperatureMin + Services.NightLight.temperatureMax - newValue) / 100) * 100)

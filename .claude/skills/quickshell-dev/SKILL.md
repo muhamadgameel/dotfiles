@@ -62,7 +62,10 @@ a length with no token goes through `Core.Style.px()`, which applies the UI scal
 second place that needs the same markup is when it becomes a component.
 
 Every control works from the keyboard too: Tab reaches it, `FocusRing` shows it, and
-Enter or Space does what a click does.
+Enter or Space does what a click does. `Button`, `Toggle` and a `Card` with
+`interactive: true` do all of that, and a `Slider` moves by its `step` with the arrows, so
+build on those and not on a bare `Rectangle` with a `TapHandler`. What a control shows on
+hover, it shows while it has the focus.
 
 ## Speed and memory
 

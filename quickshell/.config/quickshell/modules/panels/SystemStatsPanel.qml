@@ -45,7 +45,7 @@ Components.SlidingPanel {
       detail: Services.SystemStats.hasCpuTemp ? Core.Utils.formatTemp(Services.SystemStats.cpuTemp) : "load " + Services.SystemStats.loadAverage[0].toFixed(2)
       status: root._worse(Services.SystemStats.cpuUsageStatus, Services.SystemStats.cpuTempStatus)
       selected: root._detail === "cpu"
-      onPicked: root._pick("cpu")
+      onClicked: root._pick("cpu")
     }
 
     Dial {
@@ -54,7 +54,7 @@ Components.SlidingPanel {
       detail: Core.Utils.formatBytes(Services.SystemStats.memUsed, 1)
       status: Services.SystemStats.memStatus
       selected: root._detail === "memory"
-      onPicked: root._pick("memory")
+      onClicked: root._pick("memory")
     }
 
     Dial {
@@ -64,7 +64,7 @@ Components.SlidingPanel {
       detail: Services.SystemStats.hasGpuTemp ? Core.Utils.formatTemp(Services.SystemStats.gpuTemp) : Core.Utils.formatBytes(Services.SystemStats.gpuMemUsed, 1)
       status: Services.SystemStats.gpuTempStatus
       selected: root._detail === "gpu"
-      onPicked: root._pick("gpu")
+      onClicked: root._pick("gpu")
     }
 
     Dial {
@@ -73,7 +73,7 @@ Components.SlidingPanel {
       detail: Core.Utils.formatBytes(Services.SystemStats.diskTotal - Services.SystemStats.diskUsed, 0) + " free"
       status: Services.SystemStats.diskStatus
       selected: root._detail === "disk"
-      onPicked: root._pick("disk")
+      onClicked: root._pick("disk")
     }
   }
 
@@ -395,7 +395,7 @@ Components.SlidingPanel {
       Repeater {
         model: root._columns
 
-        Components.Text {
+        Components.Card {
           id: sortHeader
 
           required property string modelData
@@ -404,20 +404,19 @@ Components.SlidingPanel {
 
           Layout.preferredWidth: root._columnWidths[sortHeader.modelData]
           Layout.preferredHeight: Core.Style.px(22)
-          horizontalAlignment: Text.AlignRight
-          verticalAlignment: Text.AlignVCenter
-          text: (sortHeader.current ? Core.Icons.get("arrow-down") + " " : "") + root._columnLabels[sortHeader.modelData]
-          size: Core.Style.fontS
-          color: sortHeader.current || sortHover.hovered ? Core.Theme.text : Core.Theme.textDim
+          interactive: true
+          backgroundColor: Core.Theme.transparent
+          hoverColor: Core.Theme.transparent
+          activeColor: Core.Theme.transparent
+          onClicked: root.sortKey = sortHeader.modelData
 
-          TapHandler {
-            onTapped: root.sortKey = sortHeader.modelData
-          }
-
-          HoverHandler {
-            id: sortHover
-
-            cursorShape: Qt.PointingHandCursor
+          Components.Text {
+            anchors.fill: parent
+            horizontalAlignment: Text.AlignRight
+            verticalAlignment: Text.AlignVCenter
+            text: (sortHeader.current ? Core.Icons.get("arrow-down") + " " : "") + root._columnLabels[sortHeader.modelData]
+            size: Core.Style.fontS
+            color: sortHeader.current || sortHeader.hovered ? Core.Theme.text : Core.Theme.textDim
           }
         }
       }
@@ -771,7 +770,7 @@ Components.SlidingPanel {
     return [a, b].includes("critical") ? "critical" : [a, b].includes("warning") ? "warning" : "normal";
   }
 
-  component Dial: Rectangle {
+  component Dial: Components.Card {
     id: dial
 
     required property string label
@@ -779,8 +778,6 @@ Components.SlidingPanel {
     required property string detail
     property string status: "normal"
     property bool selected: false
-
-    signal picked
 
     readonly property color _color: Core.Theme.statusColor(dial.status)
     readonly property color _textColor: dial.status === "normal" ? Core.Theme.text : dial._color
@@ -794,18 +791,10 @@ Components.SlidingPanel {
 
     Layout.fillWidth: true
     implicitHeight: dialColumn.implicitHeight + 2 * Core.Style.spaceS
-    radius: Core.Style.radiusS
-    color: Core.Theme.alpha(dial._color, dial.selected ? Core.Style.opacityTint : dialHover.hovered ? Core.Style.opacityTint / 2 : 0)
-
-    HoverHandler {
-      id: dialHover
-
-      cursorShape: Qt.PointingHandCursor
-    }
-
-    TapHandler {
-      onTapped: dial.picked()
-    }
+    interactive: true
+    backgroundColor: Core.Theme.alpha(dial._color, dial.selected ? Core.Style.opacityTint : 0)
+    hoverColor: Core.Theme.alpha(dial._color, dial.selected ? Core.Style.opacityTint : Core.Style.opacityTint / 2)
+    activeColor: dial.hoverColor
 
     ColumnLayout {
       id: dialColumn

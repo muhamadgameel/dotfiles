@@ -166,6 +166,10 @@ Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 (`modules/ipc/Shortcuts.qml`; see [hypr/README.md](../hypr/README.md#keybinds)).
 `hyprctl globalshortcuts` lists the 24 the shell registers.
 
+Every panel works from the keyboard: Tab goes from one control to the next, Enter
+or Space clicks it, the left and right arrows move a bar such as the volume by
+5%, and Escape closes the panel.
+
 The notification panel lists what arrived, one stack of cards per app: urgent
 ones on top until removed, then New, since the panel was last closed, and
 Earlier. New cards wear the colour of their app's icon. Notifications with the
@@ -275,7 +279,8 @@ pointer previews one. The line under the grid says how far off that day is, and
 the grid always shows six weeks, so the panel keeps its height. The month's
 name opens the twelve months of its year, and "Today" comes back. While the
 panel is open the arrows move the picked day, Page Up and Page Down the month,
-and Home returns to today.
+and Home returns to today. Among the twelve months the arrows move by month and
+Enter opens one.
 
 The weather shows in the tooltip of the bar's clock and in the calendar panel:
 a sentence in the header, the picked day's temperature every three hours over
