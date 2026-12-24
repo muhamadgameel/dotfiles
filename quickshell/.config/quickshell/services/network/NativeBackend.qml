@@ -12,11 +12,9 @@ import "../../core" as Core
 * the module does not expose them. Created by services/Network.qml when the
 * networkBackend setting is "native".
 *
-* Limits in Quickshell 0.3.1:
+* Limits in Quickshell 0.3.2:
 * - Only networks in range can be listed, so only those can be forgotten.
-* - No hidden or enterprise (802.1X) networks.
-* - State goes stale if NetworkManager restarts; restart the shell.
-* - Scan churn has crashed the shell for others (quickshell#1021).
+* - No first connection to a hidden, WEP or enterprise (802.1X) network.
 */
 Scope {
   id: root
@@ -332,7 +330,12 @@ Scope {
       _scannerOffDelay.restart();
     }
   }
-  on_WifiDeviceChanged: _syncScanner()
+
+  // NetworkManager restarted: an attempt in progress went with the old device.
+  on_WifiDeviceChanged: {
+    _failAttempt(null, "Could not connect");
+    _syncScanner();
+  }
 
   onWifiEnabledChanged: {
     _syncScanner();

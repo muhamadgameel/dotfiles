@@ -63,6 +63,10 @@ functions. Devices that need signals get their own `Component { QtObject { … }
 To catch a state in between, such as "Connecting", let each function push what the hardware
 would do next onto a list, and have a scene function run one step of it.
 
+For NetworkManager a stand-in on a bus of its own tests the real module: Quickshell and nmcli
+both follow `DBUS_SYSTEM_BUS_ADDRESS`, and `python3` has `dbus` and `gi` to answer as
+`org.freedesktop.NetworkManager`. Restart it in the middle of a join too.
+
 Then load the unchanged service once, read-only, and see that the real types agree. A
 property can answer before the hardware does: `BluetoothAdapter.enabled` flips the moment
 the shell sets it, while `state` follows BlueZ.

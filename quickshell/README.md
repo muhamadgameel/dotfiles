@@ -21,21 +21,26 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |
 | `../systemd/user/quickshell.service` | The unit; see [Running it](#running-it). |
 
-The network service has two backends, nmcli and Quickshell.Networking
-("native"). `qs ipc call network backend nmcli` switches between them.
-Native is the default, and `services/network/NmcliBackend.qml` (689 lines)
-stays as its fallback until native can stand alone:
+The network service has two backends, Quickshell.Networking ("native") and
+nmcli. Native is the default: it talks to NetworkManager over D-Bus, so a
+Wi-Fi password never stands on a command line, as it does with nmcli.
+`qs ipc call network backend nmcli` switches to
+`services/network/NmcliBackend.qml`, the fallback until native has run for a
+while. What held native back is dealt with in Quickshell 0.3.2:
 
-- It survives a NetworkManager restart. Today its state goes stale until the
-  shell restarts.
-- Quickshell's networking crash, upstream issue #1021, is fixed. It is still
-  open as of Quickshell 0.3.2.
+- It follows a NetworkManager restart.
+- The crash in upstream issue #1021 took a path that 0.3.2 no longer takes
+  while a network is in range. The issue is still open.
+
+Neither backend can join a hidden or an enterprise (802.1X) network for the
+first time. Once saved, it connects like any other:
+`nmcli --ask device wifi connect <name> hidden yes`, or `nmtui`.
 
 The connection details (IP, gateway, DNS) follow link changes; the panel
 asks for them again when its details open, and so does a right click on the
-bar's network icon.
+bar's network icon. They come from nmcli with either backend.
 
-Then the file goes, with its loader in `services/Network.qml`, the
+When the fallback goes, so do its loader in `services/Network.qml`, the
 `networkBackend` setting and its chooser in the Settings panel, and
 `qs ipc call network backend`.
 
