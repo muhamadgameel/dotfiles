@@ -8,10 +8,11 @@
 # ===== Sources
 # Prefer fd: it honours .gitignore, is faster than find, and gets hidden files
 # right. Falls back to fzf's built-in walker when fd is missing.
+# No --follow: a Wine prefix links to /, so from home the search never ended.
 if (( $+commands[fd] )); then
-  export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
+  export FZF_DEFAULT_COMMAND='fd --type f --type l --hidden --exclude .git'
   export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-  export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
+  export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
 fi
 
 # ===== Appearance and behaviour

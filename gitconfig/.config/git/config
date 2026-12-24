@@ -148,7 +148,6 @@
 
 [status]
   showStash = true
-  submoduleSummary = true
 
 [stash]
   showPatch = true

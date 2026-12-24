@@ -23,7 +23,6 @@ setopt pushd_silent      # Don't print dir stack after pushd/popd
 setopt extended_glob # Use extended globbing syntax.
 
 # ===== Printing
-setopt brace_ccl       # Allow brace character class list expansion, echo {abc.}file
 setopt combining_chars # Combine zero-length punctuation characters (accents) with the base character
 setopt rc_quotes       # Allow 'Henry''s Garage' instead of 'Henry'\''s Garage'.
 
