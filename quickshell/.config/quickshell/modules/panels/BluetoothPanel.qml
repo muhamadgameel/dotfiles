@@ -27,10 +27,6 @@ Components.SlidingPanel {
   property bool pairOpen: false
   property bool unnamedOpen: false
 
-  // Forgetting a device takes a second click, as ending an app does.
-  property var pendingForget: null
-  property real _armedAt: 0
-
   headerIcon: Services.Bluetooth.statusIcon
   headerIconColor: !Services.Bluetooth.enabled ? Core.Theme.textMuted : root._connected.length > 0 ? Core.Theme.accent : Core.Theme.text
   headerTitle: {
@@ -79,30 +75,16 @@ Components.SlidingPanel {
   onClosed: {
     root.pairOpen = false;
     root.unnamedOpen = false;
-    root.pendingForget = null;
+    confirm.cancel();
   }
 
   function forget(device) {
-    if (root.pendingForget !== device) {
-      root.pendingForget = device;
-      root._armedAt = Date.now();
-      forgetTimeout.restart();
-      return;
-    }
-
-    // The second click of a double-click lands here too.
-    if (Date.now() - root._armedAt < Application.styleHints.mouseDoubleClickInterval)
-      return;
-
-    root.pendingForget = null;
-    Services.Bluetooth.forgetDevice(device);
+    if (confirm.ask(device))
+      Services.Bluetooth.forgetDevice(device);
   }
 
-  Timer {
-    id: forgetTimeout
-
-    interval: 5000
-    onTriggered: root.pendingForget = null
+  Core.Confirm {
+    id: confirm
   }
 
   // === Known devices ===
@@ -229,14 +211,14 @@ Components.SlidingPanel {
     subtitle: tile.armed ? "Forget? Click again" : tile.busy ? Services.Bluetooth.getDeviceStatus(tile.device) : tile.connected ? "Connected, tap to disconnect" : "Tap to connect"
     active: tile.connected
     busy: Services.Bluetooth.isDeviceBusy(tile.device)
-    armed: root.pendingForget === tile.device
+    armed: confirm.pending === tile.device
 
     // While a Forget waits for its second click, a click anywhere else only calls it off.
     onClicked: {
       if (tile.armed)
         root.forget(tile.device);
-      else if (root.pendingForget)
-        root.pendingForget = null;
+      else if (confirm.pending !== null)
+        confirm.cancel();
       else
         Services.Bluetooth.activate(tile.device);
     }
@@ -267,24 +249,10 @@ Components.SlidingPanel {
       }
     }
 
-    Components.Button {
-      id: forgetButton
-
-      Layout.preferredWidth: Core.Style.px(22)
-      Layout.preferredHeight: Core.Style.px(22)
-      icon: "trash"
-      iconSize: Core.Style.fontM
-      padding: Core.Style.spaceXXS
-      iconColor: Core.Theme.textDim
+    Components.ForgetButton {
+      owner: tile
       tooltipText: "Forget this device"
-      // Only when it can be used: a half-width tile has no room to keep its place free.
-      visible: tile.reached && !tile.busy && !tile.armed
-      onClicked: {
-        // The button is about to go: the second Enter lands on the tile.
-        if (forgetButton.activeFocus)
-          tile.forceActiveFocus();
-        root.forget(tile.device);
-      }
+      onClicked: root.forget(tile.device)
     }
   }
 

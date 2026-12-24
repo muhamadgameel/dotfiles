@@ -640,37 +640,19 @@ Components.SlidingPanel {
     return parts.join(" · ");
   }
 
-  // Ending an app takes a second click, as the power actions do.
-  property string pendingKill: ""
-  property real _armedAt: 0
-
   onClosed: {
-    root.pendingKill = "";
+    confirm.cancel();
     root.sortKey = "";
     root.detail = "";
   }
 
   function endApp(app) {
-    if (root.pendingKill !== app.name) {
-      root.pendingKill = app.name;
-      root._armedAt = Date.now();
-      killTimeout.restart();
-      return;
-    }
-
-    // The second click of a double-click lands here too.
-    if (Date.now() - root._armedAt < Application.styleHints.mouseDoubleClickInterval)
-      return;
-
-    root.pendingKill = "";
-    Services.SystemStats.endApp(app.pids);
+    if (confirm.ask(app.name))
+      Services.SystemStats.endApp(app.pids);
   }
 
-  Timer {
-    id: killTimeout
-    interval: 5000
-    repeat: false
-    onTriggered: root.pendingKill = ""
+  Core.Confirm {
+    id: confirm
   }
 
   component AppRow: Components.HoverRow {
@@ -678,7 +660,7 @@ Components.SlidingPanel {
 
     required property var app
 
-    readonly property bool armed: root.pendingKill !== "" && root.pendingKill === appRow.app.name
+    readonly property bool armed: confirm.pending === appRow.app.name
     readonly property bool blamed: root._culprit !== "" && root._culprit === appRow.app.name
     readonly property bool marked: appRow.armed || appRow.blamed
     readonly property color _tone: appRow.armed ? Core.Theme.error : Core.Theme.statusColor(Services.SystemStats.healthStatus)

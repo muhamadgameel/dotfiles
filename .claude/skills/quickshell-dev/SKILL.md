@@ -48,8 +48,10 @@ Look in `components/` first; each file opens with what it is for.
 - **Frames:** `SlidingPanel` (header, pinned part, scrolling body, footer), `Card`,
   `Elevation` (a shadow with no texture; never put `layer.enabled` on a big surface).
 - **Controls:** `Button`, `Tile`, `Toggle`, `Segmented`, `Slider`, `BarSlider`, `TextField`,
-  `QuickToggle`, `WheelSteps`, `FocusRing`.
-- **Rows and lists:** `SectionLabel`, `HoverRow`, `FoldRow`, `FormRow`, `AnimatedColumn`, `ScrollArea`.
+  `QuickToggle`, `ForgetButton`, `WheelSteps`, `FocusRing`. What can't be undone asks
+  first, with `Core.Confirm`: a bouncing key or a double-click must not answer it.
+- **Rows and lists:** `SectionLabel`, `HoverRow`, `FoldRow`, `FormRow`, `AnimatedColumn`,
+  `ScrollArea`.
 - **States:** `EmptyState`, `Spinner`, `StatusBanner`, `StatusDot`, `Badge`,
   `ProgressRow`, `Sparkline`.
 - **Basics:** `Text` (always plain text), `Icon`, `RoundedImage`, `AnimFast`,
@@ -179,7 +181,9 @@ write it can still show the previous one.
 - **Nothing logged:** the watcher can miss a file replaced by rename (the Edit tool,
   `sed -i`, git). The script nudges it. `touch` on the file does nothing.
 - **A closed panel, a new service and a `qmldir` are not watched.** A closed panel opens
-  with the copy read at the last reload, so write panels before a watched file.
+  with the copy read at the last reload, so write panels before a watched file. When none
+  of the changed files is watched, force a reload
+  ([references/traps.md](references/traps.md#reloads)).
 - **`Failed to load configuration`:** the old config keeps running and the cause is on
   the next line. Fix the file; [references/traps.md](references/traps.md#reloads) has the
   stubborn cases.

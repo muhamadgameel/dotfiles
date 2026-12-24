@@ -19,17 +19,12 @@ PanelWindow {
 
   readonly property bool isOpen: Services.Panels.isOpen("power", Services.Panels.targetScreen)
   property int selected: 0
-  // id of the destructive action awaiting confirmation, "" when none.
-  property string pendingAction: ""
 
   function trigger(index) {
     const action = Services.Power.actions[index];
     root.selected = index;
-    if (action.destructive && root.pendingAction !== action.id) {
-      root.pendingAction = action.id;
-      confirmTimeout.restart();
+    if (action.destructive && !confirm.ask(action.id))
       return;
-    }
 
     Services.Panels.close();
     Services.Power.run(action.id);
@@ -37,7 +32,7 @@ PanelWindow {
 
   function move(step) {
     const count = Services.Power.actions.length;
-    root.pendingAction = "";
+    confirm.cancel();
     root.selected = (root.selected + step + count) % count;
   }
 
@@ -49,7 +44,7 @@ PanelWindow {
   // session lock freezes one in flight until the screen is unlocked.
   onVisibleChanged: {
     root.selected = 0;
-    root.pendingAction = "";
+    confirm.cancel();
     if (!visible)
       Qt.callLater(() => Services.Panels.release("power"));
   }
@@ -66,11 +61,8 @@ PanelWindow {
   WlrLayershell.exclusionMode: ExclusionMode.Ignore
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-  // Disarm on its own, so a forgotten confirmation does not stay live.
-  Timer {
-    id: confirmTimeout
-    interval: 5000
-    onTriggered: root.pendingAction = ""
+  Core.Confirm {
+    id: confirm
   }
 
   Rectangle {
@@ -150,7 +142,7 @@ PanelWindow {
               required property int index
 
               readonly property bool current: root.selected === actionButton.index
-              readonly property color tint: root.pendingAction === actionButton.modelData.id ? Core.Theme.error : Core.Theme.accent
+              readonly property color tint: confirm.pending === actionButton.modelData.id ? Core.Theme.error : Core.Theme.accent
 
               width: Core.Style.px(84)
               height: content.implicitHeight + Core.Style.spaceM * 2
@@ -219,9 +211,9 @@ PanelWindow {
           readonly property string verb: Services.Power.actions[root.selected].label.toLowerCase()
 
           anchors.horizontalCenter: parent.horizontalCenter
-          text: root.pendingAction !== "" ? `Press again to ${verb}` : `Enter to ${verb}`
+          text: confirm.pending !== null ? `Press again to ${verb}` : `Enter to ${verb}`
           size: Core.Style.fontS
-          color: root.pendingAction !== "" ? Core.Theme.error : Core.Theme.textDim
+          color: confirm.pending !== null ? Core.Theme.error : Core.Theme.textDim
         }
       }
     }

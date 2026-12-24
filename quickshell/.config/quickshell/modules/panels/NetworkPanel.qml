@@ -36,10 +36,6 @@ Components.SlidingPanel {
   // "wifi" or "ethernet": the tile whose details are open.
   property string detailsOf: ""
 
-  // Forgetting a network takes a second click.
-  property string pendingForget: ""
-  property real _armedAt: 0
-
   headerIcon: Services.Network.connectionIcon
   headerIconColor: root._online ? Core.Theme.success : root._cutOff ? Core.Theme.warning : Services.Network.isConnected ? Core.Theme.accent : Core.Theme.textMuted
   headerTitle: Services.Network.verdict
@@ -75,29 +71,15 @@ Components.SlidingPanel {
       Services.Network.refreshAll();
   }
 
-  onClosed: root.pendingForget = ""
+  onClosed: confirm.cancel()
 
   function forget(ssid) {
-    if (root.pendingForget !== ssid) {
-      root.pendingForget = ssid;
-      root._armedAt = Date.now();
-      forgetTimeout.restart();
-      return;
-    }
-
-    // The second click of a double-click lands here too.
-    if (Date.now() - root._armedAt < Application.styleHints.mouseDoubleClickInterval)
-      return;
-
-    root.pendingForget = "";
-    Services.Network.forget(ssid);
+    if (confirm.ask(ssid))
+      Services.Network.forget(ssid);
   }
 
-  Timer {
-    id: forgetTimeout
-
-    interval: 5000
-    onTriggered: root.pendingForget = ""
+  Core.Confirm {
+    id: confirm
   }
 
   Components.StatusBanner {
@@ -251,7 +233,7 @@ Components.SlidingPanel {
     readonly property bool open: root.detailsOf === tile.kind
     // The addresses the service has belong to the cable when both are up.
     readonly property bool hasDetails: tile.kind === (root._wired ? "ethernet" : "wifi")
-    readonly property bool armed: tile.kind === "wifi" && root.pendingForget !== "" && root.pendingForget === tile.title
+    readonly property bool armed: tile.kind === "wifi" && confirm.pending === tile.title
     readonly property int _pad: (Core.Style.controlHeightL - Core.Style.controlHeightS) / 2
 
     Layout.fillWidth: true
@@ -379,36 +361,22 @@ Components.SlidingPanel {
     label: saved.ssid
     subtitle: saved.armed ? "Forget? Click again" : saved.joining ? "Joining..." : saved.busy ? "Forgetting..." : Services.Network.isConnected ? "Saved, tap to switch" : "Saved, tap to join"
     busy: saved.joining || Services.Network.forgettingNetwork === saved.ssid
-    armed: root.pendingForget === saved.ssid
+    armed: confirm.pending === saved.ssid
 
     // While a Forget waits for its second click, a click anywhere else only calls it off.
     onClicked: {
       if (saved.armed)
         root.forget(saved.ssid);
-      else if (root.pendingForget !== "")
-        root.pendingForget = "";
+      else if (confirm.pending !== null)
+        confirm.cancel();
       else
         Services.Network.connect(saved.ssid);
     }
 
-    Components.Button {
-      id: forgetButton
-
-      Layout.preferredWidth: Core.Style.px(22)
-      Layout.preferredHeight: Core.Style.px(22)
-      icon: "trash"
-      iconSize: Core.Style.fontM
-      padding: Core.Style.spaceXXS
-      iconColor: Core.Theme.textDim
+    Components.ForgetButton {
+      owner: saved
       tooltipText: "Forget this network"
-      // Only when it can be used: a half-width tile has no room to keep its place free.
-      visible: saved.reached && !saved.busy && !saved.armed
-      onClicked: {
-        // The button is about to go: the second Enter lands on the tile.
-        if (forgetButton.activeFocus)
-          saved.forceActiveFocus();
-        root.forget(saved.ssid);
-      }
+      onClicked: root.forget(saved.ssid)
     }
   }
 
