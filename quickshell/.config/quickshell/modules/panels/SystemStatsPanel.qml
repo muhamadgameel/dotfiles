@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
+import Quickshell.Services.UPower
 
 import "../../components" as Components
 import "../../config" as Config
@@ -28,6 +29,10 @@ Components.SlidingPanel {
 
   panelId: "systemstats"
 
+  Services.SystemDetails {
+    id: details
+  }
+
   // Header configuration
   headerIcon: root._concernIcons[root._concern] ?? "gauge"
   headerIconColor: Core.Theme.statusColor(Services.SystemStats.healthStatus, Core.Theme.success)
@@ -42,7 +47,7 @@ Components.SlidingPanel {
     Dial {
       label: "CPU"
       value: Services.SystemStats.cpuUsage / 100
-      detail: Services.SystemStats.hasCpuTemp ? Core.Utils.formatTemp(Services.SystemStats.cpuTemp) : "load " + Services.SystemStats.loadAverage[0].toFixed(2)
+      detail: Services.SystemStats.hasCpuTemp ? Core.Utils.formatTemp(Services.SystemStats.cpuTemp) : "load " + details.loadAverage[0].toFixed(2)
       status: root._worse(Services.SystemStats.cpuUsageStatus, Services.SystemStats.cpuTempStatus)
       selected: root._detail === "cpu"
       onClicked: root._pick("cpu")
@@ -204,8 +209,8 @@ Components.SlidingPanel {
       text: root._cpuDetail()
       // Runnable tasks, averaged over 1, 5 and 15 minutes. Past one per thread
       // the machine has more work than it can run at once.
-      value: "load " + Services.SystemStats.loadAverage.map(v => v.toFixed(2)).join(" · ")
-      valueColor: Services.SystemStats.loadAverage[0] > Services.SystemStats.cpuCoreCount ? Core.Theme.warning : Core.Theme.textDim
+      value: "load " + details.loadAverage.map(v => v.toFixed(2)).join(" · ")
+      valueColor: details.loadAverage[0] > details.threadCount ? Core.Theme.warning : Core.Theme.textDim
     }
 
     // One square per thread, brighter with load.
@@ -215,21 +220,21 @@ Components.SlidingPanel {
     GridLayout {
       Layout.fillWidth: true
       Layout.preferredHeight: Core.Style.px(46)
-      columns: Math.max(1, Math.min(16, Services.SystemStats.cpuCoreCount))
+      columns: Math.max(1, Math.min(16, details.threadCount))
       rowSpacing: Core.Style.px(3)
       columnSpacing: Core.Style.px(3)
       uniformCellWidths: true
       uniformCellHeights: true
 
       Repeater {
-        model: Services.SystemStats.cpuCoreCount
+        model: details.threadCount
 
         Rectangle {
           id: thread
 
           required property int index
 
-          readonly property real usage: Services.SystemStats.cpuCores[thread.index] ?? 0
+          readonly property real usage: details.threads[thread.index] ?? 0
 
           Layout.fillWidth: true
           Layout.fillHeight: true
@@ -252,7 +257,7 @@ Components.SlidingPanel {
     }
 
     Components.Text {
-      text: [Services.SystemStats.cpuGovernor, Services.SystemStats.cpuEpp].filter(part => part !== "").join(" · ")
+      text: [details.governor, details.preference].filter(part => part !== "").join(" · ")
       size: Core.Style.fontXS
       color: Core.Theme.textMuted
     }
@@ -338,7 +343,7 @@ Components.SlidingPanel {
     spacing: Core.Style.spaceXS
 
     Components.SectionLabel {
-      text: Core.Utils.formatBytes(Services.SystemStats.diskUsed, 0) + " of " + Core.Utils.formatBytes(Services.SystemStats.diskTotal, 0) + " on " + Services.SystemStats.diskMount
+      text: Core.Utils.formatBytes(Services.SystemStats.diskUsed, 0) + " of " + Core.Utils.formatBytes(Services.SystemStats.diskTotal, 0) + " on /"
       value: "read " + Core.Utils.formatSpeed(Services.SystemStats.diskReadSpeed)
       valueColor: Core.Theme.success
 
@@ -448,7 +453,7 @@ Components.SlidingPanel {
 
       Components.Spinner {
         anchors.centerIn: parent
-        visible: Services.SystemStats.apps.length === 0
+        visible: details.apps.length === 0
         size: Core.Style.fontXL
       }
     }
@@ -483,8 +488,8 @@ Components.SlidingPanel {
     }
 
     Components.Text {
-      visible: Services.SystemStats.hasBattery
-      text: root._batteryDetail()
+      visible: details.battery !== null
+      text: visible ? root._batteryDetail() : ""
       size: Core.Style.fontXS
       color: Core.Theme.textDim
     }
@@ -579,13 +584,10 @@ Components.SlidingPanel {
 
   // GPU memory is counted per client and joins an app by its name.
   readonly property var _appsByName: {
-    const gpu = {};
-    for (const client of Services.SystemStats.gpuProcesses)
-      gpu[client.name] = client.memory;
     const apps = {};
-    for (const app of Services.SystemStats.apps)
+    for (const app of details.apps)
       apps[app.name] = Object.assign({
-        gpu: gpu[app.name] ?? 0
+        gpu: details.gpuMemory[app.name] ?? 0
       }, app);
     return apps;
   }
@@ -624,18 +626,17 @@ Components.SlidingPanel {
   property int _thread: -1
 
   function _cpuDetail() {
-    const s = Services.SystemStats;
     if (root._thread < 0)
-      return `${s.cpuCoreCount} threads` + (s.cpuFreqAvg > 0 ? ` · ${Core.Utils.formatFrequency(s.cpuFreqAvg)} average` : "");
-    const freq = Core.Utils.formatFrequency(s.cpuFreqs[root._thread] ?? 0);
-    return `Thread ${root._thread} · ${Math.round(s.cpuCores[root._thread] ?? 0)}%` + (freq ? ` · ${freq}` : "");
+      return `${details.threadCount} threads` + (details.clockAverage > 0 ? ` · ${Core.Utils.formatFrequency(details.clockAverage)} average` : "");
+    const freq = Core.Utils.formatFrequency(details.clocks[root._thread] ?? 0);
+    return `Thread ${root._thread} · ${Math.round(details.threads[root._thread] ?? 0)}%` + (freq ? ` · ${freq}` : "");
   }
 
   function _batteryDetail() {
-    const s = Services.SystemStats;
-    const parts = [`Battery ${Math.round(s.batteryCharge)}%`, `health ${Math.round(s.batteryHealth)}%`, `${s.batteryCycles} cycles`];
-    if (s.batteryPower > 0)
-      parts.push(`${s.batteryPower.toFixed(1)} W`);
+    const battery = details.battery;
+    const parts = [`Battery ${Math.round(battery.percentage * 100)}%`, `health ${Math.round(battery.healthPercentage)}%`, `${details.batteryCycles} cycles`];
+    if (details.batteryPower > 0)
+      parts.push(`${details.batteryPower.toFixed(1)} W`);
     return parts.join(" · ");
   }
 
@@ -647,7 +648,7 @@ Components.SlidingPanel {
 
   function endApp(app) {
     if (confirm.ask(app.name))
-      Services.SystemStats.endApp(app.pids);
+      details.endApp(app.pids);
   }
 
   Core.Confirm {
@@ -723,7 +724,7 @@ Components.SlidingPanel {
       disk: "disk"
     })
 
-  readonly property string _verdict: Services.SystemStats.verdict
+  readonly property string _verdict: details.verdict
 
   readonly property string _verdictDetail: {
     const s = Services.SystemStats;
@@ -739,10 +740,10 @@ Components.SlidingPanel {
     case "disk":
       return `${Core.Utils.formatBytes(s.diskTotal - s.diskUsed, 1)} free of ${Core.Utils.formatBytes(s.diskTotal, 1)}`;
     }
-    return "Up " + Core.Utils.formatUptime(s.uptime) + (s.hasBattery ? " · " + root._batteryText() : "");
+    return ["Up " + Core.Utils.formatUptime(details.uptime), Core.Utils.batteryText(UPower.displayDevice, UPower.onBattery)].filter(part => part !== "").join(" · ");
   }
 
-  readonly property string _culprit: Services.SystemStats.culprit
+  readonly property string _culprit: details.culprit
 
   // " for 40 s": how long the latest samples have stayed at or above a level.
   function _heldFor(history, level) {
@@ -755,15 +756,6 @@ Components.SlidingPanel {
     if (seconds < 60)
       return ` for ${seconds} s`;
     return ` for ${n >= Services.SystemStats.historyLength ? "over " : ""}${Math.floor(seconds / 60)} min`;
-  }
-
-  // The wording of the quick settings header.
-  function _batteryText() {
-    const s = Services.SystemStats;
-    const charge = `Battery ${Math.round(s.batteryCharge)}%`;
-    if (!s.batteryDischarging)
-      return `${charge}, ${s.batteryStatus === "Charging" ? "charging" : "plugged in"}`;
-    return s.batteryTimeLeft > 0 ? `${charge}, ${Core.Utils.formatDuration(s.batteryTimeLeft)} left` : charge;
   }
 
   function _worse(a, b) {

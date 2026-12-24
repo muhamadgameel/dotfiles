@@ -11,8 +11,8 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `shell.qml` | The entry point: the bar (one window per screen, which owns the panels), the OSD, the notification popups, the window switcher, the password prompt, the shared tooltip, and the IPC and shortcut surfaces. |
 | `config/` | `Config.qml` declares every setting with its default inline; `Settings.qml` is the JSON file behind it. |
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
-| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, screenshots, system stats and the keys Hyprland has bound. |
-| `services/scripts/` | The shell and awk programs the system stats service runs. |
+| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, screenshots, system stats and the keys Hyprland has bound. `SystemDetails` is the exception: the system monitor makes one while it is open. |
+| `services/scripts/` | The awk program behind the system monitor's app list, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the sliding panel frame. |
 | `modules/bar/` | `BarWindow` and the bar widgets. |
 | `modules/panels/` | The 11 sliding panels, and the power menu: a row in the middle of the screen with one key per action. |

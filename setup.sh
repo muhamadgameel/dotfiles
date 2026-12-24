@@ -432,7 +432,7 @@ lint_one() { # lint_one <label> <command...>
   fi
 }
 lint() {
-  local f sh=(setup.sh quickshell/.config/quickshell/qs-fmt quickshell/.config/quickshell/services/scripts/*.sh setup/system/etc/NetworkManager/dispatcher.d/* setup/system/usr/local/bin/* .claude/skills/*/scripts/{qs*,fresh-install})
+  local f sh=(setup.sh quickshell/.config/quickshell/qs-fmt setup/system/etc/NetworkManager/dispatcher.d/* setup/system/usr/local/bin/* .claude/skills/*/scripts/{qs*,fresh-install})
   for f in shellcheck shfmt stylua zsh; do
     command -v $f >/dev/null || {
       printf '%s%s setup: lint needs %s%s\n' "$red" "$i_miss" "$f" "$reset" >&2

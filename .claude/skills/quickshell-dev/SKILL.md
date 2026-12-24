@@ -74,9 +74,13 @@ open. So what counts is what the bar holds, and what keeps running after a panel
 
 - **Listen before polling.** Prefer a D-Bus property, `Hyprland`'s events, or one
   long-running program read with `SplitParser`. A timer that spawns a program every tick
-  is the last resort, and it runs only while something shows the result, as
-  `SystemStats` does with `_monitorOpen`. Clear what a panel's sampling collected when
-  the panel closes.
+  is the last resort. What only one panel shows goes in a plain object that the panel
+  makes, as `SystemDetails` is for the system monitor: it starts and ends with the panel
+  and leaves nothing stale behind.
+- **A `/proc` or `/sys` file read on a timer** goes through `Services.SystemStats.read()`,
+  one wake-up a file. A plain `FileView` hands each read to a thread, which takes five, and
+  so does `blockAllReads` without `preload: false`. A file that asks the hardware, such as
+  the battery's `uevent`, can take 60 ms: read that one with a `FileView`.
 - **An animation that is running redraws its window at 240 Hz.** Bind an endless one to
   being visible, and prefer a state change over a loop in the bar.
 - **Build late.** Tabs, pages and pop-ups go in a `Loader` or `LazyLoader` with `active`
@@ -163,6 +167,8 @@ same `.qmlformat.ini`. `./setup.sh lint` runs `--strict` on everything.
 - A table that should keep one row per line is a keyed object,
   `({ name: [a, () => b()] })`, as in `modules/ipc/Shortcuts.qml`. The formatter joins an
   array of arrays into one line and splits object rows over several.
+- **qmlformat breaks two kinds of modern JavaScript:** it drops the `=` of a default
+  parameter (`(a, b = 1) =>`) and cannot read `??=`. Write both the long way.
 - **The lint misses names passed as strings:** `icon: "bell"`, a setting's key, a panel's
   id. Grep for the literal before removing one.
 - **A clean lint does not prove a file was checked.** On some files, `services/Privacy.qml`

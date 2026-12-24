@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Services.UPower
 
 /**
 * Utils - helpers that are not tied to any one service
@@ -182,6 +183,18 @@ Singleton {
       return hours > 0 ? hours + "h " + minutes + "m" : minutes + "m";
     }
     return hours > 0 ? hours + "h " + minutes + "m" : minutes + " min";
+  }
+
+  /**
+  * A battery in words: "Battery 80%, charging", or "Battery 80%, 2h 15m left".
+  */
+  function batteryText(battery, onBattery) {
+    if (battery?.type !== UPowerDeviceType.Battery || !battery.ready)
+      return "";
+    const charge = `Battery ${Math.round(battery.percentage * 100)}%`;
+    if (!onBattery)
+      return `${charge}, ${battery.state === UPowerDeviceState.Charging ? "charging" : "plugged in"}`;
+    return battery.timeToEmpty > 0 ? `${charge}, ${root.formatDuration(battery.timeToEmpty)} left` : charge;
   }
 
   /**

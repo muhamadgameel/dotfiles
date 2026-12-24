@@ -29,15 +29,6 @@ Components.SlidingPanel {
     Services.Panels.open(id, root.screen);
   }
 
-  function _batteryText(b, onBattery) {
-    if (b?.type !== UPowerDeviceType.Battery || !b.ready)
-      return "";
-    const charge = `Battery ${Math.round(b.percentage * 100)}%`;
-    if (!onBattery)
-      return `${charge}, ${b.state === UPowerDeviceState.Charging ? "charging" : "plugged in"}`;
-    return b.timeToEmpty > 0 ? `${charge}, ${Core.Utils.formatDuration(b.timeToEmpty)} left` : charge;
-  }
-
   onOpened: Services.ChargeLimit.refresh()
 
   // === Header, with the panels that have no bar widget of their own ===
@@ -58,7 +49,7 @@ Components.SlidingPanel {
       Components.Text {
         Layout.fillWidth: true
         visible: text !== ""
-        text: root._batteryText(UPower.displayDevice, UPower.onBattery)
+        text: Core.Utils.batteryText(UPower.displayDevice, UPower.onBattery)
         size: Core.Style.fontS
         color: Core.Theme.textDim
       }

@@ -9,24 +9,16 @@ import "../core" as Core
 import "../services" as Services
 
 /**
-* SystemStats - CPU, GPU, memory, network, disk and battery figures for the bar
-* and the System Monitor
+* SystemStats - the machine's health: CPU, memory, disk, network and GPU figures
+* for the bar, with the last two minutes of them for the System Monitor
 *
-* Sensor discovery is a single shell pass over /sys/class/hwmon at startup that
-* caches the exact sysfs paths. Each poll is then one file read per metric.
-*
-* The CPU temperature is coretemp's "Package id 0" sensor: an average over the
-* per-core sensors reads several degrees low.
+* It runs for as long as the shell does. What only the System Monitor shows is in
+* SystemDetails.
 */
 Singleton {
   id: root
 
   readonly property int pollingInterval: 2000
-
-  // How often the looping nvidia-smi prints while the System Monitor is closed;
-  // while it is open, pollingInterval.
-  readonly property int nvidiaPollingInterval: 10000
-  readonly property int diskPollingInterval: 60000
 
   // Warning/critical thresholds live in config/Config.qml, with the reasoning
   // for the temperature values.
@@ -40,16 +32,6 @@ Singleton {
   // === CPU ===
   property real cpuTemp: 0
   property real cpuUsage: 0
-  property var cpuCores: []      // Per-core usage, indexed by real core id
-  // Stable count so views can bind without rebuilding delegates every poll.
-  property int cpuCoreCount: 0
-
-  // Clock speeds in MHz, indexed as cpuCores is. Only read while the System
-  // Monitor is open, which is the only thing that shows them.
-  property var cpuFreqs: []
-  property real cpuFreqAvg: 0
-  property string cpuGovernor: ""
-  property string cpuEpp: ""     // energy_performance_preference, if the driver has one
 
   // === GPU ===
   property real gpuTemp: 0
@@ -63,9 +45,6 @@ Singleton {
   property real gpuPowerLimit: 0  // watts, the limit the driver enforces now
   // Why the driver is holding the GPU back, or "" when it is not.
   property string gpuThrottle: ""
-  // [{ name, memory }] per app, largest first. Sampled while the System
-  // Monitor is open.
-  property var gpuProcesses: []
 
   // === Memory ===
   property real memUsed: 0      // bytes
@@ -78,38 +57,13 @@ Singleton {
   // === Network ===
   property real netDownSpeed: 0  // bytes/sec
   property real netUpSpeed: 0    // bytes/sec
-  property string netInterface: ""
 
   // === Disk ===
   property real diskUsed: 0     // bytes
   property real diskTotal: 0    // bytes
   property real diskPercent: 0
-  property string diskMount: "/"
   property real diskReadSpeed: 0   // bytes/sec, all physical disks
   property real diskWriteSpeed: 0
-
-  // === Battery ===
-  // The bar widget reads UPower, which smooths the charge and the time left.
-  // These are the facts UPower's display device does not carry: what the pack
-  // holds today against when it was new, and how often it has been cycled.
-  property real batteryCharge: 0   // percent
-  property real batteryEnergy: 0   // Wh now
-  property real batteryFull: 0     // Wh when charged today
-  property real batteryDesign: 0   // Wh when new
-  property real batteryPower: 0    // W, in or out
-  property int batteryCycles: 0
-  property string batteryStatus: ""
-
-  readonly property bool hasBattery: batteryDesign > 0
-  readonly property real batteryHealth: batteryDesign > 0 ? batteryFull / batteryDesign * 100 : 0
-  readonly property bool batteryDischarging: batteryStatus === "Discharging"
-  // Time left at the current draw. UPower's own estimate is better; this only
-  // has to be right enough to read beside the draw it came from.
-  readonly property real batteryTimeLeft: batteryDischarging && batteryPower > 0 ? batteryEnergy / batteryPower * 3600 : 0
-
-  // === System ===
-  property var loadAverage: [0, 0, 0]  // 1, 5 and 15 minute averages
-  property real uptime: 0              // seconds
 
   // === History ===
   // The last historyLength readings, oldest first, for the panel's sparklines.
@@ -118,20 +72,12 @@ Singleton {
   readonly property int historyLength: 60  // 2 minutes at pollingInterval
   property var cpuHistory: []      // percent
   property var memHistory: []      // bytes used, so a zoomed axis can name them
-  property var gpuHistory: []      // NVIDIA usage; stepped, see nvidiaPollingInterval
+  property var gpuHistory: []      // NVIDIA usage; in steps while the panel is closed
   property var diskReadHistory: []  // bytes/sec
   property var diskWriteHistory: []
 
   // Both share one scale, so reads and writes stay comparable.
   readonly property real diskHistoryPeak: Math.max(1, ...diskReadHistory, ...diskWriteHistory)
-
-  // === Apps ===
-  // [{ name, cpu, memory, count, pids }] for every app, in no order, while the
-  // System Monitor is open. cpu is percent of all CPUs, memory bytes of private
-  // memory. A helper process counts toward the app that started it when both
-  // run the same executable, and pids holds the app's own processes - the ones
-  // endApp() signals. Kernel threads are one row with no pids.
-  property var apps: []
 
   // Detection flags
   readonly property bool hasCpuTemp: cpuTemp > 0
@@ -180,26 +126,13 @@ Singleton {
     return keys.find(k => levels[k] === "critical") ?? keys.find(k => levels[k] === "warning") ?? "";
   }
 
-  // The app a CPU or memory concern points at: the largest, when it takes at
-  // least half of what is in use.
-  readonly property string culprit: {
-    if (concern !== "cpu" && concern !== "memory")
-      return "";
-    const top = apps.reduce((a, b) => b[concern] > a[concern] ? b : a, ({
-        name: "",
-        cpu: 0,
-        memory: 0
-      }));
-    return top[concern] >= (concern === "cpu" ? cpuUsage : memUsed) / 2 ? top.name : "";
-  }
-
   // The machine's state in a sentence, for the panel's header and the bar.
   readonly property string verdict: {
     switch (concern) {
     case "cpu":
-      return culprit ? `${culprit} is straining the CPU` : "The CPU is under strain";
+      return "The CPU is under strain";
     case "memory":
-      return culprit ? `${culprit} is filling the memory` : "Memory is nearly full";
+      return "Memory is nearly full";
     case "cpuTemp":
       return "The CPU is running hot";
     case "gpuTemp":
@@ -217,40 +150,6 @@ Singleton {
       return "thermometer-high";
     return "gauge";
   }
-
-  // Resolved sensor paths (empty until detection finishes)
-  property string _cpuTempPath: ""
-  property bool _nvidia: false
-  // Only set for a battery reporting energy (Wh). One reporting charge (Ah)
-  // instead has no energy_full_design, and the health figures below assume it.
-  property string _batteryPath: ""
-  readonly property bool _monitorOpen: Services.Panels.openPanel === "systemstats"
-
-  // pid -> process name, for the GPU clients seen in the last sample.
-  property var _gpuClients: ({})
-
-  // The report top-apps.awk is printing, by app name, until its "end" line.
-  property var _apps: ({})
-
-  // CPU stats delta tracking
-  property var _prevCpuStats: null
-  property var _prevCpuCoreStats: ({})
-
-  // The last sample of each counter file, for _rates().
-  property var _lastSamples: ({})
-
-  readonly property var _whitespace: /\s+/
-  readonly property var _meminfoLine: /^(\w+):\s+(\d+)/
-  readonly property var _batteryLine: /^POWER_SUPPLY_(\w+)=(.*)$/
-  readonly property var _ppidLine: /^PPid:\s+(\d+)/m
-
-  // Interfaces excluded from the totals.
-  //
-  // Bridges and container/VM taps carry a copy of traffic already counted on
-  // the physical interface, and a VPN tunnel carries a re-encapsulated copy of
-  // the same bytes - including either double-counts throughput.
-
-  readonly property var _ignoredIfacePrefixes: ["lo", "veth", "docker", "br-", "virbr", "vnet", "tun", "tap", "wg", "tailscale", "podman", "cni", "flannel", "kube", "ifb", "dummy", "bond", "sit", "gre", "waydroid"]
 
   /**
   * Status level for a reading, with hysteresis.
@@ -273,67 +172,38 @@ Singleton {
     return "normal";
   }
 
-  // One shell pass finds the CPU sensor and the battery.
-  Core.Command {
-    id: _sensorDetect
-    running: true
-    command: ["sh", Quickshell.shellPath("services/scripts/detect-sensors.sh")]
-
-    onDone: (code, out) => {
-      for (const line of out.split("\n")) {
-        const parts = line.trim().split(root._whitespace);
-        if (parts.length < 3)
-          continue;
-
-        const kind = parts[0];
-        const path = parts[2];
-
-        if (kind === "cpu" && root._cpuTempPath === "") {
-          root._cpuTempPath = path;
-        } else if (kind === "battery" && root._batteryPath === "") {
-          root._batteryPath = path;
-        }
-      }
-
-      if (root._cpuTempPath === "")
-        Core.Logger.w("SystemStats", "No supported CPU temperature sensor found");
-    }
+  // === Sampling ===
+  FileView {
+    id: _file
+    // Without it a new path starts a reader thread, and text() then waits for that.
+    preload: false
+    blockAllReads: true
+    printErrors: false
   }
 
-  // Sysfs metrics: CPU temp, CPU usage, memory, network.
-  // Every one of these is a single file read.
+  // Read on the UI thread: these files are made by the kernel in under 0.1 ms each. One
+  // that asks the hardware, such as the battery's, can take 60 ms and must not be read here.
+  function read(path) {
+    _file.path = "";
+    _file.path = path;
+    return _file.text();
+  }
+
   Timer {
     interval: root.pollingInterval
     repeat: true
     running: true
     triggeredOnStart: true
     onTriggered: {
-      if (root._cpuTempPath !== "")
-        _cpuTempFile.reload();
-
-      _cpuStatFile.reload();
-      _memInfoFile.reload();
-      _netDevFile.reload();
-      _diskStatsFile.reload();
-      _loadAvgFile.reload();
-
-      // Only while someone is watching; otherwise the slow poll has them.
-      if (root._monitorOpen) {
-        root._reloadBattery();
-        _cpuInfoFile.reload();
-      }
-
-      // Last tick's readings: this one's are still being read.
+      root._sampleCpu();
+      root._sampleMemory();
+      root._sampleNetwork();
+      root._sampleDisk();
       root._recordHistory();
     }
   }
 
   function _recordHistory() {
-    // Nothing has been read yet on the first tick, and a zero recorded there
-    // would hold a zoomed axis down for the whole window.
-    if (root.memTotal === 0)
-      return;
-
     root.cpuHistory = root._appended(root.cpuHistory, root.cpuUsage);
     root.memHistory = root._appended(root.memHistory, root.memUsed);
     root.gpuHistory = root._appended(root.gpuHistory, root.gpuUsage);
@@ -342,627 +212,198 @@ Singleton {
   }
 
   function _appended(history, value) {
-    const next = history.concat(value);
-    return next.length > root.historyLength ? next.slice(next.length - root.historyLength) : next;
+    return history.concat(value).slice(-root.historyLength);
+  }
+
+  // The kernel's driver for the CPU's own sensor, Intel's or AMD's. Its first reading is
+  // the whole package: an average over the cores reads several degrees low.
+  property string _cpuTempPath: ""
+
+  Core.Command {
+    running: true
+    command: ["sh", "-c", "grep -lxE 'coretemp|k10temp|zenpower' /sys/class/hwmon/hwmon*/name"]
+
+    onDone: (code, out) => {
+      if (out === "")
+        Core.Logger.w("SystemStats", "No supported CPU temperature sensor found");
+      else
+        root._cpuTempPath = out.split("\n")[0].replace(/name$/, "temp1_input");
+    }
+  }
+
+  // A "cpu" line of /proc/stat, as the jiffies spent busy and in all.
+  function cpuTimes(line) {
+    const times = line.trim().split(/\s+/).slice(1, 9).map(Number);
+    const total = times.reduce((sum, n) => sum + n, 0);
+    return {
+      busy: total - times[3] - times[4],
+      total: total
+    };
+  }
+
+  // The busy share between two of those, in percent.
+  function cpuShare(before, now) {
+    return before && now.total > before.total ? (now.busy - before.busy) / (now.total - before.total) * 100 : 0;
+  }
+
+  property var _cpuTimes: null
+
+  function _sampleCpu() {
+    const stat = root.read("/proc/stat");
+    const now = root.cpuTimes(stat.slice(0, stat.indexOf("\n")));
+    root.cpuUsage = root.cpuShare(root._cpuTimes, now);
+    root._cpuTimes = now;
+
+    if (root._cpuTempPath !== "")
+      root.cpuTemp = Math.round(Number(root.read(root._cpuTempPath)) / 1000);
+  }
+
+  function _sampleMemory() {
+    const info = root.read("/proc/meminfo");
+    const bytes = name => Number(info.match(new RegExp(`^${name}: +(\\d+)`, "m"))?.[1] ?? 0) * 1024;
+
+    root.memTotal = bytes("MemTotal");
+    root.memUsed = root.memTotal - bytes("MemAvailable");
+    root.memPercent = Math.round(root.memUsed / root.memTotal * 100);
+    root.swapTotal = bytes("SwapTotal");
+    root.swapUsed = root.swapTotal - bytes("SwapFree");
+    root.swapPercent = root.swapTotal > 0 ? Math.round(root.swapUsed / root.swapTotal * 100) : 0;
+  }
+
+  // The last counters of each kind, for _rates().
+  property var _counters: ({})
+
+  // What two counters per device, { name: [in, out] }, grew by per second, added up. A
+  // device seen for the first time has nothing to compare with, and a counter that went
+  // backwards was reset; neither may cancel growth elsewhere.
+  function _rates(kind, devices) {
+    const now = Date.now();
+    const last = root._counters[kind] ?? {
+      devices: {},
+      at: 0
+    };
+    root._counters[kind] = {
+      devices: devices,
+      at: now
+    };
+    const grown = [0, 0];
+    for (const name in devices) {
+      for (const i of [0, 1])
+        grown[i] += Math.max(0, devices[name][i] - (last.devices[name]?.[i] ?? devices[name][i]));
+    }
+    return grown.map(n => Math.round(n * 1000 / (now - last.at)));
+  }
+
+  // Only real network cards: a VPN, a bridge or a container carries traffic that is
+  // already counted on the card under it.
+  readonly property var _networkCard: /^(en|eth|wl|ww|usb|bnep)/
+
+  function _sampleNetwork() {
+    const cards = {};
+    for (const line of root.read("/proc/net/dev").split("\n")) {
+      const [name, ...counters] = line.trim().split(/[:\s]+/);
+      if (root._networkCard.test(name))
+        cards[name] = [Number(counters[0]), Number(counters[8])];
+    }
+    [root.netDownSpeed, root.netUpSpeed] = root._rates("network", cards);
+  }
+
+  // Whole disks: a partition's traffic is already counted on its disk, and zram is memory.
+  readonly property var _wholeDisk: /^(nvme\d+n\d+|mmcblk\d+|(s|v|h|xv)d[a-z]+)$/
+
+  function _sampleDisk() {
+    const disks = {};
+    for (const line of root.read("/proc/diskstats").split("\n")) {
+      const fields = line.trim().split(/\s+/);
+      // Sectors are 512 bytes here, whatever the drive's own size is.
+      if (root._wholeDisk.test(fields[2]))
+        disks[fields[2]] = [Number(fields[5]) * 512, Number(fields[9]) * 512];
+    }
+    [root.diskReadSpeed, root.diskWriteSpeed] = root._rates("disk", disks);
   }
 
   // Disk usage barely moves; once a minute is plenty.
   Timer {
-    interval: root.diskPollingInterval
+    interval: 60000
     repeat: true
     running: true
     triggeredOnStart: true
-    onTriggered: {
-      _diskProcess.running = true;
-      _uptimeFile.reload();
-      root._reloadBattery();
-      _governorFile.reload();
-      _eppFile.reload();
-    }
+    onTriggered: _diskUsage.running = true
   }
 
-  // One read gives every core's clock. Reading the 32 scaling_cur_freq files
-  // instead asks the hardware 32 times per poll for the same numbers.
-  FileView {
-    id: _cpuInfoFile
-    path: "/proc/cpuinfo"
-    printErrors: false
+  Core.Command {
+    id: _diskUsage
+    tag: "SystemStats"
+    command: ["df", "-B1", "--output=size,used", "/"]
 
-    onLoaded: {
-      const freqs = [];
-      let total = 0;
-
-      for (const line of text().split("\n")) {
-        if (!line.startsWith("cpu MHz"))
-          continue;
-        const mhz = parseFloat(line.substring(line.indexOf(":") + 1));
-        if (isNaN(mhz))
-          continue;
-        freqs.push(mhz);
-        total += mhz;
-      }
-
-      if (freqs.length === 0)
+    onDone: (code, out) => {
+      const [size, used] = (out.split("\n")[1] ?? "").trim().split(/\s+/).map(Number);
+      if (!(size > 0))
         return;
-
-      root.cpuFreqs = freqs;
-      root.cpuFreqAvg = total / freqs.length;
+      root.diskTotal = size;
+      root.diskUsed = used;
+      root.diskPercent = Math.round(used / size * 100);
     }
   }
 
-  // The scaling driver's own setting, which a power profile changes underneath.
-  FileView {
-    id: _governorFile
-    path: "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
-    printErrors: false
-    onLoaded: root.cpuGovernor = text().trim()
-  }
+  // === NVIDIA ===
+  readonly property bool _monitorOpen: Services.Panels.openPanel === "systemstats"
 
-  FileView {
-    id: _eppFile
-    path: "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference"
-    printErrors: false
-    onLoaded: root.cpuEpp = text().trim()
-  }
-
-  function _reloadBattery() {
-    if (root._batteryPath !== "")
-      _batteryFile.reload();
-  }
-
-  // Every figure in one read. Energy and power are microwatt-hours and microwatts.
-  FileView {
-    id: _batteryFile
-    path: root._batteryPath === "" ? "" : root._batteryPath + "uevent"
-    printErrors: false
-
-    onLoaded: {
-      const values = {};
-
-      for (const line of text().split("\n")) {
-        const match = line.match(root._batteryLine);
-        if (match)
-          values[match[1]] = match[2];
-      }
-
-      const number = name => parseInt(values[name], 10) || 0;
-
-      root.batteryCharge = number("CAPACITY");
-      root.batteryEnergy = number("ENERGY_NOW") / 1000000;
-      root.batteryFull = number("ENERGY_FULL") / 1000000;
-      root.batteryDesign = number("ENERGY_FULL_DESIGN") / 1000000;
-      root.batteryPower = number("POWER_NOW") / 1000000;
-      root.batteryCycles = number("CYCLE_COUNT");
-      root.batteryStatus = values["STATUS"] ?? "";
-    }
-  }
-
-  // Runnable tasks averaged over 1, 5 and 15 minutes, and how long the machine
-  // has been up. Both are one short read.
-  FileView {
-    id: _loadAvgFile
-    path: "/proc/loadavg"
-    printErrors: false
-
-    onLoaded: {
-      const parts = text().trim().split(root._whitespace);
-      if (parts.length >= 3)
-        root.loadAverage = [parseFloat(parts[0]) || 0, parseFloat(parts[1]) || 0, parseFloat(parts[2]) || 0];
-    }
-  }
-
-  FileView {
-    id: _uptimeFile
-    path: "/proc/uptime"
-    printErrors: false
-
-    onLoaded: root.uptime = parseFloat(text().trim().split(root._whitespace)[0]) || 0
-  }
-
-  FileView {
-    id: _cpuTempFile
-    path: root._cpuTempPath
-    printErrors: false
-
-    onLoaded: {
-      const milli = parseInt(text().trim(), 10);
-      if (!isNaN(milli))
-        root.cpuTemp = Math.round(milli / 1000);
-    }
-  }
-
-  // One long-running nvidia-smi in loop mode (`-l`): nearly all of its cost is
-  // start-up, loading NVML, not the query. Without an NVIDIA GPU it exits at once
-  // and stays down.
-  Process {
-    id: _nvidiaProcess
-    command: root._nvidiaQuery.concat([String((root._monitorOpen ? root.pollingInterval : root.nvidiaPollingInterval) / 1000)])
+  // While the System Monitor is open one nvidia-smi stays and prints on every poll.
+  // Otherwise it runs once at a time, since a waiting one holds 26 MB: every 30 s, or
+  // every 10 s within ten degrees of the warning.
+  Timer {
+    id: _gpuPoll
+    interval: root._monitorOpen ? root.pollingInterval : root.gpuTemp > Config.Config.gpuTempWarning - 10 ? 10000 : 30000
+    repeat: true
     running: true
+    triggeredOnStart: true
+    onTriggered: _gpuQuery.running = true
+  }
+
+  Process {
+    id: _gpuQuery
+    command: ["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw,enforced.power.limit,clocks_event_reasons.active,name", "--format=csv,noheader,nounits"].concat(root._monitorOpen ? ["-l", String(root.pollingInterval / 1000)] : [])
 
     stdout: SplitParser {
-      splitMarker: "\n"
-      onRead: data => {
-        if (!root._readNvidia(data))
-          return;
-
-        root._nvidia = true;
-      }
+      onRead: line => root._readGpu(line)
     }
 
-    // Restart a loop that was working and died (driver reload, nvidia-smi
-    // killed). The fixed delay means a persistent failure retries at the old
-    // polling rate rather than spinning.
-    onExited: {
-      if (root._nvidia)
-        _nvidiaRestart.restart();
+    // No NVIDIA card, or no driver for it: do not ask again.
+    onRunningChanged: {
+      if (!running && !root.hasGpuDetails && !root._monitorOpen)
+        _gpuPoll.stop();
     }
   }
 
-  Timer {
-    id: _nvidiaRestart
-    interval: root.nvidiaPollingInterval
-    repeat: false
-    onTriggered: _nvidiaProcess.running = true
-  }
-
-  // A new rate needs a new process: the old one exits and the same object starts
-  // again with the current command.
+  // A new command needs a new process.
   on_MonitorOpenChanged: {
-    // What was running last time may be gone, and its pids another program's.
-    if (root._monitorOpen)
-      root.apps = [];
-    if (!root._nvidia)
-      return;
-    _nvidiaProcess.running = false;
-    _nvidiaProcess.running = true;
+    _gpuQuery.running = false;
+    _gpuQuery.running = _gpuPoll.running;
   }
 
-  readonly property var _nvidiaQuery: ["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw,enforced.power.limit,clocks_event_reasons.active,name", "--format=csv,noheader,nounits", "-l"]
-
-  // One line of _nvidiaQuery. A field the driver reports as "[N/A]" keeps its
-  // last value. Returns false for anything that is not a reading.
-  function _readNvidia(line) {
+  // A field the driver reports as "[N/A]" keeps its last value.
+  function _readGpu(line) {
     const fields = line.trim().split(", ");
     const temp = parseInt(fields[0], 10);
-    if (fields.length < 8 || isNaN(temp) || temp <= 0)
-      return false;
+    if (fields.length < 8 || !(temp > 0))
+      return;
 
-    const number = (text, scale) => {
-      const value = parseFloat(text);
-      return isNaN(value) ? null : value * scale;
-    };
-    const mib = 1024 * 1024;
+    const number = (text, last) => isNaN(parseFloat(text)) ? last : parseFloat(text);
+    const bytes = (text, last) => number(text, last / 1048576) * 1048576;
 
     root.gpuTemp = temp;
-    root.gpuUsage = number(fields[1], 1) ?? root.gpuUsage;
-    root.gpuMemUsed = number(fields[2], mib) ?? root.gpuMemUsed;
-    root.gpuMemTotal = number(fields[3], mib) ?? root.gpuMemTotal;
-    root.gpuPower = number(fields[4], 1) ?? root.gpuPower;
-    root.gpuPowerLimit = number(fields[5], 1) ?? root.gpuPowerLimit;
+    root.gpuUsage = number(fields[1], root.gpuUsage);
+    root.gpuMemUsed = bytes(fields[2], root.gpuMemUsed);
+    root.gpuMemTotal = bytes(fields[3], root.gpuMemTotal);
+    root.gpuPower = number(fields[4], root.gpuPower);
+    root.gpuPowerLimit = number(fields[5], root.gpuPowerLimit);
+    root.gpuName = fields.slice(7).join(", ");
 
     // clocks_event_reasons hardware bits: 0x40 thermal, 0x08/0x80 slowdown and
     // power brake. The software thermal and power-cap bits (0x20, 0x04) are set
     // whenever a laptop GPU leaves idle, so they say nothing.
     const reasons = parseInt(fields[6], 16);
-    if (reasons & 0x40)
-      root.gpuThrottle = "Thermal throttling";
-    else if (reasons & 0x88)
-      root.gpuThrottle = "Hardware slowdown";
-    else
-      root.gpuThrottle = "";
-
-    root.gpuName = fields.slice(7).join(", ");
-    return true;
-  }
-
-  // `pmon` also lists graphics-only clients such as Hyprland and Xwayland,
-  // which --query-compute-apps leaves out.
-  Timer {
-    interval: root.pollingInterval
-    repeat: true
-    triggeredOnStart: true
-    running: root._nvidia && root._monitorOpen
-    onTriggered: _gpuProcessQuery.running = true
-  }
-
-  Core.Command {
-    id: _gpuProcessQuery
-    command: ["nvidia-smi", "pmon", "-c", "1", "-s", "m"]
-
-    onDone: (code, out) => root._readGpuProcesses(out)
-  }
-
-  FileView {
-    id: _procFile
-    blockAllReads: true
-    printErrors: false
-  }
-
-  function _readProc(pid, file) {
-    _procFile.path = `/proc/${pid}/${file}`;
-    return _procFile.text();
-  }
-
-  // Rows are "gpu pid type fb ccpm command", fb in MiB. pmon's own command
-  // column is truncated, so the name comes from /proc instead.
-  function _readGpuProcesses(text) {
-    const clients = {};
-    const memory = {};
-
-    for (const line of text.split("\n")) {
-      const fields = line.trim().split(root._whitespace);
-      const pid = parseInt(fields[1], 10);
-      const mib = parseInt(fields[3], 10);
-      if (line.startsWith("#") || isNaN(pid) || isNaN(mib))
-        continue;
-
-      clients[pid] = root._gpuClients[pid] ?? root._gpuClientName(pid);
-      if (clients[pid] === "")
-        continue;
-
-      const name = DesktopEntries.heuristicLookup(clients[pid])?.name || clients[pid];
-      memory[name] = (memory[name] ?? 0) + mib * 1024 * 1024;
-    }
-
-    root._gpuClients = clients;
-    root.gpuProcesses = Object.keys(memory).map(name => ({
-          name: name,
-          memory: memory[name]
-        })).sort((a, b) => b.memory - a.memory);
-  }
-
-  // Chromium and Electron draw from a "--type=gpu-process" helper two levels
-  // below the process that owns the window, and only that one has the app's
-  // name.
-  function _gpuClientName(pid) {
-    let owner = pid;
-    for (let hops = 0; hops < 4 && root._readProc(owner, "cmdline").includes("--type="); hops++) {
-      const parent = root._readProc(owner, "status").match(root._ppidLine);
-      if (!parent)
-        break;
-      owner = parent[1];
-    }
-    return root._readProc(owner, "comm").trim();
-  }
-
-  // Percentage of non-idle jiffies between two /proc/stat samples.
-  // Returns null when there is no usable previous sample.
-  function _deltaUsage(prev, current) {
-    if (!prev)
-      return null;
-
-    const total = current.user + current.nice + current.system + current.idle + current.iowait + current.irq + current.softirq + current.steal;
-    const prevTotal = prev.user + prev.nice + prev.system + prev.idle + prev.iowait + prev.irq + prev.softirq + prev.steal;
-
-    const diffTotal = total - prevTotal;
-    if (diffTotal <= 0)
-      return null;
-
-    const diffIdle = (current.idle + current.iowait) - (prev.idle + prev.iowait);
-    return parseFloat(((diffTotal - diffIdle) / diffTotal * 100).toFixed(1));
-  }
-
-  FileView {
-    id: _cpuStatFile
-    path: "/proc/stat"
-    printErrors: false
-
-    onLoaded: {
-      const cores = root.cpuCores.slice();
-      let maxCoreIndex = -1;
-
-      for (const line of text().split("\n")) {
-        if (!line.startsWith("cpu"))
-          continue;
-
-        const parts = line.split(root._whitespace);
-        const name = parts[0];
-
-        const stats = {
-          user: parseInt(parts[1], 10) || 0,
-          nice: parseInt(parts[2], 10) || 0,
-          system: parseInt(parts[3], 10) || 0,
-          idle: parseInt(parts[4], 10) || 0,
-          iowait: parseInt(parts[5], 10) || 0,
-          irq: parseInt(parts[6], 10) || 0,
-          softirq: parseInt(parts[7], 10) || 0,
-          steal: parseInt(parts[8], 10) || 0
-        };
-
-        if (name === "cpu") {
-          const overall = root._deltaUsage(root._prevCpuStats, stats);
-          if (overall !== null)
-            root.cpuUsage = overall;
-          root._prevCpuStats = stats;
-          continue;
-        }
-
-        // Per-core, indexed by the real core id, so a gap in the numbering cannot
-        // shift the panel's "Core N" labels.
-        const coreIndex = parseInt(name.substring(3), 10);
-        if (isNaN(coreIndex))
-          continue;
-
-        if (coreIndex > maxCoreIndex)
-          maxCoreIndex = coreIndex;
-
-        const usage = root._deltaUsage(root._prevCpuCoreStats[coreIndex], stats);
-        cores[coreIndex] = usage !== null ? usage : (cores[coreIndex] ?? 0);
-        root._prevCpuCoreStats[coreIndex] = stats;
-      }
-
-      if (maxCoreIndex < 0)
-        return;
-
-      const count = maxCoreIndex + 1;
-      cores.length = count;
-      for (let i = 0; i < count; i++) {
-        if (cores[i] === undefined)
-          cores[i] = 0;
-      }
-
-      root.cpuCores = cores;
-
-      // Assigned separately, and only on change, so views bound to the count do
-      // not rebuild their delegates on every poll.
-      if (root.cpuCoreCount !== count)
-        root.cpuCoreCount = count;
-    }
-  }
-
-  FileView {
-    id: _memInfoFile
-    path: "/proc/meminfo"
-    printErrors: false
-
-    onLoaded: {
-      const values = {};
-
-      for (const line of text().split("\n")) {
-        const match = line.match(root._meminfoLine);
-        if (match)
-          values[match[1]] = parseInt(match[2], 10) * 1024;  // kB -> bytes
-      }
-
-      // RAM
-      const memTotal = values["MemTotal"] || 0;
-      const memAvailable = values["MemAvailable"] ?? values["MemFree"] ?? 0;
-      const memUsed = Math.max(0, memTotal - memAvailable);
-
-      root.memTotal = memTotal;
-      root.memUsed = memUsed;
-      root.memPercent = memTotal > 0 ? Math.round((memUsed / memTotal) * 100) : 0;
-
-      // Swap
-      const swapTotal = values["SwapTotal"] || 0;
-      const swapFree = values["SwapFree"] || 0;
-      const swapUsed = Math.max(0, swapTotal - swapFree);
-
-      root.swapTotal = swapTotal;
-      root.swapUsed = swapUsed;
-      root.swapPercent = swapTotal > 0 ? Math.round((swapUsed / swapTotal) * 100) : 0;
-    }
-  }
-
-  function _isIgnoredInterface(iface) {
-    for (const prefix of root._ignoredIfacePrefixes) {
-      if (iface === prefix || iface.startsWith(prefix))
-        return true;
-    }
-    return false;
-  }
-
-  // Growth per second of each field since the last sample of `name`, summed
-  // over the devices in both and naming the one that grew most, or null for
-  // the first sample. A device seen for the first time has nothing to compare
-  // with, and a counter that went backwards was reset; neither may cancel
-  // growth elsewhere.
-  function _rates(name, current, fields) {
-    const now = Date.now() / 1000;
-    const last = root._lastSamples[name];
-    root._lastSamples[name] = {
-      sample: current,
-      time: now
-    };
-
-    const seconds = last ? now - last.time : 0;
-    if (seconds <= 0)
-      return null;
-
-    const result = {
-      busiest: ""
-    };
-    let busiestGrowth = 0;
-    for (const field of fields)
-      result[field] = 0;
-
-    for (const key in current) {
-      const before = last.sample[key];
-      if (!before)
-        continue;
-
-      let growth = 0;
-      for (const field of fields) {
-        const grown = Math.max(0, current[key][field] - before[field]);
-        result[field] += grown;
-        growth += grown;
-      }
-      if (growth > busiestGrowth) {
-        busiestGrowth = growth;
-        result.busiest = key;
-      }
-    }
-
-    for (const field of fields)
-      result[field] /= seconds;
-    return result;
-  }
-
-  FileView {
-    id: _netDevFile
-    path: "/proc/net/dev"
-    printErrors: false
-
-    onLoaded: {
-      const current = {};
-
-      for (const line of text().split("\n").slice(2)) {
-        const colonIdx = line.indexOf(":");
-        if (colonIdx === -1)
-          continue;
-
-        const iface = line.substring(0, colonIdx).trim();
-        if (root._isIgnoredInterface(iface))
-          continue;
-
-        const stats = line.substring(colonIdx + 1).trim().split(root._whitespace);
-        current[iface] = {
-          rx: parseInt(stats[0], 10) || 0,
-          tx: parseInt(stats[8], 10) || 0
-        };
-      }
-
-      const rate = root._rates("net", current, ["rx", "tx"]);
-      if (!rate)
-        return;
-
-      root.netDownSpeed = Math.round(rate.rx);
-      root.netUpSpeed = Math.round(rate.tx);
-
-      // The active interface is the one moving bytes right now, not merely the
-      // first one with a non-zero lifetime counter.
-      if (rate.busiest !== "")
-        root.netInterface = rate.busiest;
-      else if (!(root.netInterface in current))
-        root.netInterface = Object.keys(current)[0] ?? "";
-    }
-  }
-
-  // Whole disks only. A partition's traffic is already counted on its disk, and
-  // zram is compressed RAM rather than a device with a queue.
-  readonly property var _virtualDisk: /^(loop|ram|zram|dm-|md|sr|fd)/
-  readonly property var _diskPartition: /^(?:nvme\d+n\d+|mmcblk\d+)p\d+$|^(?:sd|vd|hd|xvd)[a-z]+\d+$/
-
-  FileView {
-    id: _diskStatsFile
-    path: "/proc/diskstats"
-    printErrors: false
-
-    onLoaded: {
-      const current = {};
-
-      for (const line of text().split("\n")) {
-        const parts = line.trim().split(root._whitespace);
-        if (parts.length < 10)
-          continue;
-
-        const name = parts[2];
-        if (root._virtualDisk.test(name) || root._diskPartition.test(name))
-          continue;
-
-        current[name] = {
-          read: parseInt(parts[5], 10) || 0,
-          write: parseInt(parts[9], 10) || 0
-        };
-      }
-
-      // Sectors are always 512 bytes here, whatever the drive's own size is.
-      const rate = root._rates("disk", current, ["read", "write"]);
-      if (rate) {
-        root.diskReadSpeed = Math.round(rate.read * 512);
-        root.diskWriteSpeed = Math.round(rate.write * 512);
-      }
-    }
-  }
-
-  Core.Command {
-    id: _diskProcess
-    tag: "SystemStats"
-    label: "df"
-    command: ["df", "-B1", "--output=size,used,target", "/"]
-
-    onDone: (code, out) => {
-      const lines = out.trim().split("\n");
-      if (lines.length < 2)
-        return;
-
-      const parts = lines[1].trim().split(root._whitespace);
-      if (parts.length < 3)
-        return;
-
-      const total = parseInt(parts[0], 10) || 0;
-      const used = parseInt(parts[1], 10) || 0;
-
-      root.diskTotal = total;
-      root.diskUsed = used;
-      root.diskPercent = total > 0 ? Math.round((used / total) * 100) : 0;
-      root.diskMount = parts[2] || "/";
-    }
-  }
-
-  // Parsing every process takes ~10 ms, so it happens in awk rather than on
-  // the UI thread.
-  Process {
-    command: ["awk", "-v", "interval=" + root.pollingInterval / 1000, "-f", Quickshell.shellPath("services/scripts/top-apps.awk")]
-    running: root._monitorOpen
-    // The last run can have stopped halfway through a report.
-    onStarted: root._apps = {}
-
-    stdout: SplitParser {
-      onRead: line => root._readApp(line)
-    }
-  }
-
-  // "app <tab> cpu <tab> memory <tab> count <tab> pids <tab> name", then "end".
-  // Two process names can belong to one app, so rows add up under its name.
-  function _readApp(line) {
-    const fields = line.split("\t");
-    if (fields[0] === "end") {
-      root.apps = Object.values(root._apps);
-      root._apps = {};
-      return;
-    }
-    if (fields.length < 6)
-      return;
-
-    // A process name may itself contain a tab, and an empty one matches an
-    // arbitrary desktop entry.
-    const comm = fields.slice(5).join("\t");
-    const name = (comm !== "" && DesktopEntries.heuristicLookup(comm)?.name) || comm;
-    let app = root._apps[name];
-    if (!app)
-      app = root._apps[name] = {
-        name: name,
-        cpu: 0,
-        memory: 0,
-        count: 0,
-        pids: []
-      };
-    app.cpu += Math.max(0, parseFloat(fields[1]));
-    app.memory += parseFloat(fields[2]);
-    app.count += parseInt(fields[3], 10);
-    if (fields[4] !== "")
-      app.pids = app.pids.concat(fields[4].split(","));
-  }
-
-  /**
-  * Ask an app to quit, by signalling the processes it started.
-  *
-  * SIGTERM rather than SIGKILL: a browser closes its windows and saves its
-  * session, and the helpers it started exit with it.
-  */
-  function endApp(pids) {
-    if (!pids || pids.length === 0)
-      return;
-
-    Core.Logger.i("SystemStats", `ending ${pids.join(", ")}`);
-    _killProcess.command = ["kill", "-TERM"].concat(pids);
-    _killProcess.running = true;
-  }
-
-  Core.Command {
-    id: _killProcess
-    tag: "SystemStats"
-    label: "kill"
+    root.gpuThrottle = reasons & 0x40 ? "Thermal throttling" : reasons & 0x88 ? "Hardware slowdown" : "";
   }
 }
