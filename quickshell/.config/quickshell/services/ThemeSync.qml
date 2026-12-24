@@ -33,43 +33,21 @@ import "../core" as Core
 Singleton {
   id: root
 
-  readonly property string hyprlockPath: `${Config.Settings.directory}/hyprlock-colors.conf`
-  readonly property string hyprlandPath: `${Config.Settings.directory}/hyprland-colors.lua`
-  readonly property string alacrittyPath: `${Config.Settings.directory}/alacritty-colors.toml`
-  readonly property string fzfPath: `${Config.Settings.directory}/fzf-colors`
-  readonly property string namePath: `${Config.Settings.directory}/theme-name`
-
-  // "rrggbb", or "rrggbbaa" with an alpha. hyprlang and Hyprland's Lua config
-  // both take rgb(...) / rgba(...) around these.
-  function _hex(color, alpha) {
-    const byte = v => Math.round(v * 255).toString(16).padStart(2, "0");
-    return byte(color.r) + byte(color.g) + byte(color.b) + (alpha === undefined ? "" : byte(alpha));
+  // "rrggbb", for hyprlang and Hyprland's Lua config to put rgb(...) around, or rgba(...)
+  // with an alpha after it.
+  function _hex(color) {
+    return String(color).slice(1);
   }
-
-  readonly property string _hyprlockText: `# Written by quickshell (services/ThemeSync.qml) from the active theme.
-$accent = rgb(${_hex(Core.Theme.accent)})
-$accentAlpha = rgba(${_hex(Core.Theme.accent, 0.933)})
-$surface = rgba(${_hex(Core.Theme.bg, 0.9)})
-$text = rgb(${_hex(Core.Theme.text)})
-$subtext = rgb(${_hex(Core.Theme.textDim)})
-$error = rgb(${_hex(Core.Theme.error)})
-$success = rgb(${_hex(Core.Theme.success)})
-$warning = rgba(${_hex(Core.Theme.warning, 0.9)})
-`
 
   // A Lua table: the file returns it, and a switch hands it to paint() in settings/look.lua.
   readonly property string _hyprlandColors: `{
 	accent = "rgb(${_hex(Core.Theme.accent)})",
 	accentAlt = "rgb(${_hex(Core.Theme.accentAlt)})",
-	accentAlpha = "rgba(${_hex(Core.Theme.accent, 0.933)})",
+	accentAlpha = "rgba(${_hex(Core.Theme.accent)}ee)",
 	inactive = "rgb(${_hex(Core.Theme.overlayLight)})",
 	surface = "rgb(${_hex(Core.Theme.bg)})",
 	text = "rgb(${_hex(Core.Theme.text)})",
 }`
-
-  readonly property string _hyprlandText: `-- Written by quickshell (services/ThemeSync.qml) from the active theme.
-return ${_hyprlandColors}
-`
 
   // Eight "name = colour" lines of the terminal palette, from index `from`.
   function _ansi(from) {
@@ -77,22 +55,37 @@ return ${_hyprlandColors}
     return names.map((name, i) => `${name} = "${Core.Theme.term[from + i]}"`).join("\n");
   }
 
-  readonly property string _alacrittyText: `# Written by quickshell (services/ThemeSync.qml) from the active theme.
+  // What each file holds, by its name.
+  readonly property var _files: ({
+      "hyprlock-colors.conf": `# Written by quickshell (services/ThemeSync.qml) from the active theme.
+$accent = rgb(${_hex(Core.Theme.accent)})
+$accentAlpha = rgba(${_hex(Core.Theme.accent)}ee)
+$surface = rgba(${_hex(Core.Theme.bg)}e6)
+$text = rgb(${_hex(Core.Theme.text)})
+$subtext = rgb(${_hex(Core.Theme.textDim)})
+$error = rgb(${_hex(Core.Theme.error)})
+$success = rgb(${_hex(Core.Theme.success)})
+$warning = rgba(${_hex(Core.Theme.warning)}e6)
+`,
+      "hyprland-colors.lua": `-- Written by quickshell (services/ThemeSync.qml) from the active theme.
+return ${_hyprlandColors}
+`,
+      "alacritty-colors.toml": `# Written by quickshell (services/ThemeSync.qml) from the active theme.
 [colors.primary]
-background = "#${_hex(Core.Theme.bg)}"
-foreground = "#${_hex(Core.Theme.text)}"
+background = "${Core.Theme.bg}"
+foreground = "${Core.Theme.text}"
 
 [colors.cursor]
-text = "#${_hex(Core.Theme.bg)}"
-cursor = "#${_hex(Core.Theme.text)}"
+text = "${Core.Theme.bg}"
+cursor = "${Core.Theme.text}"
 
 [colors.vi_mode_cursor]
-text = "#${_hex(Core.Theme.bg)}"
-cursor = "#${_hex(Core.Theme.accentAlt)}"
+text = "${Core.Theme.bg}"
+cursor = "${Core.Theme.accentAlt}"
 
 [colors.selection]
 text = "CellForeground"
-background = "#${_hex(Core.Theme.selection)}"
+background = "${Core.Theme.selection}"
 
 [colors.normal]
 ${_ansi(0)}
@@ -101,59 +94,49 @@ ${_ansi(0)}
 ${_ansi(8)}
 
 [bell]
-color = "#${_hex(Core.Theme.accent)}"
-`
+color = "${Core.Theme.accent}"
+`,
+      "fzf-colors": `# Written by quickshell (services/ThemeSync.qml) from the active theme.
+--color=bg+:${Core.Theme.selection},fg+:${Core.Theme.text},hl:${Core.Theme.accent},hl+:${Core.Theme.accent},prompt:${Core.Theme.accent},pointer:${Core.Theme.accent},spinner:${Core.Theme.accent},info:${Core.Theme.textMuted},header:${Core.Theme.textMuted},border:${Core.Theme.overlayLight},marker:${Core.Theme.success},gutter:-1
+`,
+      "theme-name": `${Core.Theme.name}\n`
+    })
 
-  readonly property string _fzfText: `# Written by quickshell (services/ThemeSync.qml) from the active theme.
---color=bg+:#${_hex(Core.Theme.selection)},fg+:#${_hex(Core.Theme.text)},hl:#${_hex(Core.Theme.accent)},hl+:#${_hex(Core.Theme.accent)},prompt:#${_hex(Core.Theme.accent)},pointer:#${_hex(Core.Theme.accent)},spinner:#${_hex(Core.Theme.accent)},info:#${_hex(Core.Theme.textMuted)},header:#${_hex(Core.Theme.textMuted)},border:#${_hex(Core.Theme.overlayLight)},marker:#${_hex(Core.Theme.success)},gutter:-1
-`
+  on_FilesChanged: Qt.callLater(root.sync)
 
-  readonly property string _nameText: `${Core.Theme.name}\n`
+  Variants {
+    id: files
 
-  // Dark or light for everything outside the shell: GTK 4 and browsers read the
-  // colour scheme, GTK 3 goes by the theme's name, and Papirus has a set for each.
-  readonly property var _gtk: Core.Theme.isDark ? ["prefer-dark", "Adwaita-dark", "Papirus-Dark"] : ["prefer-light", "Adwaita", "Papirus-Light"]
+    model: Object.keys(root._files)
 
-  function _syncGtk() {
-    _applyGtk.running = true;
-  }
+    FileView {
+      property string modelData
 
-  // The state directory does not exist on a first run. Settings creates it and
-  // says when; until then there is nowhere to write.
-  function sync() {
-    if (Config.Settings.directoryReady)
-      _write();
+      path: `${Config.Settings.directory}/${modelData}`
+      blockLoading: true
+      printErrors: false
+    }
   }
 
   // Only writes what differs, so an ordinary shell start touches nothing.
-  function _write() {
-    if (hyprlockFile.text() !== root._hyprlockText)
-      hyprlockFile.setText(root._hyprlockText);
-
-    if (alacrittyFile.text() !== root._alacrittyText)
-      alacrittyFile.setText(root._alacrittyText);
-
-    if (fzfFile.text() !== root._fzfText)
-      fzfFile.setText(root._fzfText);
-
-    if (nameFile.text() !== root._nameText)
-      nameFile.setText(root._nameText);
-
-    if (hyprlandFile.text() === root._hyprlandText)
+  function sync() {
+    // It is not there yet on a first run. Settings creates it and says when.
+    if (!Config.Settings.directoryReady)
       return;
 
-    hyprlandFile.setText(root._hyprlandText);
-    _applyBorders.command = ["hyprctl", "eval", `package.loaded["settings.look"].paint(${root._hyprlandColors})`];
-    _applyBorders.running = true;
-    Core.Logger.i("ThemeSync", `theme colours written for ${Config.Config.theme}`);
-  }
+    for (const file of files.instances) {
+      const text = root._files[file.modelData];
+      if (file.text() === text)
+        continue;
+      file.setText(text);
 
-  on_HyprlockTextChanged: Qt.callLater(root.sync)
-  on_HyprlandTextChanged: Qt.callLater(root.sync)
-  on_AlacrittyTextChanged: Qt.callLater(root.sync)
-  on_FzfTextChanged: Qt.callLater(root.sync)
-  on_NameTextChanged: Qt.callLater(root.sync)
-  on_GtkChanged: Qt.callLater(root._syncGtk)
+      if (file.modelData === "hyprland-colors.lua") {
+        _applyBorders.command = ["hyprctl", "eval", `package.loaded["settings.look"].paint(${root._hyprlandColors})`];
+        _applyBorders.running = true;
+        Core.Logger.i("ThemeSync", `theme colours written for ${Core.Theme.name}`);
+      }
+    }
+  }
 
   Connections {
     target: Config.Settings
@@ -163,40 +146,11 @@ color = "#${_hex(Core.Theme.accent)}"
     }
   }
 
-  FileView {
-    id: hyprlockFile
-    path: root.hyprlockPath
-    blockLoading: true
-    printErrors: false
-  }
+  // Dark or light for everything outside the shell: GTK 4 and browsers read the
+  // colour scheme, GTK 3 goes by the theme's name, and Papirus has a set for each.
+  readonly property var _gtk: Core.Theme.isDark ? ["prefer-dark", "Adwaita-dark", "Papirus-Dark"] : ["prefer-light", "Adwaita", "Papirus-Light"]
 
-  FileView {
-    id: hyprlandFile
-    path: root.hyprlandPath
-    blockLoading: true
-    printErrors: false
-  }
-
-  FileView {
-    id: alacrittyFile
-    path: root.alacrittyPath
-    blockLoading: true
-    printErrors: false
-  }
-
-  FileView {
-    id: fzfFile
-    path: root.fzfPath
-    blockLoading: true
-    printErrors: false
-  }
-
-  FileView {
-    id: nameFile
-    path: root.namePath
-    blockLoading: true
-    printErrors: false
-  }
+  on_GtkChanged: Qt.callLater(() => _applyGtk.running = true)
 
   Core.Command {
     id: _applyGtk
