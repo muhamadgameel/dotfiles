@@ -17,7 +17,8 @@ Text {
   id: root
 
   property real size: Core.Style.fontM
-  property int weight: Core.Style.weightMedium
+  // Small print is lighter, so that it does not compete with what it explains.
+  property int weight: root.size < Core.Style.fontM ? Core.Style.weightNormal : Core.Style.weightMedium
 
   font.family: Core.Style.fontFamily
   font.pixelSize: root.size

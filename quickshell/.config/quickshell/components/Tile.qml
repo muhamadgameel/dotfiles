@@ -67,7 +67,7 @@ Components.Card {
     Rectangle {
       Layout.preferredWidth: Core.Style.controlHeightS
       Layout.preferredHeight: Core.Style.controlHeightS
-      radius: Core.Style.radiusM
+      radius: Core.Style.radiusS
       color: root._lit ? root._tone : Core.Theme.alpha(Core.Theme.text, Core.Style.opacityHover)
 
       Behavior on color {

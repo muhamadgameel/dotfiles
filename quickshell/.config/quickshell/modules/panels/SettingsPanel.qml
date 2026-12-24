@@ -257,7 +257,7 @@ Components.SlidingPanel {
           readonly property bool reached: widgetTile.hovered || widgetTile.activeFocus
 
           Layout.fillWidth: true
-          implicitHeight: Core.Style.px(34)
+          implicitHeight: Core.Style.controlHeightM
           radius: Core.Style.radiusM
           interactive: true
           backgroundColor: widgetTile.on ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTint) : Core.Theme.transparent
@@ -551,7 +551,7 @@ Components.SlidingPanel {
     }
 
     Layout.fillWidth: true
-    implicitHeight: Core.Style.px(34)
+    implicitHeight: Core.Style.controlHeightM
     radius: Core.Style.radiusM
     color: Core.Theme.cardBg
 

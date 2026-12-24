@@ -353,7 +353,7 @@ Components.SlidingPanel {
               readonly property bool isPicked: cell.day === root.picked
 
               Layout.fillWidth: true
-              Layout.preferredHeight: Core.Style.px(28)
+              Layout.preferredHeight: Core.Style.px(32)
 
               radius: Core.Style.radiusS
               color: cell.isPicked ? Core.Theme.accent : cellHover.hovered ? Core.Theme.surfaceHover : Core.Theme.transparent

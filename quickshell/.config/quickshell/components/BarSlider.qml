@@ -31,7 +31,7 @@ Components.Slider {
 
   signal iconClicked
 
-  trackHeight: Core.Style.px(34)
+  trackHeight: Core.Style.controlHeightM
   handleSize: 0
   trackRadius: Core.Style.radiusM
   trackColor: Core.Theme.cardBg

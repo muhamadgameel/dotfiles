@@ -229,8 +229,8 @@ Components.SlidingPanel {
     }
 
     Components.Button {
-      Layout.preferredWidth: Core.Style.px(34)
-      Layout.preferredHeight: Core.Style.px(34)
+      Layout.preferredWidth: Core.Style.controlHeightM
+      Layout.preferredHeight: Core.Style.controlHeightM
       visible: root._all.length > 0
       variant: "danger"
       radius: Core.Style.radiusM

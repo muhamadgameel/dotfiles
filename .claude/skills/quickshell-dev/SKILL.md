@@ -16,7 +16,10 @@ The loop for every change:
    `qmldir`, then the files that name them, each step chained with `&&`.
 3. Confirm the reload with `qs-reloaded`.
 4. Say what to click and what to look for. The owner reviews by clicking, so a step is
-   one small change.
+   one small change. For anything that looks different, send them the old and the new side
+   by side: `.claude/skills/quickshell-dev/scripts/gallery <scratch>/pics [name ...]`
+   pictures the panels, the bar and the pop-ups, last commit against working tree (or
+   `--new <rig>/cfg` before it is live), with made-up data and nothing real behind them.
 
 Read when needed:
 
@@ -39,7 +42,8 @@ Read when needed:
 | An icon | A name in `core/Icons.qml`, read with `Core.Icons.get(name)`. Glyphs are private-use characters that tools drop silently: check the code point after writing one. |
 
 Only `core/`, `config/`, `services/` and `modules/ipc/` have a `qmldir`: the lint cannot
-follow a singleton without one. A new file anywhere else is found by itself.
+follow a singleton without one. A new file anywhere else is found by itself, if the bar or
+`shell.qml` imports its folder: Quickshell lists only the folders it meets at its start.
 
 Then the docs: the IPC examples and the shortcut count in `quickshell/README.md`, and the
 keybind table in `hypr/README.md`.

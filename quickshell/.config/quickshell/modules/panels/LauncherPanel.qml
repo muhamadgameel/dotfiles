@@ -25,7 +25,7 @@ PanelWindow {
   id: root
 
   readonly property bool isOpen: Services.Panels.isOpen("launcher", Services.Panels.targetScreen)
-  readonly property int rowHeight: Core.Style.px(46)
+  readonly property int rowHeight: Core.Style.px(52)
   readonly property int rows: 8
 
   // Follows isOpen from the window's first frame on: before that nobody would see it fade in.

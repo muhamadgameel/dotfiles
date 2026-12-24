@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""gallery - pictures of the shell's panels, the old next to the new
+
+  gallery <out dir> [--old <commit or cfg dir>] [--new <cfg dir>] [--scale 1.1] [name ...]
+
+Without --old it is the last commit, without --new the working tree. Writes <name>.png for
+each panel, old on the left, and all.png. It needs python-pillow.
+
+Nothing of the owner's is in the pictures and nothing real is reached: every service is
+replaced by a stand-in made from its own source, with the properties and the functions that
+only work things out, and the made-up data below in place of the rest. A property or a
+function that a service gains is picked up by itself; one that needs data shows its type's
+empty value until it is added here.
+"""
+import os, re, shutil, subprocess, sys, tempfile, time
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image, ImageDraw, ImageFont
+
+REPO = subprocess.check_output(["git", "-C", os.path.dirname(os.path.realpath(__file__)), "rev-parse", "--show-toplevel"], text=True).strip()
+QML = "quickshell/.config/quickshell"
+NOW = "new Date(2026, 11, 24, 9, 41).getTime()"
+
+# name -> what to load, and what to set on it
+SHOTS = {
+    "quicksettings": ("panels/QuickSettingsPanel", ""), "audio": ("panels/AudioPanel", ""), "media": ("panels/MediaPanel", ""),
+    "network": ("panels/NetworkPanel", "p.listOpen = true"), "bluetooth": ("panels/BluetoothPanel", "p.pairOpen = true"),
+    "calendar": ("panels/CalendarPanel", ""), "notifications": ("panels/NotificationCenter", ""),
+    "systemstats": ("panels/SystemStatsPanel", ""), "systemstats-cpu": ("panels/SystemStatsPanel", "p.detail = 'cpu'"),
+    "screenshot": ("panels/ScreenshotPanel", ""), "wallpaper": ("panels/WallpaperPanel", ""),
+    "settings-look": ("panels/SettingsPanel", ""), "settings-bar": ("panels/SettingsPanel", "p.tab = 'bar'"),
+    "settings-display": ("panels/SettingsPanel", "p.tab = 'display'"), "settings-system": ("panels/SettingsPanel", "p.tab = 'system'"),
+    "launcher": ("panels/LauncherPanel", ""), "power": ("panels/PowerPanel", ""),
+    "bar": ("bar/Bar", "p.width = 1500; p.height = Core.Style.barHeight"), "popups": ("popups/NotificationPopups", ""),
+    "osd": ("popups/OSD", "Services.OSD.show({ icon: 'volume-high', value: .65, maxValue: 1.5, valueText: '65%' })"), "password": ("popups/PasswordPrompt", ""),
+}
+# The middle of a window that covers the screen: width, height.
+MIDDLE = {"power": (760, 240), "password": (520, 420)}
+# The top of one that is mostly empty: height.
+TOP = {"popups": 320}
+PANEL_ID = {"quicksettings": "quicksettings", "network": "network", "bluetooth": "bluetooth", "media": "media", "launcher": "launcher", "power": "power", "bar": "", "popups": "", "osd": "", "password": ""}
+
+NODE = lambda i, desc, sink, vol, props="", stream="false": f'{{ id: {i}, name: "n{i}", nickname: "", description: "{desc}", isSink: {sink}, isStream: {stream}, ready: true, audio: {{ volume: {vol}, muted: false }}, properties: ({{ {props} }}) }}'
+BT = lambda name, icon, con, paired, bat="0", has="false": f'{{ name: "{name}", deviceName: "{name}", icon: "{icon}", address: "00:00:5E:00:53:01", connected: {con}, paired: {paired}, bonded: {paired}, trusted: {paired}, pairing: false, blocked: false, batteryAvailable: {has}, battery: {bat}, state: {con} ? 1 : 0 }}'
+NET = lambda ssid, known, sig, sec="WPA2", con="false": f'"{ssid}": {{ ssid: "{ssid}", known: {known}, connected: {con}, signal: {sig}, security: "{sec}", secured: {"false" if sec == "" else "true"} }}'
+ROW = lambda i, app, title, body, mins, more="": f'{{ id: "{i}", appName: "{app}", summary: "{title}", body: "{body}", urgent: false, image: "", picture: "", actions: [], duration: 5000, time: {NOW} - {mins} * 60000, live: true, held: false{more} }}'
+
+# service -> property (or "function()") -> JavaScript
+DATA = {
+    "Network": {"backend": "({ networks: { " + ", ".join([NET("Home", "true", 82, con="true"), NET("Studio", "true", 64), NET("Cafe Guest", "false", 71, ""), NET("Library", "false", 55), NET("Second floor", "false", 22)]) + " }, scanning: false, canScan: true, connectingTo: '', disconnectingFrom: '', forgettingNetwork: '', lastError: '', passwordRequiredFor: '', wifiEnabled: true, wifiConnected: true, wifiSSID: 'Home', wifiSignal: 82, wifiSecurity: 'WPA2', ethernetConnected: false, connectivityStatus: 'full', activeInterface: 'wlan0', activeIP: '192.0.2.24', activeGateway: '192.0.2.1', activeDNS: '192.0.2.1' })", "listOpen": "true"},
+    "Bluetooth": {"adapter": "({ enabled: true, state: 1, discovering: true, devices: { values: [" + ", ".join([BT("Buds", "audio-headset", "true", "true", ".64", "true"), BT("Mouse", "input-mouse", "false", "true"), BT("Travel keyboard", "input-keyboard", "false", "false"), BT("Living room", "video-display", "false", "false")]) + "] } })"},
+    "Media": {"players": "[" + ", ".join(f'{{ dbusName: "p{i}", identity: "{who}", trackTitle: "{t}", trackArtist: "{a}", trackAlbum: "{al}", trackArtUrl: "{art}", isPlaying: {p}, canControl: true, canPlay: true, canPause: true, canSeek: true, canGoNext: true, canGoPrevious: true, canRaise: true, lengthSupported: true, length: 222, position: 78, shuffleSupported: true, shuffle: false, loopSupported: true, loopState: 0, volumeSupported: true, volume: 0.8 }}' for i, who, t, a, al, art, p in ((0, "Music", "Slow Tide", "Mira Sol", "Evenings", "file://@ART@/cover.png", "true"), (1, "Browser", "How sails work", "Open Sea", "", "", "false"))) + "]", "stream": "null"},
+    "Audio": {"_nodes": "[]", "sink": f'({NODE(1, "Built-in Audio Analog Stereo", "true", .65)})', "source": f'({NODE(2, "Built-in Audio Analog Stereo", "false", .8)})', "hasSink": "true", "hasSource": "true", "volume": "0.65", "muted": "false", "micVolume": "0.8", "micMuted": "false",
+              "sinkDevices": f'[root.sink, {NODE(3, "Buds", "true", .4, chr(34) + "device.api" + chr(34) + ": " + chr(34) + "bluez5" + chr(34))}]', "sourceDevices": "[root.source]", "sinkStreams": f'[{NODE(4, "Music", "true", 1, "\"application.name\": \"Music\"", "true")}, {NODE(5, "Browser", "true", .72, "\"application.name\": \"Browser\"", "true")}]', "sourceStreams": "[]"},
+    "Notification": {"history": "[" + ", ".join([ROW(1, "Messages", "Lina", "Dinner at eight? I booked the place by the river.", 2), ROW(2, "Messages", "Lina", "Bring the photos!", 3), ROW(3, "Messages", "Adam", "The parcel arrived, I put it on your desk next to the window.", 9), ROW(4, "Build", "shop-app passed", "212 tests in 1 min 40 s", 21), ROW(5, "Updates", "12 packages are ready", "Nothing that needs a restart", 190)]) + "]", "popups": "root.history.slice(0, 3)", "seenAt": f"{NOW} - 60 * 60000", "iconColors()": "function iconColors(image) { return []; }"},
+    "Weather": {"city": '"Harbour"', "ready": "true", "temperature": "18", "code": "2", "night": "false", "outlook": '"rain after 6 PM"', "fetchedAt": NOW, "placeNow": '({ date: "2026-12-24", hour: 9, time: "2026-12-24T09:41" })', "problem": '""',
+                "days": '[24, 25, 26, 27, 28, 29, 30].map((d, i) => ({ date: `2026-12-${d}`, code: [2, 61, 3, 0, 1, 80, 2][i], max: [21, 17, 14, 16, 18, 13, 15][i], min: [14, 11, 9, 8, 9, 7, 8][i], rain: [20, 80, 45, 5, 0, 90, 10][i], sunrise: `2026-12-${d}T06:40`, sunset: `2026-12-${d}T17:05` }))',
+                "hours()": "function hours(date, hour) { return [9, 12, 15, 18, 21, 0, 3, 6].map((h, i) => ({ time: `2026-12-24T${String(h).padStart(2, '0')}:00`, hour: h, temp: [15, 19, 21, 18, 16, 15, 14, 14][i], rain: [0, 5, 10, 60, 70, 40, 10, 0][i], code: [1, 2, 2, 61, 61, 3, 2, 1][i], night: h < 6 || h > 18 })); }"},
+    "SystemStats": {"cpuTemp": "64", "cpuUsage": "12", "gpuTemp": "52", "gpuName": '"NVIDIA GeForce RTX 4080 Laptop GPU"', "gpuUsage": "4", "gpuMemUsed": "1.1e9", "gpuMemTotal": "12.9e9", "gpuPower": "21", "gpuPowerLimit": "80", "memUsed": "10.4e9", "memTotal": "33.4e9", "memPercent": "31", "swapTotal": "66e9", "swapUsed": "0", "netDownSpeed": "184000", "netUpSpeed": "9200", "diskUsed": "690e9", "diskTotal": "1005e9", "diskPercent": "69", "diskReadSpeed": "0", "diskWriteSpeed": "145000",
+                    "cpuHistory": "Array.from({ length: 60 }, (_, i) => 14 + 12 * Math.abs(Math.sin(i * .4)) * Math.abs(Math.sin(i * .13)))", "memHistory": "Array.from({ length: 60 }, (_, i) => 1.02e10 + 3e8 * Math.sin(i * .1))", "gpuHistory": "Array.from({ length: 60 }, (_, i) => 6 + 5 * Math.abs(Math.sin(i * .21)))", "diskReadHistory": "Array(60).fill(0)", "diskWriteHistory": "Array.from({ length: 60 }, (_, i) => i % 9 ? 2e4 : 9e5)"},
+    "SystemDetails": {"threads": "Array.from({ length: 32 }, (_, i) => 6 + 60 * Math.abs(Math.sin(i * 1.7)))", "threadCount": "32", "clocks": "Array(32).fill(2400)", "governor": '"powersave"', "preference": '"balance_performance"', "loadAverage": "[1.2, 0.74, 0.6]", "uptime": "18600", "battery": "({ percentage: .82, healthPercentage: 87 })", "batteryCycles": "30", "batteryPower": "14.2",
+                      "apps": '[["Browser", 2.2, 4.2e9], ["Editor", 1.1, 1.3e9], ["Metro", .8, 8.6e8], ["Terminal", .2, 3.4e7], ["Music", .1, 2.1e8]].map(([name, cpu, memory], i) => ({ name: name, cpu: cpu, memory: memory, count: 1, pids: ["1"] }))', "gpuMemory": "({ Browser: 4.8e8, Editor: 1.2e8 })"},
+    "Updates": {"packages": '["a 1 -> 2", "b 1 -> 2"]', "checkedAt": NOW, "checking": "false"},
+    "Wallpaper": {"wallpapers": "Array.from({ length: 8 }, (_, i) => `@ART@/wall${i}.png`)", "current": '"@ART@/wall0.png"', "nextAt": f"{NOW} + 25 * 60000", "place": '"~/Pictures/Wallpapers"', "directory": '"@ART@"'},
+    "Screenshot": {"lastPath": '"@ART@/Screenshot_2026-12-24_09-12-00.png"'}, "Idle": {"inhibited": "false"},
+    "GameMode": {"manual": "false", "fullscreenGame": "false"}, "ChargeLimit": {"supported": "true", "active": "true", "busy": "false"},
+    "Brightness": {"brightness": "0.48", "ready": "true"}, "KeyboardLayout": {"name": '"English (US)"', "hasChoice": "true"},
+    "Time": {"timeShort": '"9:41 AM"', "dateLong": '"Thursday, December 24, 2026"', "dateShort": '"Thu, December 24"', "dateBrief": '"Thu 24 Dec"', "timeLong": '"9:41:00 AM"', "minuteOfDay": "581", "now": NOW},
+    "Binds": {"key()": 'function key(description) { return "Print"; }'}, "Privacy": {"micUsers": "[]", "screenShared": "false"},
+    "OSD": {"_settled": "true"}, "Display": {"output": '"eDP-1"', "fullRate": "240", "currentRate": "240", "onBattery": "false"},
+}
+NATIVE = r"Pipewire\.|Mpris\.|Networking\.|UPower\.|Hyprland\.|execDetached|ToplevelManager|SystemTray\."
+EMPTY = {"string": '""', "bool": "false", "int": "0", "real": "0", "double": "0"}
+
+
+def members(source):
+    """The members of a formatted file's root object, as (first line, whole text)."""
+    lines = source.split("\n"); i = next(n for n, l in enumerate(lines) if re.match(r"^[A-Z][\w.]* \{$", l)) + 1; out = []
+    while i < len(lines) and lines[i] != "}":
+        if not lines[i].startswith("  ") or lines[i][2] in " /*":
+            i += 1; continue
+        j = i + 1
+        # A blank line, a deeper one, one that closes, or the inside of a template string.
+        while j < len(lines) and lines[j] != "}" and (not lines[j].startswith("  ") or lines[j][2:3] in (" ", "}", "]", ")", "`")):
+            j += 1
+        out.append((lines[i], "\n".join(lines[i:j]))); i = j
+    return out
+
+
+def stand_in(name, source, art):
+    data = {k: v.replace("@ART@", art) for k, v in DATA.get(name, {}).items()}; kept, dropped = [], []
+    for first, text in members(source):
+        (kept if re.match(r"  ((readonly |required )?property |function |signal )", first) else dropped).append((first, text))
+    gone = set(re.findall(r"^\s*id: (\w+)", "\n".join(t for _, t in dropped), re.M)) - {"root"}
+    real = lambda t: not re.search(NATIVE, t) and not (gone and re.search(r"(?<![\w.\"])(root\.)?(" + "|".join(map(re.escape, gone)) + r")(\.|\b(?=[,)\]]))", t))
+    body = ["  id: root"]
+    for first, text in kept:
+        if m := re.match(r"  (?:readonly |required )?property (\S+) (\w+)", first):
+            kind, prop = m.groups()
+            if prop in data: body.append(f"  property var {prop}: {data[prop]}")
+            elif kind != "alias" and real(text) and re.match(r"(string|bool|int|real|double|var|color)$", kind): body.append(text.replace("required ", ""))
+            else: body.append(f"  property var {prop}: {EMPTY.get(kind, 'null')}")
+        elif m := re.match(r"  function (\w+)\((.*?)\)", first):
+            body.append("  " + data[m[1] + "()"] if m[1] + "()" in data else text if real(text) else f"  function {m[1]}({m[2]}) {{}}")
+        else: body.append(text)
+    head = source[: source.index("/**")] if "/**" in source else source[: re.search(r"^[A-Z]", source, re.M).start()]
+    return head + "Item {\n" + "\n".join(body) + "\n}\n"
+
+
+def windowless(source):
+    """Turn a file's window into an item: offscreen there is no layer shell."""
+    out, skip = [], None; indent = None
+    for line in source.split("\n"):
+        if m := re.match(r"^(\s*)(?:sourceComponent: )?PanelWindow \{", line):
+            indent = m[1] + "  "; out += [line.replace("PanelWindow", "Item"), f"{indent}property real devicePixelRatio: 1", f"{indent}readonly property bool _told: Services.Fake.tell(this)", f"{indent}width: implicitWidth || 1920", f"{indent}height: implicitHeight || 1150"]; continue
+        if skip is not None:
+            if line == skip + "}": skip = None
+            continue
+        if indent is not None and line.startswith(indent) and line[len(indent):len(indent) + 1] != " ":
+            rest = line[len(indent):]
+            if m := re.match(r"(anchors|margins|mask: Region) \{$", rest): skip = indent; continue
+            if re.match(r"(screen|color|mask|exclusiveZone|exclusionMode|anchors\.\w+|margins\.\w+|WlrLayershell\.\w+):", rest): 
+                if rest.startswith("screen"): out.append(f"{indent}property var screen: null")
+                continue
+        out.append(line)
+    return "\n".join(out)
+
+
+SCENE = '''import QtQuick
+import Quickshell
+import "services" as Services
+import "core" as Core
+Rectangle {
+  id: scene
+  color: "#4a4668"
+  property var p: null
+  function show(file, id, set) {
+    if (p) p.destroy();
+    p = null; Services.Fake.surface = null; Services.Panels.openPanel = id;
+    const c = Qt.createComponent("modules/" + file + ".qml");
+    if (c.status !== 1) return c.errorString();
+    p = c.createObject(scene);
+    eval(set); return "ok";
+  }
+  function fit() { const s = Services.Fake.surface ?? p; if (!s) return "no surface"; s.parent = scene; s.visible = true; s.x = 0; s.y = 0; const w = s.width, h = p.surfaceHeight !== undefined ? p.surfaceHeight + p.surfaceInset * 2 : s.height; scene.width = w; scene.height = Math.min(h, 1300); return `${w}x${h}`; }
+}
+'''
+BUS = '<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd"><busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>'
+
+
+def art(path):
+    os.makedirs(path)
+    for i, (a, b) in enumerate((((40, 42, 84), (150, 110, 150)), ((92, 60, 44), (214, 150, 90)), ((150, 170, 215), (240, 225, 230)), ((30, 70, 80), (120, 190, 170)), ((70, 40, 90), (230, 120, 130)), ((40, 50, 60), (130, 150, 170)), ((60, 80, 40), (200, 200, 120)), ((20, 24, 40), (70, 90, 150)))):
+        im = Image.linear_gradient("L").resize((960, 600)); Image.composite(Image.new("RGB", im.size, b), Image.new("RGB", im.size, a), im).save(f"{path}/wall{i}.png")
+    im = Image.open(f"{path}/wall0.png").resize((480, 480)); ImageDraw.Draw(im).ellipse((160, 120, 330, 290), fill=(255, 196, 170)); im.save(f"{path}/cover.png")
+    Image.open(f"{path}/wall2.png").save(f"{path}/Screenshot_2026-12-24_09-12-00.png")
+
+
+def prepare(where, cfg, scale):
+    for f in os.listdir(f"{cfg}/services"):
+        if f.endswith(".qml") and f != "AudioDevice.qml":
+            text = open(f"{cfg}/services/{f}").read(); open(f"{cfg}/services/{f}", "w").write(stand_in(f[:-4], text, f"{where}/art"))
+    fake = "import QtQuick\nimport Quickshell.Services.UPower\nItem {\n  property var surface: null\n  function tell(item) { surface = item; return true; }\n  property var upower: ({ onBattery: true, displayDevice: { type: UPowerDeviceType.Battery, ready: true, isPresent: true, percentage: .82, state: UPowerDeviceState.Discharging, timeToEmpty: 18600, timeToFull: 0, healthPercentage: 87, changeRate: 14 } })\n  property var hyprland: ({ toplevels: { values: [] }, focusedWorkspace: { id: 1 }, activeToplevel: { title: 'cart.tsx - shop-app', workspace: { id: 1 }, wayland: { appId: 'Editor' } }, workspaces: { values: [3, 2, 1].map((n, i) => ({ id: i + 1, name: String(i + 1), urgent: false, toplevels: { values: Array(n).fill(0) } })) } })\n  property var flow: ({ isResponseRequired: true, failed: false, supplementaryMessage: '', supplementaryIsError: false, message: 'Authentication is required to install software', inputPrompt: 'Password: ', responseVisible: false, selectedIdentity: { displayName: 'user' } })\n  property var desktopentries: ({ applications: { values: " + "[" + ", ".join(f'{{ id: "{n}", name: "{n}", genericName: "{g}", comment: "", keywords: [], icon: "", execString: "" }}' for n, g in (("Browser", "Web browser"), ("Editor", "Text editor"), ("Files", "File manager"), ("Music", "Music player"), ("Notes", "Write things down"), ("Photos", "Picture viewer"), ("Terminal", "Terminal emulator"), ("Video", "Video player"))) + "] }, heuristicLookup: () => null })\n}\n"
+    open(f"{cfg}/services/Fake.qml", "w").write("pragma Singleton\n" + fake); open(f"{cfg}/services/qmldir", "a").write("\nsingleton Fake 1.0 Fake.qml\n")
+    for root, _, files in os.walk(cfg):
+        for f in files:
+            if not f.endswith(".qml") or root.endswith("/services"): continue
+            p = f"{root}/{f}"; s = t = open(p).read()
+            if "PanelWindow {" in s: t = windowless(t)
+            if "/modules/" in root: t = re.sub(r"(?<![\w.])(UPower|Hyprland|DesktopEntries)\.(?=[a-z])", lambda m: f"Services.Fake.{m[1].lower()}.", t)
+            if "Services.Fake" in t and " as Services" not in t: t = re.sub(r'^(import "[./]*)core" as Core', r'\g<0>\n\1services" as Services', t, count=1, flags=re.M)
+            t = re.sub(r"PolkitAgent \{\n    id: agent\n  \}", "QtObject {\n    id: agent\n    property bool isActive: true\n    property var flow: Services.Fake.flow\n  }", t)
+            if f == "RoundedImage.qml": t = 'import QtQuick\nImage { property real radius: 0; fillMode: Image.PreserveAspectCrop }\n'
+            if s != t: open(p, "w").write(t)
+    open(f"{cfg}/Scene.qml", "w").write(SCENE); shell = open(f"{cfg}/shell.qml").read(); i = shell.index("ShellRoot {")
+    open(f"{cfg}/shell.qml", "w").write('import QtQuick\nimport Quickshell\nimport Quickshell.Io\nimport "components" as Components\nimport "config" as Config\nimport "core" as Core\nimport "modules/bar" as Bar\nimport "services" as Services\nShellRoot {\n  FloatingWindow { visible: true; implicitWidth: 1920; implicitHeight: 1300; Loader { id: scene; source: "Scene.qml" } }\n  IpcHandler { target: "g"\n    function js(code: string): string { try { return String(eval(code)); } catch (e) { return `error: ${e}`; } }\n    function grab(path: string): string { const i = scene.item; i.grabToImage(r => r.saveToFile(path), Qt.size(i.width * 2, i.height * 2)); return "ok"; }\n  }\n}\n')
+    os.makedirs(f"{where}/state/quickshell"); open(f"{where}/state/quickshell/settings.json", "w").write(f'{{"uiScale": {scale}, "animationsEnabled": false, "weatherCity": "Harbour", "nightLight": true}}')
+
+
+def run(side, cfg, out, names, scale):
+    where = f"{out}/work-{side}"; prepare(where, cfg, scale); open(f"{where}/bus.conf", "w").write(BUS)
+    env = {k: v for k, v in os.environ.items() if k not in ("HYPRLAND_INSTANCE_SIGNATURE", "WAYLAND_DISPLAY", "DISPLAY")} | {"QT_QPA_PLATFORM": "offscreen", "XDG_STATE_HOME": f"{where}/state", "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/nonexistent", "PIPEWIRE_RUNTIME_DIR": "/nonexistent", "QT_QPA_PLATFORMTHEME": ""}
+    log = open(f"{where}/log", "w"); proc = subprocess.Popen(["dbus-run-session", f"--config-file={where}/bus.conf", "--", "qs", "-p", cfg], env=env, stdout=log, stderr=log, start_new_session=True)
+    call = lambda *a: subprocess.run(["qs", "-p", cfg, "ipc", "call", "g", *a], capture_output=True, text=True, env=env).stdout.strip()
+    try:
+        for _ in range(60):
+            if call("js", "scene.status") in ("1", "3"): break
+            time.sleep(.1)
+        else: raise SystemExit(f"gallery: {side} did not start, see {where}/log")
+        if call("js", "scene.status") == "3": raise SystemExit(f"gallery: {side} does not load:\n" + "\n".join(l for l in re.sub(r"\x1b\[[0-9;]*m", "", open(f"{where}/log").read()).split("\n") if "scene:" in l))
+        for n in names:
+            file, setup = SHOTS[n]; pid = PANEL_ID.get(n, re.sub("-.*", "", n)); got = call("js", f'scene.item.show("{file}", "{pid}", "{setup}")')
+            if got != "ok": print(f"{side} {n}: {got}"); continue
+            time.sleep(.3); call("js", "1"); call("js", "scene.item.fit()"); time.sleep(.25); size = call("js", "scene.item.fit()"); png = f"{out}/{side}-{n}.png"; call("grab", png)
+            for _ in range(30):
+                if os.path.exists(png) and os.path.getsize(png) > 0: break
+                time.sleep(.06); call("js", "1")
+            time.sleep(.08)
+    finally:
+        os.killpg(proc.pid, 15); log.close()
+
+
+def main():
+    a = sys.argv[1:]; opt = {"--old": "HEAD", "--new": f"{REPO}/{QML}", "--scale": "1.1"}
+    for k in opt:
+        if k in a: i = a.index(k); opt[k] = a[i + 1]; del a[i : i + 2]
+    if not a or a[0].startswith("-"): raise SystemExit(__doc__)
+    out = os.path.realpath(a[0]); names = a[1:] or list(SHOTS)
+    if bad := [n for n in names if n not in SHOTS]: raise SystemExit(f"gallery: unknown {', '.join(bad)}; known: {', '.join(SHOTS)}")
+    os.makedirs(out, exist_ok=True)
+    for side in ("old", "new"):
+        shutil.rmtree(f"{out}/work-{side}", ignore_errors=True); src = opt["--" + side]; cfg = f"{out}/work-{side}/cfg"; art(f"{out}/work-{side}/art")
+        if os.path.isdir(src): shutil.copytree(src, cfg)
+        else: os.makedirs(cfg); subprocess.run(f"git -C '{REPO}' archive {src}:{QML} | tar -x -C '{cfg}'", shell=True, check=True)
+        for n in names:
+            if os.path.exists(f"{out}/{side}-{n}.png"): os.remove(f"{out}/{side}-{n}.png")
+    with ThreadPoolExecutor() as pool: list(pool.map(lambda s: run(s, f"{out}/work-{s}/cfg", out, names, opt["--scale"]), ("old", "new")))
+    font = ImageFont.truetype(subprocess.check_output(["fc-match", "-f", "%{file}", "Roboto:medium"], text=True), 30); sheets = []
+    for n in names:
+        pair = [Image.open(f"{out}/{s}-{n}.png").convert("RGB") for s in ("old", "new") if os.path.exists(f"{out}/{s}-{n}.png")]
+        if n in MIDDLE: pair = [p.crop(((p.width - 2 * MIDDLE[n][0]) // 2, (p.height - 2 * MIDDLE[n][1]) // 2, (p.width + 2 * MIDDLE[n][0]) // 2, (p.height + 2 * MIDDLE[n][1]) // 2)) for p in pair]
+        if n in TOP: pair = [p.crop((p.width // 2 - 40, 0, p.width, 2 * TOP[n])) for p in pair]
+        if len(pair) < 2: print(f"{n}: a picture is missing, see {out}/work-*/log"); continue
+        wide = pair[0].width > 2000; size = (max(p.width for p in pair) + 40, sum(p.height + 74 for p in pair) + 10) if wide else (sum(p.width + 20 for p in pair) + 20, max(p.height for p in pair) + 84)
+        o = Image.new("RGB", size, (28, 28, 36)); d = ImageDraw.Draw(o); x = 20; y = 0
+        for word, p in zip(("Old", "New"), pair):
+            d.text((x + 4, y + 18), f"{word}  ·  {n}", font=font, fill=(230, 232, 245)); o.paste(p, (x, y + 64))
+            if wide: y += p.height + 74
+            else: x += p.width + 20
+        o.save(f"{out}/{n}.png"); sheets.append(o.resize((o.width // 2, o.height // 2), Image.LANCZOS))
+    if len(sheets) > 1:
+        W = 4200; rows, row, w = [], [], 0
+        for s in sheets:
+            if row and w + s.width > W: rows.append(row); row, w = [], 0
+            row.append(s); w += s.width
+        rows.append(row); o = Image.new("RGB", (max(sum(s.width for s in r) for r in rows), sum(max(s.height for s in r) for r in rows)), (28, 28, 36)); y = 0
+        for r in rows:
+            x = 0
+            for s in r: o.paste(s, (x, y)); x += s.width
+            y += max(s.height for s in r)
+        o.save(f"{out}/all.png")
+    print(f"{len(sheets)} pictures in {out}")
+
+
+main()

@@ -514,9 +514,9 @@ Components.SlidingPanel {
       gpu: "GPU"
     })
   readonly property var _columnWidths: ({
-      cpu: Core.Style.px(44),
-      memory: Core.Style.px(58),
-      gpu: Core.Style.px(56)
+      cpu: Core.Style.px(50),
+      memory: Core.Style.px(62),
+      gpu: Core.Style.px(60)
     })
   readonly property int _endWidth: Core.Style.px(18)
 
@@ -773,7 +773,7 @@ Components.SlidingPanel {
 
     readonly property color _color: Core.Theme.statusColor(dial.status)
     readonly property color _textColor: dial.status === "normal" ? Core.Theme.text : dial._color
-    readonly property real _size: Core.Style.px(56)
+    readonly property real _size: Core.Style.px(64)
     readonly property real _stroke: Core.Style.px(5)
     property real _shown: Math.max(0, Math.min(1, dial.value))
 

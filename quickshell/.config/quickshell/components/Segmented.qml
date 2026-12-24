@@ -20,7 +20,7 @@ Rectangle {
 
   signal chosen(var value)
 
-  implicitHeight: Core.Style.px(34)
+  implicitHeight: Core.Style.controlHeightM
   radius: Core.Style.radiusM
   color: Core.Theme.cardBg
 
@@ -43,10 +43,9 @@ Rectangle {
         Layout.fillWidth: true
         Layout.fillHeight: true
         visible: !choice.modelData.hidden
-        backgroundColor: choice.current ? Core.Theme.surfaceHover : Core.Theme.transparent
+        backgroundColor: choice.current ? Core.Theme.accent : Core.Theme.transparent
         text: choice.modelData.label
-        textSize: Core.Style.fontS
-        textColor: choice.current ? Core.Theme.text : Core.Theme.textDim
+        textColor: choice.current ? Core.Theme.bg : Core.Theme.textDim
         tooltipText: choice.modelData.tip ?? ""
         onClicked: root.chosen(choice.modelData.value)
       }

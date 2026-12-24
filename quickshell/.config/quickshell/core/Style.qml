@@ -46,9 +46,9 @@ Singleton {
   readonly property int barHeight: Math.round(32 * uiScale)
 
   // === Panel Dimensions ===
-  readonly property int panelWidth: Math.round(360 * uiScale)
+  readonly property int panelWidth: Math.round(400 * uiScale)
   // For panels whose rows carry long text, like the notification centre.
-  readonly property int panelWidthWide: Math.round(420 * uiScale)
+  readonly property int panelWidthWide: Math.round(450 * uiScale)
   readonly property int panelPadding: Math.round(16 * uiScale)
 
   // === Widget Dimensions ===
@@ -59,9 +59,9 @@ Singleton {
   readonly property int windowTitleMaxWidth: Math.round(320 * uiScale)
 
   // === Control Dimensions ===
-  readonly property int controlHeightS: Math.round(32 * uiScale)
-  readonly property int controlHeightM: Math.round(40 * uiScale)
-  readonly property int controlHeightL: Math.round(52 * uiScale)
+  readonly property int controlHeightS: Math.round(36 * uiScale)
+  readonly property int controlHeightM: Math.round(42 * uiScale)
+  readonly property int controlHeightL: Math.round(60 * uiScale)
 
   // === Progress Bars ===
   // M unless it is a dense breakdown (per-core), which takes S.
@@ -80,12 +80,12 @@ Singleton {
   readonly property string fontFamily: Config.Config.fontFamily
 
   // === Font Sizes ===
-  readonly property real fontXS: 9 * uiScale
-  readonly property real fontS: 10 * uiScale
-  readonly property real fontM: 12 * uiScale
-  readonly property real fontL: 14 * uiScale
-  readonly property real fontXL: 18 * uiScale
-  readonly property real fontXXXL: 32 * uiScale
+  readonly property real fontXS: 11 * uiScale
+  readonly property real fontS: 12 * uiScale
+  readonly property real fontM: 13 * uiScale
+  readonly property real fontL: 15 * uiScale
+  readonly property real fontXL: 20 * uiScale
+  readonly property real fontXXXL: 34 * uiScale
 
   // === Font Weights ===
   readonly property int weightNormal: Font.Normal
@@ -101,9 +101,9 @@ Singleton {
   readonly property int spaceXL: Math.round(24 * uiScale)
 
   // === Border Radii ===
-  readonly property int radiusS: Math.round(6 * uiScale)
-  readonly property int radiusM: Math.round(10 * uiScale)
-  readonly property int radiusL: Math.round(14 * uiScale)
+  readonly property int radiusS: Math.round(12 * uiScale)
+  readonly property int radiusM: Math.round(16 * uiScale)
+  readonly property int radiusL: Math.round(24 * uiScale)
   readonly property int radiusFull: 9999
 
   // === Border Widths ===

@@ -123,7 +123,7 @@ Components.Card {
       visible: root._hasChip
       width: parent.width
       height: width
-      radius: Core.Style.radiusM
+      radius: Core.Style.radiusS
       color: root.urgent ? Core.Theme.error : Core.Theme.alpha(root.tone, Core.Style.opacityTintStrong)
 
       Components.Icon {
