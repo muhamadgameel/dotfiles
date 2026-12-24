@@ -10,10 +10,6 @@ import "../../../services" as Services
 * - Left click:  open the sound panel
 * - Right click: mute or unmute
 * - Scroll:      volume
-*
-* Reads Audio.hasSink rather than sinkReady: a device swap (AirPods, docking)
-* tears down the old node before the new one is ready, and the raw flag made
-* the readout blank mid-swap. See services/Audio.qml.
 */
 BarButton {
   id: root
@@ -23,7 +19,7 @@ BarButton {
   icon: {
     if (Services.Audio.isHeadphones)
       return (Services.Audio.muted || Services.Audio.volume === 0) ? "headphones-off" : "headphones";
-    return Services.Audio.getVolumeIcon();
+    return Services.Audio.volumeIcon;
   }
 
   iconColor: Services.Audio.muted ? Core.Theme.textMuted : Core.Theme.text

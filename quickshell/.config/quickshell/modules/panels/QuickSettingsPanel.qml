@@ -129,7 +129,7 @@ Components.SlidingPanel {
     Components.QuickToggle {
       Layout.fillWidth: true
 
-      icon: Services.Audio.muted ? "volume-mute" : Services.Audio.getVolumeIcon()
+      icon: Services.Audio.volumeIcon
       label: "Sound"
       subtitle: Services.Audio.muted ? "Muted" : Services.Audio.shortName(Services.Audio.sink)
       active: !Services.Audio.muted
@@ -213,12 +213,12 @@ Components.SlidingPanel {
     Components.BarSlider {
       Layout.fillWidth: true
 
-      icon: Services.Audio.muted ? "volume-mute" : Services.Audio.getVolumeIcon()
+      icon: Services.Audio.volumeIcon
       iconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.text
       iconTooltip: Services.Audio.muted ? "Unmute" : "Mute"
       value: Services.Audio.volume
       maxValue: Services.Audio.maxVolume
-      tint: Services.Audio.muted ? Core.Theme.error : Services.Audio.isBoosted(Services.Audio.volume) ? Core.Theme.warning : Core.Theme.accent
+      tint: Services.Audio.levelColor(Services.Audio.volume, Services.Audio.muted)
 
       onIconClicked: Services.Audio.toggleMute()
       onValueUpdated: value => Services.Audio.setVolume(value)

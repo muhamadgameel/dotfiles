@@ -72,6 +72,23 @@ For NetworkManager a stand-in on a bus of its own tests the real module: Quicksh
 both follow `DBUS_SYSTEM_BUS_ADDRESS`, and `python3` has `dbus` and `gi` to answer as
 `org.freedesktop.NetworkManager`. Restart it in the middle of a join too.
 
+For sound, a PipeWire of its own is better than a stand-in: real nodes, none of the owner's
+devices. On a private bus (above), with `PIPEWIRE_RUNTIME_DIR` a short directory of mode 700
+for everything, and `XDG_CONFIG_HOME` and `XDG_STATE_HOME` in the scratchpad for the first
+two:
+
+```bash
+# <XDG_CONFIG_HOME>/wireplumber/wireplumber.conf.d/none.conf:
+#   wireplumber.profiles = { main = { hardware.audio = disabled, hardware.bluetooth = disabled, hardware.video-capture = disabled } }
+pipewire & sleep .4; wireplumber & sleep .8
+pw-cli create-node adapter '{ factory.name=support.null-audio-sink node.name=out node.description="Out" media.class=Audio/Sink object.linger=true audio.position=[FL FR] }'
+pw-cat -p --raw --rate 48000 --channels 2 --format s16 /dev/zero &   # an app that plays; -r … /dev/null records
+```
+
+`media.class=Audio/Source` makes a microphone, `Audio/Source/Virtual` one whose `PwNode` has
+no `audio`; `device.api=bluez5` passes for Bluetooth. `wpctl` and `pw-cli destroy <id>` act
+on that server.
+
 Then load the unchanged service once, read-only, and see that the real types agree. A
 property can answer before the hardware does: `BluetoothAdapter.enabled` flips the moment
 the shell sets it, while `state` follows BlueZ.

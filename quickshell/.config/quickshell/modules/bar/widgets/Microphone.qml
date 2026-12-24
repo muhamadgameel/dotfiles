@@ -13,17 +13,13 @@ import "../../../services" as Services
 *
 * Just the icon, red while muted, as in the mic OSD; the level is in the
 * tooltip. A dot shows while an app records.
-*
-* Reads Audio.hasSource rather than sourceReady. Connecting a Bluetooth headset
-* swaps the default source, and binding to the raw flag made the widget flash
-* "off / --" for the duration of the swap.
 */
 BarButton {
   id: root
 
   signal panelRequested
 
-  icon: Services.Audio.getMicIcon()
+  icon: Services.Audio.micIcon
 
   iconColor: {
     if (!Services.Audio.hasSource)

@@ -22,7 +22,7 @@ Components.SlidingPanel {
   // Apps recording from a microphone, by name.
   readonly property var _listeners: Services.Privacy.micUsers
 
-  headerIcon: Services.Audio.muted ? "volume-mute" : Services.Audio.isHeadphones ? "headphones" : Services.Audio.getVolumeIcon()
+  headerIcon: Services.Audio.isHeadphones && !Services.Audio.muted ? "headphones" : Services.Audio.volumeIcon
   headerIconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.accent
   headerTitle: !Services.Audio.hasSink ? "No sound output" : Services.Audio.muted ? "Muted" : `Volume ${Math.round(Services.Audio.volume * 100)}%`
   headerSubtitle: {
@@ -53,11 +53,6 @@ Components.SlidingPanel {
     event.accepted = true;
   }
 
-  // Past unity gain is where clipping starts, so it is worth flagging.
-  function _tint(volume, muted) {
-    return muted ? Core.Theme.error : Services.Audio.isBoosted(volume) ? Core.Theme.warning : Core.Theme.accent;
-  }
-
   // === Output ===
   ColumnLayout {
     Layout.fillWidth: true
@@ -71,13 +66,13 @@ Components.SlidingPanel {
 
     Components.BarSlider {
       Layout.fillWidth: true
-      icon: Services.Audio.muted ? "volume-mute" : Services.Audio.getVolumeIcon()
+      icon: Services.Audio.volumeIcon
       iconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.text
       iconTooltip: Services.Audio.muted ? "Unmute" : "Mute"
       label: Services.Audio.shortName(Services.Audio.sink)
       value: Services.Audio.volume
       maxValue: Services.Audio.maxVolume
-      tint: root._tint(Services.Audio.volume, Services.Audio.muted)
+      tint: Services.Audio.levelColor(Services.Audio.volume, Services.Audio.muted)
       valueText: Services.Audio.muted ? "Muted" : `${Math.round(Services.Audio.volume * 100)}%`
       onIconClicked: Services.Audio.toggleMute()
       onValueUpdated: value => Services.Audio.setVolume(value)
@@ -103,12 +98,12 @@ Components.SlidingPanel {
 
     Components.BarSlider {
       Layout.fillWidth: true
-      icon: Services.Audio.getMicIcon()
+      icon: Services.Audio.micIcon
       iconColor: Services.Audio.micMuted ? Core.Theme.error : Core.Theme.text
       iconTooltip: Services.Audio.micMuted ? "Unmute the microphone" : "Mute the microphone"
       label: Services.Audio.shortName(Services.Audio.source)
       value: Services.Audio.micVolume
-      tint: root._tint(Services.Audio.micVolume, Services.Audio.micMuted)
+      tint: Services.Audio.levelColor(Services.Audio.micVolume, Services.Audio.micMuted)
       valueText: Services.Audio.micMuted ? "Muted" : `${Math.round(Services.Audio.micVolume * 100)}%`
       onIconClicked: Services.Audio.toggleMicMute()
       onValueUpdated: value => Services.Audio.setMicVolume(value)
@@ -242,7 +237,7 @@ Components.SlidingPanel {
     labelColor: app.listening ? Core.Theme.error : Core.Theme.text
     value: app.volume
     maxValue: 1.5
-    tint: app.listening && !app.muted ? Core.Theme.error : root._tint(app.volume, app.muted)
+    tint: app.listening && !app.muted ? Core.Theme.error : Services.Audio.levelColor(app.volume, app.muted)
     valueText: app.muted ? "Muted" : `${Math.round(app.volume * 100)}%`
     onIconClicked: {
       if (app.node?.audio)

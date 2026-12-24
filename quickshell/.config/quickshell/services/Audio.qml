@@ -8,171 +8,75 @@ import "../core" as Core
 import "../services" as Services
 
 /**
-* Audio - PipeWire sink/source state and control
-*
-* Device swaps (plugging in AirPods, docking) briefly tear down the default
-* node before the replacement is ready, so the raw *Ready flags dip false for
-* that window and anything bound straight to them flickers.
-*
-* hasSink/hasSource stay true across a swap, and the value properties hold
-* their last reading from a ready device, so the bar shows a steady value
-* instead of "--".
+* Audio - the default output and input, and every device and stream there is
 */
 Singleton {
   id: root
 
-  // === Core nodes ===
-  property PwNode sink: Pipewire.defaultAudioSink
-  property PwNode source: Pipewire.defaultAudioSource
-
-  readonly property bool sinkReady: sink?.ready ?? false
-  readonly property bool sourceReady: source?.ready ?? false
-
-  // How long a device may be missing before it is reported as actually gone.
-  // Long enough to cover a profile switch, short enough that unplugging still
-  // reads as immediate.
-  readonly property int deviceSwapGraceMs: 1500
-
-  // Sticky presence - see the type comment.
-  property bool hasSink: false
-  property bool hasSource: false
-
-  // The OSD bar runs to maxVolume so the over-100% range is visible, while the
-  // number stays a plain percentage of unity gain.
+  // The bars run to maxVolume so the over-100% range is visible, while the number stays
+  // a plain percentage of unity gain.
   readonly property real maxVolume: 1.5
 
-  // === Sink (output) ===
-  readonly property real volume: sinkReady ? (sink.audio?.volume ?? 0) : _heldVolume
-  readonly property bool muted: sinkReady ? (sink.audio?.muted ?? false) : _heldMuted
+  // === Output ===
+  readonly property PwNode sink: Pipewire.defaultAudioSink
+  readonly property bool hasSink: output.present
+  readonly property real volume: output.volume
+  readonly property bool muted: output.muted
 
-  // === Source (input/microphone) ===
-  readonly property real micVolume: sourceReady ? (source.audio?.volume ?? 0) : _heldMicVolume
-  readonly property bool micMuted: sourceReady ? (source.audio?.muted ?? false) : _heldMicMuted
-
-  // === Held values (last reading from a ready device) ===
-  property real _heldVolume: 0
-  property bool _heldMuted: false
-  property real _heldMicVolume: 0
-  property bool _heldMicMuted: false
-
-  onVolumeChanged: {
-    if (sinkReady)
-      _heldVolume = volume;
+  Services.AudioDevice {
+    id: output
+    node: root.sink
+    maxVolume: root.maxVolume
+    onChanged: root._showLevel(output, root.volumeIcon)
   }
 
-  onMutedChanged: {
-    if (sinkReady)
-      _heldMuted = muted;
+  function setVolume(volume) {
+    output.setVolume(volume);
   }
 
-  onMicVolumeChanged: {
-    if (sourceReady)
-      _heldMicVolume = micVolume;
+  function toggleMute() {
+    output.toggleMute();
   }
 
-  onMicMutedChanged: {
-    if (sourceReady)
-      _heldMicMuted = micMuted;
+  // === Microphone ===
+  readonly property PwNode source: Pipewire.defaultAudioSource
+  readonly property bool hasSource: input.present
+  readonly property real micVolume: input.volume
+  readonly property bool micMuted: input.muted
+
+  Services.AudioDevice {
+    id: input
+    node: root.source
+    onChanged: root._showLevel(input, root.micIcon)
   }
 
-  onSinkReadyChanged: {
-    if (sinkReady) {
-      sinkGoneTimer.stop();
-      root.hasSink = true;
-    } else if (root.hasSink) {
-      sinkGoneTimer.restart();
-    }
+  function setMicVolume(volume) {
+    input.setVolume(volume);
   }
 
-  onSourceReadyChanged: {
-    if (sourceReady) {
-      sourceGoneTimer.stop();
-      root.hasSource = true;
-    } else if (root.hasSource) {
-      sourceGoneTimer.restart();
-    }
+  function toggleMicMute() {
+    input.toggleMute();
   }
 
-  Timer {
-    id: sinkGoneTimer
-    interval: root.deviceSwapGraceMs
-    onTriggered: root.hasSink = false
-  }
-
-  Timer {
-    id: sourceGoneTimer
-    interval: root.deviceSwapGraceMs
-    onTriggered: root.hasSource = false
-  }
-
-  // === OSD triggers ===
-  // Panels that already show the level, where the OSD would only cover them.
-  readonly property bool _soundPanelOpen: ["audio", "quicksettings"].includes(Services.Panels.openPanel)
-
-  Connections {
-    target: root.sink?.audio ?? null
-    enabled: root.sinkReady
-
-    function onVolumeChanged() {
-      root._showVolumeOSD();
-    }
-
-    function onMutedChanged() {
-      root._showVolumeOSD();
-    }
-  }
-
-  Connections {
-    target: root.source?.audio ?? null
-    enabled: root.sourceReady
-
-    function onVolumeChanged() {
-      root._showMicOSD();
-    }
-
-    function onMutedChanged() {
-      root._showMicOSD();
-    }
-  }
-
-  /**
-  * Build and show the volume OSD.
-  * Reads sink.audio directly instead of root.volume
-  */
-  function _showVolumeOSD() {
-    if (root._soundPanelOpen)
+  // === Levels ===
+  function _showLevel(device, icon) {
+    // These panels already show the level, and the OSD would only cover them.
+    if (["audio", "quicksettings"].includes(Services.Panels.openPanel))
       return;
 
-    const audio = root.sink?.audio ?? null;
-    const value = audio?.volume ?? root.volume;
-    const isMuted = audio?.muted ?? root.muted;
-
     Services.OSD.show({
-      icon: getVolumeIcon(value, isMuted),
-      value: value,
-      maxValue: root.maxVolume,
-      iconColor: isMuted ? Core.Theme.error : Core.Theme.text,
-      progressColor: isMuted ? Core.Theme.error : (isBoosted(value) ? Core.Theme.warning : Core.Theme.accent),
-      valueText: Math.round(value * 100) + "%"
+      icon: icon,
+      iconColor: device.muted ? Core.Theme.error : Core.Theme.text,
+      value: device.volume,
+      maxValue: device.maxVolume,
+      progressColor: root.levelColor(device.volume, device.muted),
+      valueText: Math.round(device.volume * 100) + "%"
     });
   }
 
-  // Same reasoning as _showVolumeOSD().
-  function _showMicOSD() {
-    if (root._soundPanelOpen)
-      return;
-
-    const audio = root.source?.audio ?? null;
-    const value = audio?.volume ?? root.micVolume;
-    const isMuted = audio?.muted ?? root.micMuted;
-
-    Services.OSD.show({
-      icon: getMicIcon(value, isMuted),
-      value: value,
-      iconColor: isMuted ? Core.Theme.error : Core.Theme.text,
-      progressColor: isMuted ? Core.Theme.error : Core.Theme.accent,
-      valueText: Math.round(value * 100) + "%"
-    });
+  // Amber past 100%, where clipping starts.
+  function levelColor(volume, muted) {
+    return muted ? Core.Theme.error : root.isBoosted(volume) ? Core.Theme.warning : Core.Theme.accent;
   }
 
   // Goes by the percentage shown: PipeWire's 100% can arrive as 1.00005.
@@ -182,27 +86,17 @@ Singleton {
 
   // === Icons ===
 
-  function getVolumeIcon(value, isMuted) {
-    const vol = value !== undefined ? value : root.volume;
-    const off = isMuted !== undefined ? isMuted : root.muted;
-
-    if (off)
+  readonly property string volumeIcon: {
+    if (root.muted)
       return "volume-mute";
-    if (vol === 0)
+    if (root.volume === 0)
       return "volume-off";
-    if (vol < 0.33)
+    if (root.volume < 0.33)
       return "volume-low";
-    if (vol <= 0.66)
-      return "volume-medium";
-    return "volume-high";
+    return root.volume <= 0.66 ? "volume-medium" : "volume-high";
   }
 
-  function getMicIcon(value, isMuted) {
-    const vol = value !== undefined ? value : root.micVolume;
-    const off = isMuted !== undefined ? isMuted : root.micMuted;
-
-    return (off || vol < 0.01) ? "microphone-off" : "microphone";
-  }
+  readonly property string micIcon: root.micMuted || root.micVolume < 0.01 ? "microphone-off" : "microphone"
 
   // Best guess at what kind of hardware a sink or source node is.
   function deviceIcon(node) {
@@ -253,65 +147,31 @@ Singleton {
     return node.isSink ? "volume" : "microphone";
   }
 
-  // === Device detection ===
-
+  // Whether what plays is worn on the head.
   readonly property bool isHeadphones: {
-    if (!sinkReady || !sink)
+    const node = root.sink;
+    if (!node?.ready)
       return false;
-
-    const deviceApi = String(sink.properties["device.api"] ?? "").toLowerCase();
-    const bluezProfile = String(sink.properties["api.bluez5.profile"] ?? "").toLowerCase();
 
     // A2DP is a headset profile in practice; bluez speakers report it too, but
     // treating them as headphones only changes the icon.
-    if (deviceApi === "bluez5" && bluezProfile.includes("a2dp"))
+    if (node.properties["device.api"] === "bluez5" && String(node.properties["api.bluez5.profile"]).includes("a2dp"))
       return true;
 
-    const desc = sink.description.toLowerCase();
-    const name = sink.name.toLowerCase();
-    const nickname = sink.nickname.toLowerCase();
-    const haystack = `${desc} ${name} ${nickname}`;
-
-    return ["headphone", "headset", "earbuds", "airpods", "buds", "earpods"].some(k => haystack.includes(k));
+    return /headphone|headset|buds|airpods|earpods/i.test(`${node.description} ${node.name} ${node.nickname}`);
   }
 
-  // === Reactive device and stream lists ===
+  // === Every device and stream ===
+  readonly property var _nodes: Pipewire.nodes.values.filter(node => node.audio)
+  readonly property var sinkDevices: root._nodes.filter(node => node.isSink && !node.isStream)
+  readonly property var sourceDevices: root._nodes.filter(node => !node.isSink && !node.isStream)
+  readonly property var sinkStreams: root._nodes.filter(node => node.isSink && node.isStream)
+  readonly property var sourceStreams: root._nodes.filter(node => !node.isSink && node.isStream)
 
-  readonly property var sinkDevices: Pipewire.nodes.values.filter(n => n.isSink && n.audio && !n.isStream)
-  readonly property var sourceDevices: Pipewire.nodes.values.filter(n => !n.isSink && n.audio && !n.isStream)
-  readonly property var sinkStreams: Pipewire.nodes.values.filter(n => n.isSink && n.audio && n.isStream)
-  readonly property var sourceStreams: Pipewire.nodes.values.filter(n => !n.isSink && n.audio && n.isStream)
-
-  // Binding these keeps their audio properties live; without the tracker the
-  // volume and mute values on non-default nodes never update.
+  // Without it the volume and mute of a node never update. The defaults are named too: a
+  // virtual microphone has no `audio`, and would not be ready.
   PwObjectTracker {
-    objects: [root.sink, root.source].concat(root.sinkDevices, root.sourceDevices, root.sinkStreams, root.sourceStreams)
-  }
-
-  // === Control ===
-
-  function setVolume(vol) {
-    if (!sinkReady || !sink.audio)
-      return;
-    sink.audio.volume = Core.Utils.clamp(vol, 0, root.maxVolume);
-  }
-
-  function toggleMute() {
-    if (!sinkReady || !sink.audio)
-      return;
-    sink.audio.muted = !muted;
-  }
-
-  function setMicVolume(vol) {
-    if (!sourceReady || !source.audio)
-      return;
-    source.audio.volume = Core.Utils.clamp(vol, 0, 1.0);
-  }
-
-  function toggleMicMute() {
-    if (!sourceReady || !source.audio)
-      return;
-    source.audio.muted = !micMuted;
+    objects: [root.sink, root.source, ...root._nodes]
   }
 
   function setDefaultSink(node) {
