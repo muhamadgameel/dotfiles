@@ -66,6 +66,12 @@ Components.Page {
     return root._known.length > 0 ? "Nothing connected" : "No devices yet";
   }
 
+  headerTools: Components.Toggle {
+    visible: Services.Bluetooth.available
+    checked: Services.Bluetooth.enabled
+    onToggled: checked => Services.Bluetooth.setEnabled(checked)
+  }
+
   onPairOpenChanged: {
     Services.Bluetooth.scanWanted = root.pairOpen;
     if (root.pairOpen && !Services.Bluetooth.enabled)
@@ -179,13 +185,6 @@ Components.Page {
     visible: !Services.Bluetooth.available
     icon: "bluetooth-off"
     message: "No Bluetooth adapter"
-  }
-
-  footer: Components.FormRow {
-    visible: Services.Bluetooth.available
-    label: "Bluetooth"
-    toggleChecked: Services.Bluetooth.enabled
-    onToggled: checked => Services.Bluetooth.setEnabled(checked)
   }
 
   // A device you own: a tap connects or disconnects it.

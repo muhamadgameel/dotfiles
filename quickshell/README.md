@@ -171,9 +171,18 @@ or Space clicks it, the left and right arrows move a bar such as the volume by
 5%, and Escape closes the panel.
 
 A panel grows out of the widget it belongs to: the calendar under the clock, and
-one without a widget under the quick settings button. What Quick Settings opens,
-such as the network panel, takes its place in the same window; the arrow in its
-header or Backspace goes back.
+one without a widget under the quick settings button. What Control, the quick
+settings panel, opens takes its place in the same window, and the arrow in its
+header or Backspace goes back. Wi-Fi and Bluetooth are always pages of Control
+(`pageOf` in `services/Panels.qml`): opened from the bar or with a key, the
+arrow leads there too, and their switch is in the header.
+
+Control has a tile for Wi-Fi, Bluetooth, the night light and Do Not Disturb,
+where a chevron opens the full panel, and small ones for the microphone, Stay
+Awake, Game Mode and Battery Protect, whose tooltips say how each stands. Under
+them are the volume, the screen's brightness and, while the night light is on,
+its warmth; the power mode; the player; and the day and the battery beside the
+settings, wallpaper, screenshot, lock and power buttons.
 
 The notification panel lists what arrived, one stack of cards per app: urgent
 ones on top until removed, then New, since the panel was last closed, and

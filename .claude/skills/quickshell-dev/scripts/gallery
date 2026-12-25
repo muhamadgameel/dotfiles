@@ -147,7 +147,7 @@ Rectangle {
     p = null; Services.Fake.surface = null; Services.Panels.closeNow(); if (id) Services.Panels.open(id);
     const c = Qt.createComponent(framed ? "modules/panels/PanelFrame.qml" : "modules/" + file + ".qml");
     if (c.status !== 1) return c.errorString();
-    made = framed ? c.createObject(scene, { first: id, place: { x: 0, width: 26 } }) : c.createObject(scene);
+    made = framed ? c.createObject(scene, { first: Services.Panels.rootPanel, place: { x: 0, width: 26 } }) : c.createObject(scene);
     p = framed ? made.page : made;
     eval(set); return "ok";
   }

@@ -100,7 +100,9 @@ Variants {
         Panels.PanelFrame {
           screen: barWindow.modelData
           first: loader.modelData
-          place: bar.place(loader.modelData)
+          // Of the page it opens on, which is not always its first. From the path itself:
+          // openPanel is not up to date yet while this is made.
+          place: bar.place(Services.Panels.path[Services.Panels.path.length - 1])
         }
       }
     }

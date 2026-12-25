@@ -55,6 +55,8 @@ PanelWindow {
   property var page: null
 
   Behavior on at {
+    enabled: root.grown > 0
+
     Components.AnimNormal {}
   }
 
@@ -106,6 +108,8 @@ PanelWindow {
   // A tick later: the frame is made open, and would have nothing to grow from.
   Component.onCompleted: {
     root.from = root.place;
+    root.current = Services.Panels.path.length - 1;
+    root.at = root.current;
     root.pages = Services.Panels.path;
     Qt.callLater(root._grow);
   }
@@ -283,6 +287,14 @@ PanelWindow {
           visible: opacity > 0
           // Tab and the pointer stay on the page in view.
           enabled: slot.index === root.current
+
+          // A page under the one it opened on is made on the way back to it.
+          property bool seen: false
+          readonly property bool near: slot.enabled || Math.abs(slot.offset) < 1
+
+          onNearChanged: slot.seen = slot.seen || slot.near
+          Component.onCompleted: slot.seen = slot.seen || slot.near
+          active: slot.seen
 
           source: Qt.resolvedUrl(`${Services.Panels.files[slot.modelData]}.qml`)
 

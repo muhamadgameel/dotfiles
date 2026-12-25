@@ -56,6 +56,11 @@ Components.Page {
     return saved === 0 ? "No saved network in range" : saved === 1 ? "1 saved network in range" : `${saved} saved networks in range`;
   }
 
+  headerTools: Components.Toggle {
+    checked: Services.Network.wifiEnabled
+    onToggled: checked => Services.Network.setWifiEnabled(checked)
+  }
+
   // One scan per open: connected, NetworkManager remembers little but the
   // network in use, and the saved ones in range would not show.
   onOpened: Services.Network.scan(true)
@@ -213,12 +218,6 @@ Components.Page {
 
       delegate: NetworkRow {}
     }
-  }
-
-  footer: Components.FormRow {
-    label: "Wi-Fi"
-    toggleChecked: Services.Network.wifiEnabled
-    onToggled: checked => Services.Network.setWifiEnabled(checked)
   }
 
   // What is connected. A tap opens its addresses, and for Wi-Fi the way out.

@@ -41,6 +41,12 @@ Singleton {
   // These two have a window of their own. The others are pages of a PanelFrame.
   readonly property var ownWindow: ["power", "launcher"]
 
+  // These are pages of another one, which is a step back from them however they opened.
+  readonly property var pageOf: ({
+      network: "quicksettings",
+      bluetooth: "quicksettings"
+    })
+
   // The open panels: the one the frame opened with, and what was opened over it.
   property var path: []
   readonly property string rootPanel: root.path[0] ?? ""
@@ -100,7 +106,7 @@ Singleton {
       targetScreen = screen;
 
     root.argument = argument ?? "";
-    path = [id];
+    path = root.pageOf[id] ? [root.pageOf[id], id] : [id];
     return true;
   }
 

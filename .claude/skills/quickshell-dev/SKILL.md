@@ -35,7 +35,7 @@ Read when needed:
 |---|---|
 | A system concern (state, a program to run) | One singleton `services/<Name>.qml` and a line in `services/qmldir`. Services import `core/` and `config/`, never `components/` or `modules/`. Run one-shot programs through `core/Command.qml` (`onDone: (code, out, err) =>`; code -1 means it could not start). |
 | A bar widget | `modules/bar/widgets/<Name>.qml`, on `BarButton` if it is a button, its place on an island in `modules/bar/Bar.qml` (one that comes and goes is hidden with `shown`, not `visible`, and stands left of those that stay), a `barShow<Name>` flag in `config/Config.qml` and a row in `barWidgets` in `modules/panels/SettingsPanel.qml`. |
-| A panel | `modules/panels/<Name>Panel.qml` on `components/Page`, and its id with that file name in `files` in `services/Panels.qml`. If a bar widget opens it, the widget goes in `place()` in `modules/bar/Bar.qml`, so that the panel grows out of it. |
+| A panel | `modules/panels/<Name>Panel.qml` on `components/Page`, and its id with that file name in `files` in `services/Panels.qml`. If a bar widget opens it, the widget goes in `place()` in `modules/bar/Bar.qml`, so that the panel grows out of it. One that is always a page of another, as Wi-Fi is of Control, goes in `pageOf` in `services/Panels.qml` too. |
 | A setting | `config/Config.qml`: `readonly property … : Settings.get("key", default)`. Save it with `Config.Settings.set("key", value)`, which refuses a name `Config.qml` does not declare and a value of another type than the default: a misspelt name only shows as a warning in the log. `~/.local/state/quickshell/settings.json` holds only the values that differ from their default. |
 | A key | A name in `shortcuts` in `modules/ipc/Shortcuts.qml`; the bind is in Hyprland (the hyprland-lua skill). |
 | A `qs ipc` function | `modules/ipc/Ipc.qml`. Return a string that says what happened. |
@@ -55,9 +55,10 @@ Look in `components/` first; each file opens with what it is for.
 - **Frames:** `Page` (what a panel is made of: header, pinned part, scrolling body,
   footer; `modules/panels/PanelFrame.qml` is the window around it), `Card`,
   `Elevation` (a shadow with no texture; never put `layer.enabled` on a big surface).
-- **Controls:** `Button`, `Tile`, `Toggle`, `Segmented`, `Slider`, `BarSlider`, `TextField`,
-  `QuickToggle`, `ForgetButton`, `WheelSteps`, `FocusRing`. What can't be undone asks
-  first, with `Core.Confirm`: a bouncing key or a double-click must not answer it.
+- **Controls:** `Button`, `Tile`, `Toggle`, `Segmented`, `Slider`, `BarSlider`,
+  `TextField`, `QuickToggle`, `SmallToggle`, `SeekBar`, `ForgetButton`, `WheelSteps`,
+  `FocusRing`. What can't be undone asks first, with `Core.Confirm`: a bouncing key or a
+  double-click must not answer it.
 - **Rows and lists:** `SectionLabel`, `HoverRow`, `FoldRow`, `FormRow`, `AnimatedColumn`,
   `ScrollArea`.
 - **States:** `EmptyState`, `Spinner`, `StatusBanner`, `StatusDot`, `Badge`,

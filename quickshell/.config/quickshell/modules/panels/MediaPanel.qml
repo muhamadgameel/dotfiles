@@ -180,47 +180,11 @@ Components.Page {
         Layout.fillWidth: true
         spacing: Core.Style.spaceXS
 
-        // --- Seek bar ---
-        // Seeks once, on release. Seeking on every step of a drag sent a
-        // SetPosition per pixel, and the position poll dragged the handle back
-        // under the pointer between them.
-        Components.Slider {
-          id: seekBar
-
+        Components.SeekBar {
           Layout.fillWidth: true
-          visible: Services.Media.lengthSupported
-          enabled: Services.Media.canSeek
-          // The arrows already seek anywhere in the panel.
-          activeFocusOnTab: false
-          value: Services.Media.progress
-          liveUpdate: false
-          animateValue: false
-          progressColor: root.tint
-          handleDragColor: root.artColor
-          trackHeight: Core.Style.px(6)
-          handleSize: Core.Style.px(12)
-          onValueUpdated: v => Services.Media.seekFraction(v)
-        }
-
-        RowLayout {
-          Layout.fillWidth: true
-          visible: Services.Media.lengthSupported
-
-          // Follows the handle while dragging, so the time you will land on
-          // shows before you let go.
-          Components.Text {
-            text: Core.Utils.formatClock(seekBar.displayValue * Services.Media.length)
-            size: Core.Style.fontXS
-            color: seekBar.dragging ? root.artColor : Core.Theme.textMuted
-          }
-
-          Components.Spacer {}
-
-          Components.Text {
-            text: Core.Utils.formatClock(Services.Media.length)
-            size: Core.Style.fontXS
-            color: Core.Theme.textMuted
-          }
+          tint: root.tint
+          dragTint: root.artColor
+          tabStop: false
         }
 
         // --- Transport ---

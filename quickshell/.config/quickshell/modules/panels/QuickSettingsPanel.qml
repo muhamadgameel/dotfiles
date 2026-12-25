@@ -10,10 +10,10 @@ import "../../core" as Core
 import "../../services" as Services
 
 /**
-* QuickSettingsPanel - the everyday toggles and sliders in one place
+* QuickSettingsPanel - Control: the everyday switches, levels and the player in one place
 *
-* Tap a tile to toggle its setting. The chevron on a tile opens the full panel for that
-* setting in the same frame, with a way back here.
+* Tap a tile to toggle its setting. A chevron opens the full panel for that setting in the
+* same frame, with a way back here.
 *
 * The sliders here would otherwise raise the OSD on every step of a drag, on
 * top of the panel that is already showing the value; Audio and Brightness skip
@@ -23,70 +23,13 @@ Components.Page {
   id: root
 
   panelId: "quicksettings"
+  contentSpacing: Core.Style.spaceM
 
   function _openPanel(id) {
     Services.Panels.push(id);
   }
 
   onOpened: Services.ChargeLimit.refresh()
-
-  // === Header, with the panels that have no bar widget of their own ===
-  pinned: RowLayout {
-    Layout.fillWidth: true
-    spacing: Core.Style.spaceXS
-
-    ColumnLayout {
-      Layout.fillWidth: true
-      spacing: 0
-
-      Components.Text {
-        Layout.fillWidth: true
-        text: Services.Time.dateShort
-        size: Core.Style.fontL
-      }
-
-      Components.Text {
-        Layout.fillWidth: true
-        visible: text !== ""
-        text: Core.Utils.batteryText(UPower.displayDevice, UPower.onBattery)
-        size: Core.Style.fontS
-        color: Core.Theme.textDim
-      }
-    }
-
-    PanelButton {
-      panel: "settings"
-      icon: "settings"
-      tooltipText: "Settings"
-    }
-
-    PanelButton {
-      panel: "wallpaper"
-      icon: "image"
-      tooltipText: "Change the wallpaper"
-    }
-
-    PanelButton {
-      panel: "screenshot"
-      icon: "camera"
-      tooltipText: "Take a screenshot"
-    }
-
-    PanelButton {
-      panel: "power"
-      icon: "power"
-      iconColor: Core.Theme.error
-      tooltipText: "Power menu"
-    }
-
-    Components.Button {
-      icon: "close"
-      iconColor: Core.Theme.textDim
-      tooltipText: "Close"
-      tooltipDirection: "left"
-      onClicked: root.close()
-    }
-  }
 
   // === Toggles ===
   GridLayout {
@@ -117,7 +60,10 @@ Components.Page {
       enabled: Services.Bluetooth.available
       icon: Services.Bluetooth.statusIcon
       label: "Bluetooth"
-      subtitle: Services.Bluetooth.statusText
+      subtitle: {
+        const battery = Services.Bluetooth.connectedCount === 1 ? Services.Bluetooth.getDeviceBatteryText(Services.Bluetooth.connectedDevices[0]) : "";
+        return battery === "" ? Services.Bluetooth.statusText : `${Services.Bluetooth.statusText}, ${battery}`;
+      }
       active: Services.Bluetooth.enabled
       hasDetails: true
 
@@ -127,34 +73,29 @@ Components.Page {
 
     Components.QuickToggle {
       Layout.fillWidth: true
+      visible: Services.NightLight.available
 
-      icon: Services.Audio.volumeIcon
-      label: "Sound"
-      subtitle: Services.Audio.muted ? "Muted" : Services.Audio.shortName(Services.Audio.sink)
-      active: !Services.Audio.muted
-      hasDetails: true
+      icon: "moon"
+      label: "Night light"
+      subtitle: {
+        const at = time => Qt.formatTime(new Date(`2000-01-01T${time}`), "h:mm AP");
+        const light = Services.NightLight;
+        if (light.enabled && light.suspended)
+          return "Held by game mode";
+        if (light.scheduled)
+          return light.enabled ? `Until ${at(Config.Config.nightLightEnd)}` : `From ${at(Config.Config.nightLightStart)}`;
+        return light.enabled ? "On" : "Off";
+      }
+      active: Services.NightLight.enabled
 
-      onToggled: Services.Audio.toggleMute()
-      onDetailsRequested: root._openPanel("audio")
-    }
-
-    Components.QuickToggle {
-      Layout.fillWidth: true
-
-      icon: Services.Audio.micMuted ? "microphone-off" : "microphone"
-      label: "Microphone"
-      subtitle: Services.Audio.micMuted ? "Muted" : Services.Audio.shortName(Services.Audio.source)
-      active: !Services.Audio.micMuted
-      hasDetails: true
-
-      onToggled: Services.Audio.toggleMicMute()
-      onDetailsRequested: root._openPanel("audio")
+      onToggled: Services.NightLight.toggle()
     }
 
     Components.QuickToggle {
       Layout.fillWidth: true
 
       icon: Services.Notification.doNotDisturb ? "bell-off" : "bell"
+      Layout.columnSpan: Services.NightLight.available ? 1 : 2
       label: "Do Not Disturb"
       // Says so when game mode, not the setting, is what is holding popups.
       subtitle: !Services.Notification.doNotDisturb ? "Off" : !Config.Config.doNotDisturb ? "Game mode" : Services.Notification.quietUntil > 0 ? `Until ${Services.Notification.quietUntilText}` : "Critical only"
@@ -164,39 +105,56 @@ Components.Page {
       // the notification centre.
       onToggled: Config.Config.toggleDoNotDisturb()
     }
+  }
 
-    Components.QuickToggle {
+  RowLayout {
+    Layout.fillWidth: true
+    Layout.topMargin: Core.Style.spaceS - root.contentSpacing
+    uniformCellSizes: true
+    spacing: Core.Style.spaceS
+
+    Components.SmallToggle {
+      Layout.fillWidth: true
+
+      icon: Services.Audio.micMuted ? "microphone-off" : "microphone"
+      label: Services.Audio.micMuted ? "Muted" : "Mic"
+      tooltipText: `${Services.Audio.hasSource ? `Microphone: ${Services.Audio.shortName(Services.Audio.source)}` : "No microphone"}${Services.Audio.micMuted ? ", muted" : ""}\n\nRight click: sound settings`
+      active: !Services.Audio.micMuted
+      hasDetails: true
+
+      onToggled: Services.Audio.toggleMicMute()
+      onDetailsRequested: root._openPanel("audio")
+    }
+
+    Components.SmallToggle {
       Layout.fillWidth: true
 
       icon: Services.Idle.statusIcon
-      label: "Stay Awake"
-      subtitle: Services.Idle.inhibited ? "Idle lock paused" : "Off"
+      label: "Awake"
+      tooltipText: Services.Idle.inhibited ? "Stay Awake: the screen stays on" : "Stay Awake is off"
       active: Services.Idle.inhibited
 
       onToggled: Services.Idle.toggle()
     }
 
-    // Full width without Battery Protect beside it: a seventh toggle in a
-    // two-column grid would sit alone.
-    Components.QuickToggle {
+    Components.SmallToggle {
       Layout.fillWidth: true
-      Layout.columnSpan: Services.ChargeLimit.supported ? 1 : 2
 
       icon: "gamepad"
-      label: "Game Mode"
-      subtitle: Services.GameMode.reason
+      label: "Game"
+      tooltipText: `Game Mode: ${Services.GameMode.reason}`
       active: Services.GameMode.active
 
       onToggled: Services.GameMode.toggle()
     }
 
-    Components.QuickToggle {
+    Components.SmallToggle {
       Layout.fillWidth: true
       visible: Services.ChargeLimit.supported
 
       icon: "shield"
-      label: "Battery Protect"
-      subtitle: Services.ChargeLimit.active ? "Stops before full" : "Charges to full"
+      label: "Protect"
+      tooltipText: Services.ChargeLimit.active ? "Battery Protect: stops before full" : "Battery Protect: charges to full"
       active: Services.ChargeLimit.active
       busy: Services.ChargeLimit.busy
 
@@ -204,10 +162,10 @@ Components.Page {
     }
   }
 
-  // === Sliders and power mode ===
+  // === Levels and power mode ===
   ColumnLayout {
     Layout.fillWidth: true
-    spacing: Core.Style.spaceM
+    spacing: Core.Style.spaceS
 
     Components.BarSlider {
       Layout.fillWidth: true
@@ -215,12 +173,15 @@ Components.Page {
       icon: Services.Audio.volumeIcon
       iconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.text
       iconTooltip: Services.Audio.muted ? "Unmute" : "Mute"
+      label: Services.Audio.hasSink ? Services.Audio.shortName(Services.Audio.sink) : "No sound output"
+      hasDetails: true
       value: Services.Audio.volume
       maxValue: Services.Audio.maxVolume
       tint: Services.Audio.levelColor(Services.Audio.volume, Services.Audio.muted)
 
       onIconClicked: Services.Audio.toggleMute()
       onValueUpdated: value => Services.Audio.setVolume(value)
+      onDetailsRequested: root._openPanel("audio")
     }
 
     Components.BarSlider {
@@ -228,37 +189,33 @@ Components.Page {
       visible: Services.Brightness.ready
 
       icon: Services.Brightness.getIcon()
+      label: "Screen"
+      tint: Core.Theme.warning
       value: Services.Brightness.brightness
 
       onValueUpdated: value => Services.Brightness.set(value)
     }
 
-    // Night light. The bar runs warmest-to-the-right, so it reads as how much
-    // filter rather than as a colour temperature going down; the icon turns it
-    // on and off, the way the volume icon mutes.
+    // The bar runs warmest-to-the-right, so it reads as how much filter rather than as a
+    // colour temperature going down.
     Components.BarSlider {
-      id: nightLight
+      id: warmth
 
       readonly property int span: Services.NightLight.temperatureMin + Services.NightLight.temperatureMax
 
       Layout.fillWidth: true
-      visible: Services.NightLight.available
+      visible: Services.NightLight.available && Services.NightLight.enabled
 
       icon: "moon"
-      iconColor: Services.NightLight.active ? Core.Theme.warning : Core.Theme.text
-      iconTooltip: Services.NightLight.enabled ? "Turn night light off" : "Turn night light on"
+      label: "Warmth"
       minValue: Services.NightLight.temperatureMin
       maxValue: Services.NightLight.temperatureMax
       step: 200
-      value: Services.NightLight.enabled ? nightLight.span - Services.NightLight.temperature : nightLight.minValue
-      tint: Services.NightLight.active ? Core.Theme.warning : Core.Theme.textMuted
-      valueText: Services.NightLight.enabled ? `${Services.NightLight.temperature}K` : "Night light off"
+      value: warmth.span - Services.NightLight.temperature
+      tint: Core.Theme.error
+      valueText: `${Services.NightLight.temperature} K`
 
-      onIconClicked: Services.NightLight.toggle()
-      onValueUpdated: value => {
-        Services.NightLight.setTemperature(nightLight.span - value);
-        Services.NightLight.setEnabled(true);
-      }
+      onValueUpdated: value => Services.NightLight.setTemperature(warmth.span - value)
     }
 
     // Talks to power-profiles-daemon through Quickshell's UPower module, so there
@@ -266,6 +223,7 @@ Components.Page {
     // hardware offers it.
     Components.Segmented {
       Layout.fillWidth: true
+      Layout.topMargin: Core.Style.spaceXS
       choices: [
         {
           value: PowerProfile.PowerSaver,
@@ -294,93 +252,180 @@ Components.Page {
   Components.Card {
     Layout.fillWidth: true
     visible: Services.Media.hasPlayer
-    implicitHeight: Core.Style.controlHeightL + Core.Style.spaceS * 2
-    radius: Core.Style.radiusM
+    implicitHeight: playing.implicitHeight + Core.Style.spaceM * 2
+    radius: Core.Style.radiusL
+    backgroundColor: Core.Theme.alpha(Core.Theme.accentAlt, 0.13)
+    hoverColor: Core.Theme.alpha(Core.Theme.accentAlt, 0.18)
+    activeColor: Core.Theme.alpha(Core.Theme.accentAlt, 0.23)
     interactive: true
     onClicked: root._openPanel("media")
 
-    RowLayout {
-      anchors.fill: parent
-      anchors.margins: Core.Style.spaceS
+    ColumnLayout {
+      id: playing
+
+      anchors {
+        left: parent.left
+        right: parent.right
+        top: parent.top
+        margins: Core.Style.spaceM
+      }
       spacing: Core.Style.spaceS
 
-      Item {
-        Layout.preferredWidth: Core.Style.controlHeightL
-        Layout.preferredHeight: Core.Style.controlHeightL
-
-        Rectangle {
-          anchors.fill: parent
-          radius: Core.Style.radiusS
-          color: Core.Theme.surface
-        }
-
-        Components.Icon {
-          anchors.centerIn: parent
-          visible: thumb.status !== Image.Ready
-          icon: "music"
-          size: Core.Style.fontL
-          color: Core.Theme.textDim
-        }
-
-        Components.RoundedImage {
-          id: thumb
-
-          anchors.fill: parent
-          radius: Core.Style.radiusS
-          source: Services.Media.trackArtUrl
-          sourceSize: Qt.size(Core.Style.px(96), Core.Style.px(96))
-        }
-      }
-
-      ColumnLayout {
+      RowLayout {
         Layout.fillWidth: true
-        spacing: 0
+        spacing: Core.Style.spaceM
 
-        Components.Text {
-          Layout.fillWidth: true
-          text: Services.Media.trackTitle || Services.Media.identity
-          weight: Core.Style.weightBold
+        Item {
+          Layout.preferredWidth: Core.Style.px(72)
+          Layout.preferredHeight: Core.Style.px(72)
+
+          Rectangle {
+            anchors.fill: parent
+            visible: cover.status !== Image.Ready
+            radius: Core.Style.radiusS
+            color: Core.Theme.surface
+
+            Components.Icon {
+              anchors.centerIn: parent
+              icon: "music"
+              size: Core.Style.fontXL
+              color: Core.Theme.textDim
+            }
+          }
+
+          Components.RoundedImage {
+            id: cover
+
+            anchors.fill: parent
+            radius: Core.Style.radiusS
+            source: Services.Media.trackArtUrl
+            sourceSize: Qt.size(Core.Style.px(144), Core.Style.px(144))
+          }
         }
 
-        Components.Text {
+        ColumnLayout {
           Layout.fillWidth: true
-          visible: Services.Media.trackArtist !== ""
-          text: Services.Media.trackArtist
-          size: Core.Style.fontXS
-          color: Core.Theme.textDim
+          spacing: 0
+
+          Components.Text {
+            Layout.fillWidth: true
+            text: Services.Media.trackTitle || Services.Media.identity
+            size: Core.Style.fontL
+            weight: Core.Style.weightBold
+          }
+
+          Components.Text {
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: [Services.Media.trackArtist, Services.Media.trackAlbum].filter(part => part !== "").join(" · ")
+            size: Core.Style.fontS
+            color: Core.Theme.textDim
+          }
+
+          RowLayout {
+            Layout.leftMargin: -Core.Style.spaceS
+            spacing: Core.Style.spaceXS
+
+            Components.Button {
+              icon: "skip-previous"
+              iconSize: Core.Style.fontXL
+              enabled: Services.Media.canGoPrevious
+              tooltipText: "Previous"
+              onClicked: Services.Media.previous()
+            }
+
+            Components.Button {
+              icon: Services.Media.statusIcon
+              iconSize: Core.Style.fontXL
+              enabled: Services.Media.isPlaying ? Services.Media.canPause : Services.Media.canPlay
+              tooltipText: Services.Media.isPlaying ? "Pause" : "Play"
+              onClicked: Services.Media.playPause()
+            }
+
+            Components.Button {
+              icon: "skip-next"
+              iconSize: Core.Style.fontXL
+              enabled: Services.Media.canGoNext
+              tooltipText: "Next"
+              onClicked: Services.Media.next()
+            }
+          }
         }
       }
 
-      Components.Button {
-        icon: "skip-previous"
-        iconSize: Core.Style.fontM
-        enabled: Services.Media.canGoPrevious
-        tooltipText: "Previous"
-        onClicked: Services.Media.previous()
-      }
-
-      Components.Button {
-        variant: "primary"
-        icon: Services.Media.statusIcon
-        iconSize: Core.Style.fontM
-        enabled: Services.Media.isPlaying ? Services.Media.canPause : Services.Media.canPlay
-        tooltipText: Services.Media.isPlaying ? "Pause" : "Play"
-        onClicked: Services.Media.playPause()
-      }
-
-      Components.Button {
-        icon: "skip-next"
-        iconSize: Core.Style.fontM
-        enabled: Services.Media.canGoNext
-        tooltipText: "Next"
-        onClicked: Services.Media.next()
+      Components.SeekBar {
+        Layout.fillWidth: true
+        tint: Core.Theme.accentAlt
       }
     }
   }
 
-  component PanelButton: Components.Button {
-    required property string panel
+  // === The day, the battery, and the panels that have no place in the bar ===
+  footer: RowLayout {
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceXS
 
-    onClicked: root._openPanel(panel)
+    ColumnLayout {
+      Layout.fillWidth: true
+      spacing: 0
+
+      Components.Text {
+        Layout.fillWidth: true
+        text: Services.Time.dateShort
+      }
+
+      Components.Text {
+        Layout.fillWidth: true
+        visible: text !== ""
+        text: Core.Utils.batteryText(UPower.displayDevice, UPower.onBattery).replace("Battery ", "")
+        size: Core.Style.fontXS
+        color: Core.Theme.textDim
+      }
+    }
+
+    PanelButton {
+      icon: "settings"
+      tooltipText: "Settings"
+      onClicked: root._openPanel("settings")
+    }
+
+    PanelButton {
+      icon: "image"
+      tooltipText: "Change the wallpaper"
+      onClicked: root._openPanel("wallpaper")
+    }
+
+    PanelButton {
+      icon: "camera"
+      tooltipText: "Take a screenshot"
+      onClicked: root._openPanel("screenshot")
+    }
+
+    PanelButton {
+      icon: "lock"
+      tooltipText: "Lock the screen"
+      onClicked: Services.Power.run("lock")
+    }
+
+    PanelButton {
+      icon: "power"
+      iconColor: Core.Theme.error
+      tooltipText: "Power menu"
+      onClicked: root._openPanel("power")
+    }
+
+    PanelButton {
+      icon: "close"
+      iconColor: Core.Theme.textDim
+      tooltipText: "Close"
+      onClicked: root.close()
+    }
+  }
+
+  component PanelButton: Components.Button {
+    implicitWidth: Core.Style.px(32)
+    implicitHeight: Core.Style.px(32)
+    radius: height / 2
+    variant: "secondary"
   }
 }

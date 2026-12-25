@@ -33,8 +33,11 @@ RowLayout {
   property string subtitle: ""
   property color subtitleColor: Core.Theme.textDim
 
-  // On a page opened over another one.
+  // On a page opened over another one: a way back, in the icon's place.
   property bool nested: false
+
+  // What goes before the close button.
+  property alias tools: toolRow.data
 
   signal closeClicked
   signal backClicked
@@ -59,7 +62,7 @@ RowLayout {
   }
 
   Rectangle {
-    visible: root.icon !== ""
+    visible: root.icon !== "" && !root.nested
     Layout.preferredWidth: Core.Style.controlHeightM
     Layout.preferredHeight: Core.Style.controlHeightM
     radius: Core.Style.radiusM
@@ -97,6 +100,13 @@ RowLayout {
       size: Core.Style.fontM
       color: root.subtitleColor
     }
+  }
+
+  RowLayout {
+    id: toolRow
+
+    visible: children.length > 0
+    spacing: Core.Style.spaceS
   }
 
   // Neutral, not the danger variant: closing a panel loses nothing, and a red

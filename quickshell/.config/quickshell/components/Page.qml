@@ -37,6 +37,8 @@ Item {
   property string headerSubtitle: ""
   property color headerIconColor: Core.Theme.text
   property color headerSubtitleColor: Core.Theme.textDim
+  // Controls at its end, such as the switch for what the page is about.
+  property alias headerTools: header.tools
 
   // === Content Configuration ===
   property int contentSpacing: Core.Style.spaceL
@@ -132,6 +134,8 @@ Item {
 
     // === Optional Header ===
     Components.PanelHeader {
+      id: header
+
       Layout.fillWidth: true
       visible: root.hasHeader
       icon: root.headerIcon

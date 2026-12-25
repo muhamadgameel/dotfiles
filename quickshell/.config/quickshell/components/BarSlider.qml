@@ -6,7 +6,8 @@ import "." as Components
 /**
 * BarSlider - a slider drawn as a filled bar, with its icon, name and figure on it
 *
-* The icon is a button when iconTooltip is set.
+* The icon is a button when iconTooltip is set, and hasDetails puts a chevron at the end
+* that opens the full panel.
 *
 * Usage:
 *   BarSlider {
@@ -29,7 +30,10 @@ Components.Slider {
   property color tint: Core.Theme.accent
   property string valueText: Math.round(root.value * 100) + "%"
 
+  property bool hasDetails: false
+
   signal iconClicked
+  signal detailsRequested
 
   trackHeight: Core.Style.controlHeightM
   handleSize: 0
@@ -65,11 +69,25 @@ Components.Slider {
   Components.Text {
     id: figure
 
-    anchors.right: parent.right
-    anchors.rightMargin: Core.Style.spaceM
+    anchors.right: root.hasDetails ? details.left : parent.right
+    anchors.rightMargin: root.hasDetails ? 0 : Core.Style.spaceM
     anchors.verticalCenter: parent.verticalCenter
     text: root.valueText
     size: Core.Style.fontS
     color: Core.Theme.textDim
+  }
+
+  Components.Button {
+    id: details
+
+    anchors.right: parent.right
+    anchors.rightMargin: Core.Style.spaceXXS
+    anchors.verticalCenter: parent.verticalCenter
+    visible: root.hasDetails
+    icon: "chevron-right"
+    iconSize: Core.Style.fontM
+    iconColor: Core.Theme.textDim
+    tooltipText: "More settings"
+    onClicked: root.detailsRequested()
   }
 }
