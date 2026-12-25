@@ -168,17 +168,17 @@ scope of the terminal that started it, and those end with Hyprland.
 
 The media keys go through the shell's media service, so they act on the player
 the bar shows; while the shell restarts they fall back to playerctl, which picks
-a player of its own. The Print keys go through the shell's screenshot service,
-which names the file and tracks the last shot, and fall back to plain grim when
-the shell isn't running. CTRL+Print records a region and CTRL+SHIFT+Print the
-screen, with the desktop's sound, into `~/Pictures/Recordings`; the same key
-stops it, also while the shell is down, because the recorder runs in a unit of
-its own. It captures below the compositor, so the `no_screen_share` rules do
-not apply: Bitwarden and the password prompts are recorded like any other
-window, though a screen share shows them black. SUPER+CTRL+Print
-reads the text in a region you drag, in English and Arabic, and puts it on the
-clipboard; tesseract does the reading, and the key does nothing while the
-shell is down. Brightness steps are linear because
+a player of its own. Print goes through the shell's screenshot service, which
+names the file and shows the picture in the bar, and falls back to plain grim when
+the shell isn't running. The capture bar on SUPER+SHIFT+X has the rest: a window,
+the screen, the clipboard, the text in a region (tesseract reads English and
+Arabic) and recordings, with the desktop's sound, into `~/Pictures/Recordings`.
+The recorder runs in a unit of its own; with the shell down,
+`systemctl --user stop quickshell-recorder` ends it and saves the file. It
+captures below the compositor, so the `no_screen_share` rules do not apply:
+Bitwarden and the password prompts are recorded like any other window, though a
+screen share shows them black.
+Brightness steps are linear because
 [`services/Brightness.qml`](../quickshell/.config/quickshell/services/Brightness.qml)
 writes and reads a linear percentage; an exponential curve here would move the
 shell's slider by uneven amounts.
@@ -192,7 +192,7 @@ tabs, and a second press splits the group up again. While a group has focus, a
 window you open joins it as a new tab, unless it floats: dialogs and the
 calculator open on their own. SUPER+Tab and SUPER+SHIFT+Tab step through the
 tabs, and SUPER+ALT+Tab and SUPER+ALT+SHIFT+Tab move the focused tab one place
-right or left; at the end of the bar it swaps with the tab at the other end.
+right or left; at the end of the bar it swaps with the tab at the other entesseracid.
 SUPER+ALT+arrows moves a window into the group on that side, or out of its own
 group that way. With the mouse, a window dragged onto a group joins
 it, a tab dragged off the bar leaves it, the wheel over the bar switches tabs,
@@ -227,14 +227,10 @@ under the pointer still zooms along.
 | Keys | Action |
 |---|---|
 | `ALT + Escape` | Leave the window switcher |
-| `ALT + Print` | Screenshot a window to file |
 | `ALT + SHIFT + Tab` | Switch windows, backwards |
 | `ALT + Tab` | Switch windows by last use |
 | `ALT + arrows` | Step left or right in the window switcher |
-| `CTRL + Print` | Record a region, or stop recording |
-| `CTRL + SHIFT + Print` | Record the screen, or stop recording |
 | `Print` | Screenshot region to file |
-| `SHIFT + Print` | Screenshot to file |
 | `SUPER + 1-0` | Go to workspace |
 | `SUPER + ALT + 1-0` | Send window to workspace and follow |
 | `SUPER + ALT + G` | Toggle game mode |
@@ -243,7 +239,6 @@ under the pointer still zooms along.
 | `SUPER + ALT + arrows` | Move window into or out of group |
 | `SUPER + B` | Browser |
 | `SUPER + CTRL + ALT + Z` | Reset zoom |
-| `SUPER + CTRL + Print` | Copy the text in a region |
 | `SUPER + CTRL + SHIFT + Escape` | Log out |
 | `SUPER + CTRL + Z` | Zoom in |
 | `SUPER + CTRL + arrows` | Resize window |
@@ -257,7 +252,6 @@ under the pointer still zooms along.
 | `SUPER + KP_Enter` | Terminal |
 | `SUPER + L` | Cycle layout |
 | `SUPER + P` | Command palette |
-| `SUPER + Print` | Screenshot region to clipboard |
 | `SUPER + Q` | Close window |
 | `SUPER + R` | Set a reminder |
 | `SUPER + Return` | Terminal |
@@ -275,13 +269,12 @@ under the pointer still zooms along.
 | `SUPER + SHIFT + M` | Media panel |
 | `SUPER + SHIFT + N` | Notifications panel |
 | `SUPER + SHIFT + P` | Power panel |
-| `SUPER + SHIFT + Print` | Screenshot to clipboard |
 | `SUPER + SHIFT + Q` | Quick settings panel |
 | `SUPER + SHIFT + Return` | Terminal on the last tmux session |
 | `SUPER + SHIFT + S` | Send to scratchpad |
 | `SUPER + SHIFT + Tab` | Previous window in group |
 | `SUPER + SHIFT + W` | Network panel |
-| `SUPER + SHIFT + X` | Screenshot panel |
+| `SUPER + SHIFT + X` | Capture bar: picture, text or recording |
 | `SUPER + SHIFT + Y` | Wallpaper panel |
 | `SUPER + SHIFT + arrows` | Move window |
 | `SUPER + SHIFT + comma` | Move window to previous monitor |

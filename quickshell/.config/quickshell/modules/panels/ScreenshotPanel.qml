@@ -26,19 +26,17 @@ PanelWindow {
   property bool copying: false
   property int delaySeconds: 0
 
-  // What there is to take, by its key in this bar: name, icon, what to do, the mode its
-  // service takes, and the descriptions of its binds in hypr/settings/keybinds.lua, by which
-  // Services.Binds finds the key that works anywhere: to a file, and to the clipboard.
+  // What there is to take, by its key: name, icon, what to do, and the mode its service takes.
   readonly property var photos: ({
-      R: ["Region", "crop", "Drag an area", "region", "Screenshot region to file", "Screenshot region to clipboard"],
-      W: ["Window", "window", "Click a window", "window", "Screenshot a window to file", ""],
-      S: ["Screen", "monitor", "This display", "output", root.manyScreens ? "" : "Screenshot to file", root.manyScreens ? "" : "Screenshot to clipboard"],
-      A: ["All", "layers", "Every display", "screen", "Screenshot to file", "Screenshot to clipboard"],
-      T: ["Text", "text-scan", "Drag an area to copy the words in it", "text", "Copy the text in a region", "Copy the text in a region"]
+      R: ["Region", "crop", "Drag an area", "region"],
+      W: ["Window", "window", "Click a window", "window"],
+      S: ["Screen", "monitor", "This display", "output"],
+      A: ["All", "layers", "Every display", "screen"],
+      T: ["Text", "text-scan", "Drag an area to copy the words in it", "text"]
     })
   readonly property var videos: ({
-      R: ["Region", "crop", "Drag an area", "region", "Record a region, or stop recording"],
-      S: ["Screen", "monitor", "This display", "screen", "Record the screen, or stop recording"]
+      R: ["Region", "crop", "Drag an area", "region"],
+      S: ["Screen", "monitor", "This display", "screen"]
     })
   readonly property var offers: root.video ? root.videos : root.photos
 
@@ -59,12 +57,6 @@ PanelWindow {
     root.delaySeconds = waits[(waits.indexOf(root.delaySeconds) + 1) % waits.length];
   }
 
-  // When the file's name says it was taken, or "".
-  function taken(path) {
-    const at = /(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)\.[a-z0-9]+$/.exec(path);
-    return at ? Services.Time.formatRelativeTime(new Date(at[1], at[2] - 1, at[3], at[4], at[5], at[6])) : "";
-  }
-
   // === Window ===
   // Transparent room around the surfaces for their shadows.
   readonly property int inset: Math.max(Core.Style.spaceS, Core.Style.elevationRoom(2))
@@ -77,9 +69,6 @@ PanelWindow {
   }
 
   Component.onCompleted: {
-    // The last capture may have been moved or deleted since.
-    Services.Screenshot.verifyLastPath();
-    Services.Binds.refresh();
     root.video = Services.Recorder.recording;
     Qt.callLater(() => {
       root.shown = 1;
@@ -97,17 +86,13 @@ PanelWindow {
   }
 
   // One size for whatever the bar shows: following it took a round trip to the compositor.
-  implicitWidth: Math.min(Core.Style.px(1240), root.screen?.width ?? Infinity)
-  implicitHeight: Core.Style.controlHeightL * 2 + Core.Style.spaceS * 3 + Core.Style.spaceXL + root.inset * 2
+  implicitWidth: Math.min(Core.Style.px(960), root.screen?.width ?? Infinity)
+  implicitHeight: Core.Style.controlHeightL + Core.Style.spaceM + root.inset * 2
 
   anchors.bottom: true
 
   mask: Region {
-    item: bar
-
-    Region {
-      item: last.visible ? last : null
-    }
+    item: place
   }
 
   WlrLayershell.namespace: "quickshell-screenshot-panel"
@@ -145,13 +130,36 @@ PanelWindow {
     onActivated: Config.Settings.set("recordMicrophone", !Config.Config.recordMicrophone)
   }
 
-  Column {
-    id: stack
+  // Where the bar stands once it is up. The input region is this: a region does not follow
+  // what only moves with its parent or its animation, and stayed below the bar.
+  Item {
+    id: place
 
     anchors.horizontalCenter: parent.horizontalCenter
-    y: parent.height - height - root.inset - Core.Style.spaceM + Math.round((1 - root.shown) * Core.Style.spaceXL)
+    y: parent.height - height - root.inset - Core.Style.spaceM
+    width: row.implicitWidth + Core.Style.spaceM * 2
+    height: Core.Style.controlHeightL
+  }
+
+  Components.Elevation {
+    surface: bar
+    level: 2
+    radius: bar.radius
+    opacity: bar.opacity
+  }
+
+  Rectangle {
+    id: bar
+
+    x: place.x
+    y: place.y + Math.round((1 - root.shown) * Core.Style.spaceXL)
+    width: place.width
+    height: place.height
     opacity: root.shown
-    spacing: Core.Style.spaceS
+    radius: Core.Style.radiusL
+    color: Core.Theme.panelBg
+    border.color: Core.Theme.surfaceHover
+    border.width: Core.Style.borderThin
 
     // For Panels.dismiss(): a click on the bar is not a click away from it.
     HoverHandler {
@@ -162,64 +170,14 @@ PanelWindow {
       if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right)
         return;
       event.accepted = true;
-      stack.Window.activeFocusItem?.nextItemInFocusChain(event.key === Qt.Key_Right).forceActiveFocus(Qt.TabFocusReason);
+      bar.Window.activeFocusItem?.nextItemInFocusChain(event.key === Qt.Key_Right).forceActiveFocus(Qt.TabFocusReason);
     }
 
-    // === Last capture ===
-    Surface {
-      id: last
+    RowLayout {
+      id: row
 
-      anchors.horizontalCenter: parent.horizontalCenter
-      visible: Services.Screenshot.lastPath !== ""
-
-      Components.RoundedImage {
-        Layout.preferredWidth: Core.Style.px(70)
-        Layout.preferredHeight: Core.Style.controlHeightM
-        radius: Core.Style.radiusS
-        // A space or a # in the folder's name makes a bare "file://" + path load nothing.
-        source: last.visible ? `file://${Services.Screenshot.lastPath.split("/").map(encodeURIComponent).join("/")}` : ""
-        sourceSize: Qt.size(Core.Style.px(140), Core.Style.px(84))
-      }
-
-      ColumnLayout {
-        Layout.rightMargin: Core.Style.spaceM
-        spacing: 0
-
-        Components.Text {
-          text: "Last capture"
-        }
-
-        Components.Text {
-          visible: text !== ""
-          text: root.taken(Services.Screenshot.lastPath)
-          size: Core.Style.fontXS
-          color: Core.Theme.textDim
-        }
-      }
-
-      Repeater {
-        model: [["Open", "Open in the default image viewer", "openLast"], ["Edit", "Draw on it in swappy", "editLast"], ["Copy", "Put the picture on the clipboard", "copyLast"]]
-
-        delegate: Components.Button {
-          required property var modelData
-
-          variant: "secondary"
-          text: modelData[0]
-          textSize: Core.Style.fontS
-          tooltipText: modelData[1]
-          onClicked: {
-            Services.Screenshot[modelData[2]]();
-            Services.Panels.close();
-          }
-        }
-      }
-    }
-
-    // === The bar ===
-    Surface {
-      id: bar
-
-      anchors.horizontalCenter: parent.horizontalCenter
+      anchors.centerIn: parent
+      spacing: Core.Style.spaceM
 
       Components.Segmented {
         implicitWidth: Core.Style.px(156)
@@ -261,14 +219,13 @@ PanelWindow {
             required property string modelData
 
             readonly property var offer: root.offers[tile.modelData] ?? root.photos[tile.modelData]
-            readonly property string keys: Services.Binds.key(tile.offer[root.copying && !root.video ? 5 : 4])
 
             implicitWidth: words.implicitWidth + Core.Style.spaceM * 2
             implicitHeight: Core.Style.controlHeightM
             interactive: true
             backgroundColor: Core.Theme.transparent
             onClicked: root.take(tile.modelData)
-            onHoveredChanged: tile.hovered ? Services.Tooltip.show(tile, tile.offer[2], "auto") : Services.Tooltip.hide(tile)
+            onHoveredChanged: tile.hovered ? Services.Tooltip.show(tile, `${tile.offer[2]} (${tile.modelData})`, "auto") : Services.Tooltip.hide(tile)
             Component.onDestruction: Services.Tooltip.forget(tile)
 
             Shortcut {
@@ -289,18 +246,8 @@ PanelWindow {
                 color: root.video ? Core.Theme.error : Core.Theme.accent
               }
 
-              ColumnLayout {
-                spacing: 0
-
-                Components.Text {
-                  text: tile.offer[0]
-                }
-
-                Components.Text {
-                  text: tile.keys !== "" ? `${tile.modelData}  ·  ${tile.keys}` : tile.modelData
-                  size: Core.Style.fontXS
-                  color: Core.Theme.textDim
-                }
+              Components.Text {
+                text: tile.offer[0]
               }
             }
           }
@@ -335,7 +282,6 @@ PanelWindow {
           textColor: Core.Theme.error
           backgroundColor: Core.Theme.alpha(Core.Theme.error, Core.Style.opacityTint)
           hoverColor: Core.Theme.alpha(Core.Theme.error, Core.Style.opacityTintStrong)
-          tooltipText: Services.Binds.key("Record a region, or stop recording")
           onClicked: {
             Services.Panels.closeNow();
             Services.Recorder.stop();
@@ -365,7 +311,7 @@ PanelWindow {
       Option {
         visible: !root.video
         icon: "timer"
-        text: root.delaySeconds > 0 ? `${root.delaySeconds} s` : "No wait"
+        text: root.delaySeconds > 0 ? `${root.delaySeconds} s` : ""
         chosen: root.delaySeconds > 0
         tooltipText: "Wait before the picture: 3, 5 or 10 seconds\nD changes it"
         onClicked: root.wait()
@@ -397,37 +343,5 @@ PanelWindow {
     textColor: chosen ? Core.Theme.accent : Core.Theme.textDim
     iconColor: textColor
     backgroundColor: chosen ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTint) : Core.Theme.cardBg
-  }
-
-  component Surface: Item {
-    id: surface
-
-    default property alias content: row.data
-
-    width: row.implicitWidth + Core.Style.spaceM * 2
-    height: Core.Style.controlHeightL
-
-    Components.Elevation {
-      surface: back
-      level: 2
-      radius: back.radius
-    }
-
-    Rectangle {
-      id: back
-
-      anchors.fill: parent
-      radius: Core.Style.radiusL
-      color: Core.Theme.panelBg
-      border.color: Core.Theme.surfaceHover
-      border.width: Core.Style.borderThin
-    }
-
-    RowLayout {
-      id: row
-
-      anchors.centerIn: parent
-      spacing: Core.Style.spaceM
-    }
   }
 }

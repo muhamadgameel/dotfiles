@@ -24,9 +24,8 @@ import "../config" as Config
 * there is one wakeup per precision no matter how many clocks are on screen.
 *
 * Usage:
-*   Services.Time.timeShort              // "6:05 PM"
-*   Services.Time.formatRelativeTime(d)  // "2 minutes ago"
-*   Services.Time.age(ms)                // "2 m"
+*   Services.Time.timeShort  // "6:05 PM"
+*   Services.Time.age(ms)    // "2 m"
 */
 Singleton {
   id: root
@@ -75,37 +74,5 @@ Singleton {
     if (minutes < 1440)
       return `${Math.floor(minutes / 60)} h`;
     return minutes < 10080 ? `${Math.floor(minutes / 1440)} d` : Qt.formatDate(new Date(time), "MMM d");
-  }
-
-  // Format a relative time string (e.g., "2 minutes ago", "Yesterday").
-  //
-  // Driven by the minute clock, so it re-evaluates once a minute - the finest
-  // step any of these strings can show. A timestamp newer than the last tick
-  // gives a negative difference, which correctly reads "Just now".
-  function formatRelativeTime(date) {
-    if (!date)
-      return "";
-
-    var now = minuteClock.date;
-    var then = date instanceof Date ? date : new Date(date);
-    var diffMs = now.getTime() - then.getTime();
-    var diffSec = Math.floor(diffMs / 1000);
-    var diffMin = Math.floor(diffSec / 60);
-    var diffHour = Math.floor(diffMin / 60);
-    var diffDay = Math.floor(diffHour / 24);
-
-    if (diffSec < 60)
-      return "Just now";
-    if (diffMin < 60)
-      return diffMin + (diffMin === 1 ? " minute ago" : " minutes ago");
-    if (diffHour < 24)
-      return diffHour + (diffHour === 1 ? " hour ago" : " hours ago");
-    if (diffDay === 1)
-      return "Yesterday";
-    if (diffDay < 7)
-      return diffDay + " days ago";
-
-    // For older dates, show the actual date
-    return Qt.formatDate(then, "MMM d");
   }
 }

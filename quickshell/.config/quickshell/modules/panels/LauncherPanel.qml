@@ -97,7 +97,7 @@ PanelWindow {
 
   // The first pattern a command's name matches gives its icon.
   readonly property var glyphs: Object.entries({
-    camera: /screenshot|text in a region/i,
+    camera: /screenshot|capture/i,
     video: /record|picture-in/i,
     bell: /notif|disturb|reminder/i,
     copy: /clipboard/i,

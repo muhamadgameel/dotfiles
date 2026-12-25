@@ -82,7 +82,7 @@ DATA = {
     "Brightness": {"brightness": "0.48", "ready": "true"}, "KeyboardLayout": {"name": '"English (US)"', "hasChoice": "true"},
     "Time": {"timeShort": '"9:41 AM"', "dateLong": '"Thursday, December 24, 2026"', "dateShort": '"Thu, December 24"', "dateBrief": '"Thu 24 Dec"', "timeLong": '"9:41:00 AM"', "minuteOfDay": "581", "now": NOW},
     "Reminders": {"pending": "[]", "due": "[]"},
-    "Binds": {"key()": 'function key(description) { return "Print"; }'}, "Privacy": {"micUsers": "[]", "screenShared": "false"},
+    "Privacy": {"micUsers": "[]", "screenShared": "false"},
     "OSD": {"_settled": "true"}, "Display": {"output": '"eDP-1"', "fullRate": "240", "currentRate": "240", "onBattery": "false"},
 }
 NATIVE = r"Pipewire\.|Mpris\.|Networking\.|UPower\.|Hyprland\.|execDetached|ToplevelManager|SystemTray\."

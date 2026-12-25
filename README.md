@@ -137,7 +137,7 @@ table. The ones to know first:
 | SUPER+Space | Switch keyboard layout (English, Arabic) |
 | SUPER+SHIFT+Q | Quick settings |
 | Print | Screenshot a region |
-| CTRL+Print | Record a region; again to stop |
+| SUPER+SHIFT+X | Capture bar: a window, the screen, text or a recording |
 | SUPER+Escape | Lock |
 
 ## System changes

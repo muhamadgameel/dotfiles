@@ -277,37 +277,16 @@ bind(
 
 -- ── Screenshots ──────────────────────────────────────────────────────
 
--- The shell's service names the file and tracks the last shot; plain grim only when the shell is down.
-local function screenshot(action, mode)
-	local grim = mode == "screen" and "grim " or 'g=$(slurp) && grim -g "$g" '
-	local fallback = action == "copy" and grim .. "- | wl-copy"
-		or 'd="$(xdg-user-dir PICTURES)/Screenshots" && mkdir -p "$d" && '
-			.. grim
-			.. '"$d/$(date +%Y-%m-%d_%H-%M-%S).png"'
-	return hl.dsp.exec_cmd(("qs ipc call screenshot %s %s || { %s; }"):format(action, mode, fallback))
-end
-
-bind("Print", screenshot("capture", "region"), { description = "Screenshot region to file" })
-bind("SHIFT + Print", screenshot("capture", "screen"), { description = "Screenshot to file" })
-bind(mod .. " + Print", screenshot("copy", "region"), { description = "Screenshot region to clipboard" })
-bind(mod .. " + SHIFT + Print", screenshot("copy", "screen"), { description = "Screenshot to clipboard" })
--- Window mode: click the window to capture.
-bind("ALT + Print", screenshot("capture", "window"), { description = "Screenshot a window to file" })
+-- The capture bar (SUPER + SHIFT + X) has the rest: a window, the screen, text and recordings.
+-- The shell's service names the file and shows the shot; plain grim only when the shell is down.
 bind(
-	mod .. " + CTRL + Print",
-	hl.dsp.exec_cmd("qs ipc call screenshot capture text"),
-	{ description = "Copy the text in a region" }
+	"Print",
+	hl.dsp.exec_cmd(
+		'qs ipc call screenshot capture region || { g=$(slurp) && d="$(xdg-user-dir PICTURES)/Screenshots" && mkdir -p "$d" && '
+			.. 'grim -g "$g" "$d/$(date +%Y-%m-%d_%H-%M-%S).png"; }'
+	),
+	{ description = "Screenshot region to file" }
 )
-
--- ── Recording ───────────────────────────────────────────────────────
-
--- The same key stops it. The recorder is a unit of its own, so systemctl can stop it when the shell is down.
-local function record(mode)
-	return hl.dsp.exec_cmd(("qs ipc call recorder toggle %s || systemctl --user stop quickshell-recorder"):format(mode))
-end
-
-bind("CTRL + Print", record("region"), { description = "Record a region, or stop recording" })
-bind("CTRL + SHIFT + Print", record("screen"), { description = "Record the screen, or stop recording" })
 
 -- ── Shell panels ─────────────────────────────────────────────────────
 -- Global shortcuts the running shell registers (hypr/README.md); SUPER+letter stays with apps.
@@ -325,8 +304,7 @@ local panels = {
 	P = { "panelPower", "Power panel" },
 	Q = { "panelQuickSettings", "Quick settings panel" },
 	W = { "panelNetwork", "Network panel" },
-	-- Not Print: SUPER+SHIFT+Print is already screenshot-to-clipboard.
-	X = { "panelScreenshot", "Screenshot panel" },
+	X = { "panelScreenshot", "Capture bar: picture, text or recording" },
 	-- No mnemonic left: every letter in "wallpaper" is taken.
 	Y = { "panelWallpaper", "Wallpaper panel" },
 }

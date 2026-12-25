@@ -11,7 +11,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `shell.qml` | The entry point: the bar (one window per screen, which owns the panels), the OSD, the notification popups, the window switcher, the password prompt, the shared tooltip, and the IPC and shortcut surfaces. |
 | `config/` | `Config.qml` declares every setting with its default inline; `Settings.qml` is the JSON file behind it. |
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
-| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, reminders, screenshots, system stats and the keys Hyprland has bound. Two are not singletons: the System panel makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
+| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, reminders, screenshots and system stats. Two are not singletons: the System panel makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
 | `services/scripts/` | The awk programs behind the System panel's app and dev server lists, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
@@ -326,17 +326,14 @@ The capture bar opens at the bottom of the screen, on SUPER+SHIFT+X or from
 Control, and one press takes a picture, a text or a recording: R a region, W a
 window, S the screen, A every display when there are several, T the words in a
 region. V changes between photo and video, C between saving and copying, D the
-wait before a picture, and M whether a recording has the microphone. Beside each
-letter stands the key that does the same from anywhere: `services/Binds.qml`
-reads those from Hyprland by each bind's description, so a key changed in
-`hypr/settings/keybinds.lua` shows in the bar. While a recording runs, Video
-says for how long and has the button that stops it. The last capture waits above
-the bar, to open, edit or copy. While you pick an area the screen dims around
-it: that is slurp, in the theme's colours (`picker` in
-`services/Screenshot.qml`).
+wait before a picture, and M whether a recording has the microphone; the
+tooltips name these keys. While a recording runs, Video says for how long and
+has the button that stops it. Print takes a region without the bar. While you
+pick an area the screen dims around it: that is slurp, in the theme's colours
+(`picker` in `services/Screenshot.qml`).
 
 A picture just taken has the middle island for six seconds, longer with the
-pointer on it, whichever key or button took it: a click on it opens it, dragging
+pointer on it, however it was taken: a click on it opens it, dragging
 it puts the file in another window, and beside it are copy, draw, open its folder
 and move it to the trash. One that went to the clipboard says "Copied". The next
 picture waits until the island has closed, so it is never in one.

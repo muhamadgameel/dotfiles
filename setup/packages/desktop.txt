@@ -34,7 +34,7 @@ playerctl               # media keys
 python                  # names for the emoji picker (SUPER+semicolon)
 slurp
 swappy
-tesseract               # reads the text in a region (SUPER+CTRL+Print)
+tesseract               # reads the text in a region (the capture bar)
 tesseract-data-ara
 tesseract-data-eng
 wl-clipboard

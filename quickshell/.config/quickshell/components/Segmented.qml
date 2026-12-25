@@ -44,6 +44,7 @@ Rectangle {
         Layout.fillHeight: true
         visible: !choice.modelData.hidden
         backgroundColor: choice.current ? Core.Theme.accent : Core.Theme.transparent
+        hoverColor: choice.current ? Core.Theme.accentHover : Core.Theme.transparent
         text: choice.modelData.label
         textColor: choice.current ? Core.Theme.bg : Core.Theme.textDim
         tooltipText: choice.modelData.tip ?? ""

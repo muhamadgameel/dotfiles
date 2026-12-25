@@ -240,40 +240,6 @@ Singleton {
   }
 
   /**
-  * Forget lastPath if the file is no longer on disk.
-  *
-  * Checked when the panel opens rather than watched continuously: it only
-  * matters at the moment someone can actually click those buttons, and a
-  * watcher on a path that is usually absent earns nothing.
-  */
-  function verifyLastPath() {
-    if (lastPath === "" || _existsProc.running)
-      return;
-
-    _existsProc.candidate = lastPath;
-    _existsProc.command = ["test", "-e", lastPath];
-    _existsProc.running = true;
-  }
-
-  Core.Command {
-    id: _existsProc
-
-    // The path this check was started for. A capture can finish while the check
-    // is in flight, and clearing lastPath then would throw away a live file.
-    property string candidate: ""
-
-    running: false
-
-    onDone: code => {
-      if (code === 0 || root.lastPath !== _existsProc.candidate)
-        return;
-
-      Core.Logger.i("Screenshot", `forgetting ${_existsProc.candidate}, no longer on disk`);
-      root.lastPath = "";
-    }
-  }
-
-  /**
   * Open the most recent capture in the default image viewer.
   */
   function openLast() {
