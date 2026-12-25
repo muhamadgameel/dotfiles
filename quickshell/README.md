@@ -298,6 +298,15 @@ to the network" means that it takes connections from other machines too, unless
 the firewall stops them. Ending an app and stopping a server ask it to quit, at
 the second click.
 
+The panel's other page is Game, which it opens on while a game runs.
+`services/GameMode.qml` does what is picked there: the power mode a game gets,
+whether pop-ups wait, the frame cap, the overlay in the game, and slowing down
+at three degrees under the driver's own limit, which holds 60 frames a second
+(40 under a cap of 60) until the GPU is six degrees cooler. The last three go
+through MangoHud's settings file, so they reach only games started with
+`mangohud`; the page copies the launch options for that. The graphics driver of
+this laptop takes no power limit, so there is none to set.
+
 The launcher finds apps, open windows, the commands of Hyprland's palette with
 their keys, and themes, by name first and by description after. `249*1.15` or
 `sqrt(2)/3` gives the result, which Enter copies. `>` lists the commands alone,

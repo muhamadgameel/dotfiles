@@ -13,7 +13,7 @@ import "../../services" as Services
 
 /**
 * SystemStatsPanel - System: how the machine is doing, what uses the most, and the dev
-* servers that run
+* servers that run; and the Game page, which is GameView
 *
 * The header is a verdict in words, and under it come one figure per resource and the last
 * two minutes of CPU, memory and GPU on one chart. A click on a figure puts that resource's
@@ -30,18 +30,49 @@ Components.Page {
   panelWidth: Core.Style.panelWidthLarge
   contentSpacing: Core.Style.spaceM
 
+  // "system" or "game". It opens on what matters now.
+  property string tab: Services.GameMode.active ? "game" : "system"
+  readonly property bool _gaming: root.tab === "game"
+
   Services.SystemDetails {
     id: details
+
+    active: !root._gaming
   }
 
   // Header configuration
-  headerIcon: root._concernIcons[root._concern] ?? "gauge"
-  headerIconColor: Core.Theme.statusColor(Services.SystemStats.healthStatus, Core.Theme.success)
-  headerTitle: root._verdict
-  headerSubtitle: root._verdictDetail
+  headerIcon: root._gaming ? "gamepad" : root._concernIcons[root._concern] ?? "gauge"
+  headerIconColor: root._gaming ? (Services.GameMode.active ? Core.Theme.accent : Core.Theme.textDim) : Core.Theme.statusColor(Services.SystemStats.healthStatus, Core.Theme.success)
+  headerTitle: root._gaming ? root._gameVerdict : root._verdict
+  headerSubtitle: root._gaming ? root._power : root._verdictDetail
+
+  headerTools: Components.Segmented {
+    implicitWidth: Core.Style.px(190)
+    implicitHeight: Core.Style.controlHeightS
+    choices: [
+      {
+        value: "system",
+        label: "System"
+      },
+      {
+        value: "game",
+        label: "Game"
+      }
+    ]
+    current: root.tab
+    onChosen: value => root.tab = value
+  }
+
+  Loader {
+    Layout.fillWidth: true
+    active: root._gaming
+    visible: active
+    sourceComponent: GameView {}
+  }
 
   RowLayout {
     Layout.fillWidth: true
+    visible: !root._gaming
     uniformCellSizes: true
     spacing: Core.Style.spaceS
 
@@ -88,6 +119,7 @@ Components.Page {
 
   Components.Card {
     Layout.fillWidth: true
+    visible: !root._gaming
     implicitHeight: views.implicitHeight + Core.Style.spaceM * 2
     radius: Core.Style.radiusM
     hoverColor: backgroundColor
@@ -390,6 +422,7 @@ Components.Page {
 
   ColumnLayout {
     Layout.fillWidth: true
+    visible: !root._gaming
     spacing: Core.Style.spaceXXS
 
     RowLayout {
@@ -473,7 +506,7 @@ Components.Page {
 
   ColumnLayout {
     Layout.fillWidth: true
-    visible: details.servers.length > 0
+    visible: !root._gaming && details.servers.length > 0
     spacing: Core.Style.spaceXXS
 
     Components.SectionLabel {
@@ -553,6 +586,7 @@ Components.Page {
     Layout.fillWidth: true
     Layout.leftMargin: Core.Style.spaceXS
     Layout.rightMargin: Core.Style.spaceXS
+    visible: !root._gaming
     spacing: Core.Style.spaceM
 
     Note {
@@ -715,7 +749,11 @@ Components.Page {
       root._rank();
   }
   on_SortKeyChanged: root._rank()
-  Component.onCompleted: root._rank()
+  Component.onCompleted: {
+    // From here on only a click changes it.
+    root.tab = root.tab;
+    root._rank();
+  }
 
   // What an app takes of all that is in use, for the length of its row's bar.
   function _part(app) {
@@ -910,7 +948,17 @@ Components.Page {
     case "disk":
       return `${Core.Utils.formatBytes(s.diskTotal - s.diskUsed, 1)} free of ${Core.Utils.formatBytes(s.diskTotal, 1)}`;
     }
-    return ["Up " + Core.Utils.formatUptime(details.uptime), Core.Utils.batteryText(UPower.displayDevice, UPower.onBattery)].filter(part => part !== "").join(" · ");
+    return ["Up " + Core.Utils.formatUptime(details.uptime), root._power].filter(part => part !== "").join(" · ");
+  }
+
+  readonly property string _power: Core.Utils.batteryText(UPower.displayDevice, UPower.onBattery)
+
+  // A window's title only when it is the game's: a fullscreen video has one too.
+  readonly property string _gameVerdict: {
+    const mode = Services.GameMode;
+    if (mode.fullscreenGame)
+      return mode.fullscreenWindow?.title || "Playing";
+    return mode.detected ? "A game is running" : mode.active ? "Game mode is on" : "Ready to play";
   }
 
   readonly property string _culprit: details.culprit

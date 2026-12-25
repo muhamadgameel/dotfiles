@@ -3,9 +3,12 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Services.UPower
 
+import "../config" as Config
 import "../core" as Core
+import "../services" as Services
 
 /**
 * GameMode - keeps the shell out of the way while a game runs
@@ -23,11 +26,15 @@ import "../core" as Core
 *
 * While active:
 *
-* - Notification popups are held back; notifications still reach the history.
+* - Notification popups are held back, unless that is switched off; notifications still
+*   reach the history.
 *   Popups sit on the Overlay layer, which Hyprland draws over a fullscreen game,
 *   so they are the one thing this shell would put in front of one.
-* - The power profile goes to Performance, and comes back on exit - unless it was
-*   changed by hand in between, in which case the hand-picked one stays.
+* - The power profile goes to the one picked for games, and comes back on exit - unless
+*   it was changed by hand in between, in which case the hand-picked one stays.
+* - With gameCooling on, a hot GPU gets a lower frame cap until it has cooled.
+*
+* It also writes MangoHud's settings, which hold the frame cap and the overlay.
 *
 * Deliberately left alone:
 *
@@ -76,7 +83,8 @@ Singleton {
   readonly property int exitGraceMs: 2000
   property string _game: ""
 
-  readonly property bool active: manual || _game !== ""
+  readonly property bool detected: _game !== ""
+  readonly property bool active: manual || detected
 
   // Why it is on, for display.
   readonly property string reason: _game || (manual ? "On" : "Off")
@@ -119,20 +127,35 @@ Singleton {
 
   // The profile to return to on exit, or -1 when there is nothing to restore.
   property alias _profileBefore: _kept.profileBefore
+  // The one it set.
+  property alias _profileSet: _kept.profileSet
+
+  readonly property int _profile: ({
+      quiet: PowerProfile.PowerSaver,
+      balanced: PowerProfile.Balanced
+    })[Config.Config.gamePower] ?? (PowerProfiles.hasPerformanceProfile ? PowerProfile.Performance : PowerProfile.Balanced)
+
+  on_ProfileChanged: {
+    if (active)
+      root._setProfile();
+  }
+
+  function _setProfile() {
+    PowerProfiles.profile = _profile;
+    _profileSet = _profile;
+  }
 
   onActiveChanged: {
     Core.Logger.i("GameMode", active ? `on (${_game || "manual"})` : "off");
 
     if (active) {
-      if (!PowerProfiles.hasPerformanceProfile)
-        return;
       // Kept when a reload finds game mode on: the profile now is the one it set.
       if (_profileBefore < 0)
         _profileBefore = PowerProfiles.profile;
-      PowerProfiles.profile = PowerProfile.Performance;
+      root._setProfile();
     } else {
       // Only undo what we did. A profile picked by hand mid-game stays.
-      if (_profileBefore >= 0 && PowerProfiles.profile === PowerProfile.Performance)
+      if (_profileBefore >= 0 && PowerProfiles.profile === _profileSet)
         PowerProfiles.profile = _profileBefore;
       _profileBefore = -1;
     }
@@ -145,6 +168,74 @@ Singleton {
 
     property bool manual: false
     property int profileBefore: -1
+    property int profileSet: -1
+  }
+
+  // === Heat ===
+
+  // Three degrees before the driver starts to cut the clocks.
+  readonly property int coolAt: Config.Config.gpuTempCritical - 3
+  property bool cooling: false
+
+  readonly property real _heat: active && Config.Config.gameCooling ? Services.SystemStats.gpuTemp : 0
+
+  // Six degrees apart, so that the cap does not come and go.
+  on_HeatChanged: cooling = _heat >= coolAt || (cooling && _heat > coolAt - 6)
+
+  // === MangoHud ===
+
+  // The caps to choose from, up to what the screen shows.
+  readonly property var caps: [...new Set([60, 120, Services.Display.fullRate])].filter(cap => cap > 0).concat(0)
+
+  // The one in force, 0 for none.
+  readonly property int cap: {
+    const picked = Config.Config.gameFrameCap;
+    return !cooling ? picked : picked > 0 && picked <= 60 ? 40 : 60;
+  }
+
+  // A running game follows this file. Left Shift+F1 goes through fps_limit, from the first.
+  readonly property string _hud: `# Written by quickshell (services/GameMode.qml): the System panel's Game page changes it.
+${Config.Config.gameOverlay ? "" : "no_display\n"}gpu_temp
+gpu_power
+cpu_temp
+vram
+ram
+fps_limit=${[...new Set([cap, 0, 60, 120])].join(",")}
+`
+
+  on_HudChanged: Qt.callLater(root._writeHud)
+  Component.onCompleted: root._writeHud()
+
+  function _writeHud() {
+    if (_hudFile.text() !== _hud)
+      _hudFile.setText(_hud);
+  }
+
+  readonly property string _hudDirectory: `${Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")}/MangoHud`
+
+  FileView {
+    id: _hudFile
+
+    path: `${root._hudDirectory}/MangoHud.conf`
+    blockLoading: true
+    printErrors: false
+    // On a new machine there is no such directory. Once: what still fails then stays so.
+    onSaveFailed: err => {
+      if (root._hudTried)
+        Core.Logger.w("GameMode", `could not write ${path}: ${err}`);
+      else
+        _makeHudDirectory.running = true;
+      root._hudTried = true;
+    }
+  }
+
+  property bool _hudTried: false
+
+  Core.Command {
+    id: _makeHudDirectory
+    tag: "GameMode"
+    command: ["mkdir", "-p", root._hudDirectory]
+    onDone: root._writeHud()
   }
 
   // === Startup ===

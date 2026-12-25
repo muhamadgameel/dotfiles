@@ -23,6 +23,7 @@ import "." as Components
 Components.Card {
   id: root
 
+  property string icon: ""
   property string label: "Label"
   property bool hasToggle: true
   property bool toggleChecked: false
@@ -37,6 +38,14 @@ Components.Card {
     anchors.fill: parent
     anchors.leftMargin: Core.Style.spaceM
     anchors.rightMargin: Core.Style.spaceM
+    spacing: Core.Style.spaceM
+
+    Components.Icon {
+      visible: root.icon !== ""
+      icon: root.icon
+      size: Core.Style.iconSize
+      color: Core.Theme.textDim
+    }
 
     Components.Text {
       text: root.label

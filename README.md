@@ -27,7 +27,6 @@ enables services.
 | `gitconfig` | git settings and aliases ([README](gitconfig/README.md)) | yes |
 | `hypr` | Hyprland, hypridle, hyprlock, hyprsunset, awww, the clipboard watchers ([README](hypr/README.md)) | |
 | `lazygit` | lazygit, with diffs rendered through delta | yes |
-| `mangohud` | The MangoHud overlay | |
 | `mpv` | mpv | yes |
 | `nvim` | Neovim | yes |
 | `pacman` | makepkg settings for AUR builds | |
@@ -243,16 +242,18 @@ Set each Steam game's launch options to:
 gamemoderun mangohud %command%
 ```
 
-- **GameMode** tells the shell a game is running: it raises the power profile,
-  holds notifications back, and keeps the screen from dimming while you play
-  with a controller. The game itself runs at nice -10 and, by gamemode's
-  default, only on the P-cores; `pin_cores=no` in `gamemode.ini` gives it the
-  E-cores too. `gamemoded -s` says whether it's active. The CPU governor
-  stays at powersave on purpose: the platform profile is what raises this
-  laptop's power limits and fan curve, and forcing the performance governor
-  would only add heat.
-- **MangoHud** starts hidden. Right Shift+F12 shows it, and Left Shift+F1
-  cycles a frame cap of 60, 120 or unlimited.
+- **GameMode** tells the shell a game is running: it sets the power you picked
+  for games (full power unless you change it), holds notifications back, and
+  keeps the screen from dimming while you play with a controller. The game
+  itself runs at nice -10 and, by gamemode's default, only on the P-cores;
+  `pin_cores=no` in `gamemode.ini` gives it the E-cores too. `gamemoded -s` says
+  whether it's active. The CPU governor stays at powersave on purpose: the
+  platform profile is what raises this laptop's power limits and fan curve, and
+  forcing the performance governor would only add heat.
+- **MangoHud** caps the frames and shows them with the heat. The shell writes
+  its settings to `~/.config/MangoHud/MangoHud.conf` from the Game page of the
+  System panel, and a running game follows them at once. The overlay starts
+  hidden: Right Shift+F12 shows it, and Left Shift+F1 cycles the cap.
 - 32-bit games need `lib32-gamemode` and `lib32-mangohud`, which are in the
   package lists.
 - **ProtonPlus** installs Proton-GE builds; choose one per game under

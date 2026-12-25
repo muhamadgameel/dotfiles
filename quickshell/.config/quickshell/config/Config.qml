@@ -135,6 +135,15 @@ Singleton {
   readonly property real diskWarning: Settings.get("diskWarning", 85)
   readonly property real diskCritical: Settings.get("diskCritical", 95)
 
+  // === Games ===
+  // What games get while they run; see services/GameMode.qml. gamePower is "quiet",
+  // "balanced" or "performance", and a cap of 0 is none.
+  readonly property string gamePower: Settings.get("gamePower", "performance")
+  readonly property int gameFrameCap: Settings.get("gameFrameCap", 0)
+  readonly property bool gameHoldPopups: Settings.get("gameHoldPopups", true)
+  readonly property bool gameOverlay: Settings.get("gameOverlay", false)
+  readonly property bool gameCooling: Settings.get("gameCooling", false)
+
   // === Workspaces ===
   // By default the bar shows only the workspaces that exist on its monitor -
   // Hyprland keeps one alive while it has windows or focus. Turn this on to get

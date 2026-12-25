@@ -180,7 +180,8 @@ loads a panel only while it is open.
   site a Chromium notification came from by the `--app=https://<site>/` in
   `desktop/`'s `web-*.desktop` files.
 - Games: `games` in `settings/rules.lua` and `_gameClass` in
-  `services/GameMode.qml` hold the same regex.
+  `services/GameMode.qml` hold the same regex. That service also writes MangoHud's
+  config, so no package holds it.
 - Login screen: `setup/system/etc/greetd/hyprland.lua` repeats the panel's mode and
   scale from `settings/monitors.lua` and the keyboard layouts from
   `settings/input.lua`, because the login's user can't read a home folder.

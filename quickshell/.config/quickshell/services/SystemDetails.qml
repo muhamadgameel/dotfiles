@@ -15,6 +15,9 @@ import "../services" as Services
 Scope {
   id: root
 
+  // Off while nothing shows it.
+  property bool active: true
+
   // === CPU ===
   property var threads: []       // percent busy, by thread
   // A stable count, so views can bind to it without rebuilding on every poll.
@@ -83,7 +86,7 @@ Scope {
   Timer {
     interval: Services.SystemStats.pollingInterval
     repeat: true
-    running: true
+    running: root.active
     triggeredOnStart: true
     onTriggered: {
       const read = Services.SystemStats.read;
@@ -106,7 +109,7 @@ Scope {
   // A share of the CPU takes two samples: the second one comes soon.
   Timer {
     interval: 500
-    running: true
+    running: root.active
     onTriggered: root._sampleThreads()
   }
 
@@ -136,7 +139,7 @@ Scope {
   // the UI thread.
   Process {
     command: ["awk", "-v", "interval=" + Services.SystemStats.pollingInterval / 1000, "-f", Quickshell.shellPath("services/scripts/top-apps.awk")]
-    running: true
+    running: root.active
 
     stdout: SplitParser {
       onRead: line => root._readApp(line)
@@ -190,7 +193,7 @@ Scope {
     id: _servers
     interval: 10000
     repeat: true
-    running: true
+    running: root.active
     triggeredOnStart: true
     onTriggered: _serverQuery.running = true
   }

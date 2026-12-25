@@ -157,6 +157,8 @@ Singleton {
       "thermometer-high": "󰔐",
       "chip": "󰍛",
       "dashboard": "󰕮",
+      "leaf": "󰌪",
+      "rocket": "󱓞",
       "gauge": "󰓅",
       "fire": "󰈸",
 

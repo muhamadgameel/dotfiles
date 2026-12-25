@@ -26,7 +26,7 @@ Singleton {
   // === State ===
   // The saved setting, or game mode holding popups back. Game mode never writes
   // the setting, so turning it off leaves your own choice exactly as it was.
-  readonly property bool doNotDisturb: Config.Config.doNotDisturb || Services.GameMode.active
+  readonly property bool doNotDisturb: Config.Config.doNotDisturb || (Services.GameMode.active && Config.Config.gameHoldPopups)
   readonly property int unreadCount: root._panelOpen ? 0 : root.history.filter(row => row.time > root.seenAt).length
 
   // When the saved Do Not Disturb ends by itself, in ms since the epoch; 0 while
