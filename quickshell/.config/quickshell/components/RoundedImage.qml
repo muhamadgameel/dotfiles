@@ -26,6 +26,7 @@ Item {
   property alias source: image.source
   property alias sourceSize: image.sourceSize
   readonly property alias status: image.status
+  readonly property real aspect: image.implicitHeight > 0 ? image.implicitWidth / image.implicitHeight : 1
   property real radius: Core.Style.radiusM
 
   Image {

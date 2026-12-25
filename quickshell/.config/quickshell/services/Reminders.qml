@@ -16,7 +16,7 @@ import "../services" as Services
 Singleton {
   id: root
 
-  // Still to come, soonest first: { text, at, set }, the times in ms since the epoch.
+  // Still to come, soonest first: { id, text, at, set }, the times in ms since the epoch.
   property var pending: []
   // When that was read. What counts down goes by this, once a minute.
   property real now: 0
@@ -34,6 +34,12 @@ Singleton {
   // and drops it.
   function set(when, text) {
     _set.command = ["systemd-run", "--user", "--quiet", `--unit=reminder-${Date.now()}`, `--description=${text}`, `--on-active=${when}`, "--timer-property=AccuracySec=1s", "--expand-environment=no", "notify-send", "-u", "critical", "-t", "0", "-a", "Reminder", "--", text];
+    _set.running = true;
+  }
+
+  // One that is still to come.
+  function cancel(id) {
+    _set.command = ["systemctl", "--user", "stop", id];
     _set.running = true;
   }
 
@@ -74,8 +80,12 @@ Singleton {
         };
       });
       root.now = Date.now();
+      // One that goes off between the two answers is only in the first.
       root.pending = (timers ? JSON.parse(timers) : []).map(timer => Object.assign({
-          at: timer.next / 1000
+          id: timer.unit,
+          text: "",
+          at: timer.next / 1000,
+          set: root.now
         }, units.find(unit => unit.id === timer.unit))).sort((a, b) => a.at - b.at);
 
       // On the first one's next whole minute, or in a second if it is just going off.

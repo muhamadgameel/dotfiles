@@ -22,7 +22,7 @@ Singleton {
 
   // Every panel by its id, with its file in modules/panels.
   readonly property var files: ({
-      audio: "SoundPanel",
+      media: "MediaPanel",
       network: "NetworkPanel",
       bluetooth: "BluetoothPanel",
       systemstats: "SystemStatsPanel",
@@ -37,19 +37,12 @@ Singleton {
     })
   readonly property var ids: Object.keys(root.files)
 
-  // Another name for one: music and sound are the same page.
-  readonly property var aliases: ({
-      media: "audio"
-    })
-  // What open(), push() and toggle() take.
-  readonly property var names: [...root.ids, ...Object.keys(root.aliases)]
-
   // These two have a window of their own. The others are pages of a PanelFrame.
   readonly property var ownWindow: ["power", "launcher"]
 
   // These are pages of another one, which is a step back from them however they opened.
   readonly property var pageOf: ({
-      audio: "quicksettings",
+      media: "quicksettings",
       network: "quicksettings",
       bluetooth: "quicksettings"
     })
@@ -64,7 +57,7 @@ Singleton {
   // The screen the open panel belongs to.
   property var targetScreen: null
 
-  // The name it was opened by, for the place in the bar it grows out of.
+  // The one that was asked for, for the place in the bar it grows out of.
   property string origin: ""
 
   // What the open panel starts with. Only the launcher takes one: its first characters.
@@ -104,21 +97,15 @@ Singleton {
     return rootPanel === id || retainedPanel === id;
   }
 
-  // The panel behind a name, or "" for one there is not.
-  function resolve(name) {
-    return root.aliases[name] ?? (root.ids.includes(name) ? name : "");
-  }
-
   // === Commands ===
 
-  function open(name, screen, argument) {
-    const id = root.resolve(name);
-    if (id === "") {
-      Core.Logger.w("Panels", `Unknown panel: ${name}`);
+  function open(id, screen, argument) {
+    if (!root.ids.includes(id)) {
+      Core.Logger.w("Panels", `Unknown panel: ${id}`);
       return false;
     }
 
-    root.origin = name;
+    root.origin = id;
     if (screen !== undefined && screen !== null)
       targetScreen = screen;
 
@@ -131,10 +118,9 @@ Singleton {
   * Open a panel over the open one, in the same frame. One with a window of its own
   * takes over instead.
   */
-  function push(name) {
-    const id = root.resolve(name);
-    if (root.path.length === 0 || root.ownWindow.includes(id) || id === "")
-      return root.open(name);
+  function push(id) {
+    if (root.path.length === 0 || root.ownWindow.includes(id) || !root.ids.includes(id))
+      return root.open(id);
     path = [...root.path, id];
     return true;
   }
@@ -188,14 +174,14 @@ Singleton {
     }
   }
 
-  function toggle(name, screen, argument) {
+  function toggle(id, screen, argument) {
     // Re-triggering the open panel from the same screen closes it; from a
     // different screen, or with another argument, it moves there instead.
-    if (openPanel === root.resolve(name) && root.argument === (argument ?? "") && (screen === undefined || screen === null || targetScreen === screen)) {
+    if (openPanel === id && root.argument === (argument ?? "") && (screen === undefined || screen === null || targetScreen === screen)) {
       close();
       return true;
     }
-    return open(name, screen, argument);
+    return open(id, screen, argument);
   }
 
   onRootPanelChanged: {

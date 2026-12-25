@@ -121,6 +121,7 @@ Singleton {
       "play": "󰐊",
       "pause": "󰏤",
       "stop": "󰓛",
+      "plus": "󰐕",
       "skip-next": "󰒭",
       "skip-previous": "󰒮",
       "shuffle": "󰒟",

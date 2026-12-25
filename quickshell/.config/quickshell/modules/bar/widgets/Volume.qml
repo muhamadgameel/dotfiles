@@ -7,7 +7,7 @@ import "../../../services" as Services
 /**
 * Volume - Bar widget for the default audio output
 *
-* - Left click:  open the sound panel
+* - Left click:  open the media panel
 * - Right click: mute or unmute
 * - Scroll:      volume
 */

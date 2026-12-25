@@ -184,8 +184,7 @@ Singleton {
   }
 
   /**
-  * Set the active player's volume, and show the same OSD the system volume
-  * uses so a scroll on the widget has visible feedback.
+  * Set the active player's volume.
   *
   * @param vol - 0.0 to 1.0
   */
@@ -199,18 +198,7 @@ Singleton {
     else
       return root.volume;
 
-    root._showVolumeOSD(clamped);
     return clamped;
-  }
-
-  function _showVolumeOSD(value) {
-    if (Services.Panels.openPanel === "audio")
-      return;
-
-    Services.OSD.show({
-      icon: value <= 0 ? "volume-mute" : (value < 0.5 ? "volume-low" : "volume-high"),
-      value: value
-    });
   }
 
   function toggleShuffle() {
@@ -254,7 +242,7 @@ Singleton {
   // round trip - and moves the seek bar smoothly rather than in 1s steps.
   // triggeredOnStart reads it as soon as a view starts watching; otherwise the
   // panel opens showing where playback was when it was last closed.
-  readonly property bool positionWatched: ["audio", "quicksettings"].includes(Services.Panels.openPanel)
+  readonly property bool positionWatched: ["media", "quicksettings"].includes(Services.Panels.openPanel)
 
   Timer {
     interval: 250

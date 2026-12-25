@@ -30,6 +30,7 @@ ColumnLayout {
     value: Services.Media.progress
     liveUpdate: false
     animateValue: false
+    trackColor: Core.Theme.alpha(Core.Theme.text, Core.Style.opacityTint)
     progressColor: root.tint
     handleDragColor: root.dragTint
     trackHeight: Core.Style.px(6)
@@ -45,7 +46,7 @@ ColumnLayout {
     Components.Text {
       text: Core.Utils.formatClock(bar.displayValue * Services.Media.length)
       size: Core.Style.fontXS
-      color: bar.dragging ? root.dragTint : Core.Theme.textMuted
+      color: bar.dragging ? root.dragTint : Core.Theme.textDim
     }
 
     Components.Spacer {}
@@ -53,7 +54,7 @@ ColumnLayout {
     Components.Text {
       text: Core.Utils.formatClock(Services.Media.length)
       size: Core.Style.fontXS
-      color: Core.Theme.textMuted
+      color: Core.Theme.textDim
     }
   }
 }

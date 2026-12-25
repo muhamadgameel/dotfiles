@@ -105,6 +105,9 @@ RowLayout {
   RowLayout {
     id: toolRow
 
+    // In line with the close button, whatever their height.
+    Layout.alignment: Qt.AlignTop
+    Layout.preferredHeight: closeButton.height
     visible: children.length > 0
     spacing: Core.Style.spaceS
   }
@@ -112,6 +115,8 @@ RowLayout {
   // Neutral, not the danger variant: closing a panel loses nothing, and a red
   // hover read as a destructive action.
   Components.Button {
+    id: closeButton
+
     Layout.alignment: Qt.AlignTop
     icon: "close"
     iconColor: Core.Theme.textDim

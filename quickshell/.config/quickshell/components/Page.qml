@@ -17,7 +17,7 @@ import "." as Components
 *
 * Usage:
 *   Page {
-*       panelId: "audio"
+*       panelId: "media"
 *       headerIcon: "settings"
 *       headerTitle: "Settings"
 *

@@ -262,7 +262,6 @@ under the pointer still zooms along.
 | `SUPER + R` | Set a reminder |
 | `SUPER + Return` | Terminal |
 | `SUPER + SHIFT + 1-0` | Send window to workspace |
-| `SUPER + SHIFT + A` | Audio panel |
 | `SUPER + SHIFT + B` | Bluetooth panel |
 | `SUPER + SHIFT + C` | Color picker |
 | `SUPER + SHIFT + D` | Toggle do not disturb |

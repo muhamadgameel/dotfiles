@@ -10,33 +10,48 @@ import "../../core" as Core
 import "../../services" as Services
 
 /**
-* SoundPanel - what plays, and every volume as one bar: the output, each app, the microphone
+* MediaPanel - what plays, and every volume as one bar: the output, the microphone, each app
 *
-* Devices sit under their bar as tiles, and only when there is a choice. A line along the
-* bottom of an app's bar follows how loud it is.
+* Devices sit under their bar, and only when there is a choice. A line along the bottom of
+* an app's bar follows how loud it is.
 */
 Components.Page {
   id: root
 
-  panelId: "audio"
+  panelId: "media"
   contentSpacing: Core.Style.spaceM
 
   // Apps recording from a microphone, by name.
   readonly property var _listeners: Services.Privacy.micUsers
 
-  headerIcon: Services.Audio.isHeadphones && !Services.Audio.muted ? "headphones" : Services.Audio.volumeIcon
-  headerIconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.accent
-  headerTitle: !Services.Audio.hasSink ? "No sound output" : Services.Audio.muted ? "Muted" : `Volume ${Math.round(Services.Audio.volume * 100)}%`
+  headerIcon: "music"
+  headerIconColor: Services.Media.isPlaying ? Core.Theme.accent : Core.Theme.textDim
+  headerTitle: "Media"
   headerSubtitle: {
-    const device = Services.Audio.hasSink ? Services.Audio.shortName(Services.Audio.sink) : "";
-    let mic = "";
     if (root._listeners.length > 0)
-      mic = `${root._listeners.join(", ")} ${root._listeners.length === 1 ? "is" : "are"} listening`;
-    else if (Services.Audio.hasSource)
-      mic = Services.Audio.micMuted ? "microphone muted" : "microphone idle";
-    return [device, mic].filter(part => part !== "").join(" · ");
+      return `${root._listeners.join(", ")} ${root._listeners.length === 1 ? "is" : "are"} listening`;
+    return Services.Audio.hasSink ? Services.Audio.shortName(Services.Audio.sink) : "No sound output";
   }
   headerSubtitleColor: root._listeners.length > 0 ? Core.Theme.error : Core.Theme.textDim
+
+  headerTools: [
+    Components.Button {
+      visible: Services.Audio.hasSink
+      icon: "speaker"
+      iconColor: Core.Theme.textDim
+      tooltipText: "Test sound"
+      onClicked: Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/audio-test-signal.oga"])
+    },
+    Components.Button {
+      icon: "settings"
+      iconColor: Core.Theme.textDim
+      tooltipText: "More settings"
+      onClicked: {
+        Quickshell.execDetached(Core.Utils.app(["pavucontrol"]));
+        root.close();
+      }
+    }
+  ]
 
   onKeyPressed: event => {
     switch (event.key) {
@@ -64,73 +79,23 @@ Components.Page {
     event.accepted = true;
   }
 
-  // === Output ===
-  ColumnLayout {
-    Layout.fillWidth: true
-    visible: Services.Audio.hasSink
-    spacing: Core.Style.spaceXS
-
-    Components.SectionLabel {
-      text: "Output"
-      inset: Core.Style.spaceXS
-    }
-
-    Components.BarSlider {
-      Layout.fillWidth: true
-      icon: Services.Audio.volumeIcon
-      iconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.text
-      iconTooltip: Services.Audio.muted ? "Unmute" : "Mute"
-      label: Services.Audio.shortName(Services.Audio.sink)
-      value: Services.Audio.volume
-      maxValue: Services.Audio.maxVolume
-      tint: Services.Audio.levelColor(Services.Audio.volume, Services.Audio.muted)
-      valueText: Services.Audio.muted ? "Muted" : `${Math.round(Services.Audio.volume * 100)}%`
-      onIconClicked: Services.Audio.toggleMute()
-      onValueUpdated: value => Services.Audio.setVolume(value)
-    }
-
-    DeviceTiles {
-      devices: Services.Audio.sinkDevices
-      current: Services.Audio.sink
-      onPicked: node => Services.Audio.setDefaultSink(node)
-    }
-  }
-
-  // === Now playing ===
+  // === What plays ===
   PlayerCard {
     Layout.fillWidth: true
     full: true
   }
 
-  // Its volume, when it has no stream of its own under Apps to set.
-  Components.BarSlider {
-    Layout.fillWidth: true
-    visible: Services.Media.hasPlayer && Services.Media.volumeSupported && Services.Media.stream === null
-    value: Services.Media.volume
-    maxValue: 1.0
-    icon: "volume-high"
-    label: Services.Media.identity
-    onValueUpdated: newValue => Services.Media.setVolume(newValue)
-  }
-
-  // === The other players ===
+  // The other players. A click moves one into the card.
   ColumnLayout {
     Layout.fillWidth: true
     visible: Services.Media.others.length > 0
     spacing: Core.Style.spaceXXS
-
-    Components.SectionLabel {
-      Layout.bottomMargin: Core.Style.spaceXXS
-      text: "Also open"
-      inset: Core.Style.spaceXS
-    }
 
     Repeater {
       model: ScriptModel {
         values: Services.Media.others
       }
 
-      // A click moves this player into the card.
       delegate: Components.HoverRow {
         id: other
 
@@ -151,7 +116,6 @@ Components.Page {
         Components.Text {
           Layout.fillWidth: true
           text: other.modelData.trackTitle || other.modelData.identity
-          weight: Core.Style.weightBold
         }
 
         Components.Text {
@@ -164,14 +128,82 @@ Components.Page {
     }
   }
 
+  // === The output and the microphone ===
+  ColumnLayout {
+    Layout.fillWidth: true
+    visible: Services.Audio.hasSink
+    spacing: Core.Style.spaceXS
+
+    Components.BarSlider {
+      Layout.fillWidth: true
+      trackHeight: Core.Style.px(48)
+      icon: Services.Audio.volumeIcon
+      iconColor: Services.Audio.muted ? Core.Theme.error : Core.Theme.text
+      iconTooltip: Services.Audio.muted ? "Unmute" : "Mute"
+      label: "Volume"
+      value: Services.Audio.volume
+      maxValue: Services.Audio.maxVolume
+      tint: Services.Audio.levelColor(Services.Audio.volume, Services.Audio.muted)
+      valueText: Services.Audio.muted ? "Muted" : `${Math.round(Services.Audio.volume * 100)}%`
+      onIconClicked: Services.Audio.toggleMute()
+      onValueUpdated: value => Services.Audio.setVolume(value)
+    }
+
+    Devices {
+      devices: Services.Audio.sinkDevices
+      current: Services.Audio.sink
+      onPicked: node => Services.Audio.setDefaultSink(node)
+    }
+  }
+
+  ColumnLayout {
+    Layout.fillWidth: true
+    visible: Services.Audio.hasSource
+    spacing: Core.Style.spaceXS
+
+    Components.BarSlider {
+      Layout.fillWidth: true
+      icon: Services.Audio.micIcon
+      iconColor: Services.Audio.micMuted ? Core.Theme.error : Core.Theme.text
+      iconTooltip: Services.Audio.micMuted ? "Unmute the microphone" : "Mute the microphone"
+      label: "Microphone"
+      value: Services.Audio.micVolume
+      tint: Services.Audio.levelColor(Services.Audio.micVolume, Services.Audio.micMuted)
+      valueText: Services.Audio.micMuted ? "Muted" : `${Math.round(Services.Audio.micVolume * 100)}%`
+      onIconClicked: Services.Audio.toggleMicMute()
+      onValueUpdated: value => Services.Audio.setMicVolume(value)
+    }
+
+    Devices {
+      devices: Services.Audio.sourceDevices
+      current: Services.Audio.source
+      onPicked: node => Services.Audio.setDefaultSource(node)
+    }
+  }
+
   // === Apps ===
   ColumnLayout {
     Layout.fillWidth: true
+    visible: fallback.visible || Services.Audio.sinkStreams.length + Services.Audio.sourceStreams.length > 0
     spacing: Core.Style.spaceXS
 
     Components.SectionLabel {
       text: "Apps"
       inset: Core.Style.spaceXS
+    }
+
+    // The player's own volume, when it has no stream here to set.
+    Components.BarSlider {
+      id: fallback
+
+      Layout.fillWidth: true
+      visible: Services.Media.hasPlayer && Services.Media.volumeSupported && Services.Media.stream === null
+      trackHeight: Core.Style.controlHeightS
+      value: Services.Media.volume
+      maxValue: 1.0
+      icon: "volume-high"
+      label: Services.Media.identity
+      onValueUpdated: newValue => Services.Media.setVolume(newValue)
     }
 
     Repeater {
@@ -191,75 +223,11 @@ Components.Page {
         recording: true
       }
     }
-
-    Components.Text {
-      Layout.fillWidth: true
-      Layout.leftMargin: Core.Style.spaceXS
-      visible: Services.Audio.sinkStreams.length === 0 && Services.Audio.sourceStreams.length === 0
-      text: "Nothing is playing"
-      color: Core.Theme.textMuted
-    }
-  }
-
-  // === Microphone ===
-  ColumnLayout {
-    Layout.fillWidth: true
-    visible: Services.Audio.hasSource
-    spacing: Core.Style.spaceXS
-
-    Components.SectionLabel {
-      text: "Microphone"
-      inset: Core.Style.spaceXS
-    }
-
-    Components.BarSlider {
-      Layout.fillWidth: true
-      icon: Services.Audio.micIcon
-      iconColor: Services.Audio.micMuted ? Core.Theme.error : Core.Theme.text
-      iconTooltip: Services.Audio.micMuted ? "Unmute the microphone" : "Mute the microphone"
-      label: Services.Audio.shortName(Services.Audio.source)
-      value: Services.Audio.micVolume
-      tint: Services.Audio.levelColor(Services.Audio.micVolume, Services.Audio.micMuted)
-      valueText: Services.Audio.micMuted ? "Muted" : `${Math.round(Services.Audio.micVolume * 100)}%`
-      onIconClicked: Services.Audio.toggleMicMute()
-      onValueUpdated: value => Services.Audio.setMicVolume(value)
-    }
-
-    DeviceTiles {
-      devices: Services.Audio.sourceDevices
-      current: Services.Audio.source
-      onPicked: node => Services.Audio.setDefaultSource(node)
-    }
-  }
-
-  RowLayout {
-    Layout.fillWidth: true
-    spacing: Core.Style.spaceS
-
-    Components.Button {
-      variant: "secondary"
-      visible: Services.Audio.hasSink
-      text: "Test sound"
-      textSize: Core.Style.fontS
-      onClicked: Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/audio-test-signal.oga"])
-    }
-
-    Components.Button {
-      variant: "secondary"
-      text: "More settings"
-      textSize: Core.Style.fontS
-      onClicked: {
-        Quickshell.execDetached(Core.Utils.app(["pavucontrol"]));
-        root.close();
-      }
-    }
-
-    Components.Spacer {}
   }
 
   // The devices to choose from, under their bar. With one device there is no choice to show.
-  component DeviceTiles: GridLayout {
-    id: tiles
+  component Devices: GridLayout {
+    id: list
 
     property var devices: []
     property var current: null
@@ -267,32 +235,55 @@ Components.Page {
     signal picked(var node)
 
     Layout.fillWidth: true
-    visible: tiles.devices.length > 1
+    visible: list.devices.length > 1
     columns: 2
-    columnSpacing: Core.Style.spaceS
-    rowSpacing: Core.Style.spaceS
+    columnSpacing: Core.Style.spaceXS
+    rowSpacing: Core.Style.spaceXS
     uniformCellWidths: true
 
     Repeater {
       model: ScriptModel {
-        values: tiles.devices
+        values: list.devices
       }
 
-      delegate: Components.Tile {
-        id: tile
+      delegate: Components.HoverRow {
+        id: device
 
         required property var modelData
         required property int index
 
-        Layout.fillWidth: true
+        readonly property bool active: list.current?.id === device.modelData.id
+        readonly property string kind: Services.Audio.deviceKind(device.modelData)
+
         // The odd one left over gets the full width.
-        Layout.columnSpan: tiles.devices.length % 2 === 1 && tile.index === tiles.devices.length - 1 ? 2 : 1
-        active: tiles.current?.id === tile.modelData.id
-        interactive: !tile.active
-        icon: Services.Audio.deviceIcon(tile.modelData)
-        label: Services.Audio.shortName(tile.modelData)
-        subtitle: Services.Audio.deviceKind(tile.modelData)
-        onClicked: tiles.picked(tile.modelData)
+        Layout.columnSpan: list.devices.length % 2 === 1 && device.index === list.devices.length - 1 ? 2 : 1
+        implicitHeight: Core.Style.controlHeightS
+        endMargin: Core.Style.spaceM
+        interactive: !device.active
+        backgroundColor: device.active ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong) : Core.Theme.cardBg
+        hoverColor: device.active ? device.backgroundColor : Core.Theme.surface
+        onClicked: list.picked(device.modelData)
+
+        Components.Icon {
+          Layout.leftMargin: Core.Style.spaceS
+          icon: Services.Audio.deviceIcon(device.modelData)
+          color: device.active ? Core.Theme.accent : Core.Theme.textDim
+        }
+
+        Components.Text {
+          Layout.fillWidth: true
+          text: Services.Audio.shortName(device.modelData)
+          size: Core.Style.fontS
+          weight: Core.Style.weightMedium
+        }
+
+        Components.Text {
+          // The battery is news; the icon says the rest.
+          visible: text !== ""
+          text: device.kind.split(", ")[1] ?? ""
+          size: Core.Style.fontXS
+          color: Core.Theme.textDim
+        }
       }
     }
   }
@@ -311,6 +302,7 @@ Components.Page {
     readonly property bool listening: app.recording && root._listeners.includes(app.name)
 
     Layout.fillWidth: true
+    trackHeight: Core.Style.controlHeightS
     icon: app.recording ? (app.muted ? "microphone-off" : "microphone") : app.muted ? "volume-mute" : Services.Audio.streamIcon(app.node)
     iconColor: app.muted || app.listening ? Core.Theme.error : Core.Theme.text
     iconTooltip: app.muted ? "Unmute" : "Mute"

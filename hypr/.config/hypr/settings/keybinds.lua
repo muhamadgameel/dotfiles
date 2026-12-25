@@ -313,7 +313,6 @@ bind("CTRL + SHIFT + Print", record("screen"), { description = "Record the scree
 -- Global shortcuts the running shell registers (hypr/README.md); SUPER+letter stays with apps.
 
 local panels = {
-	A = { "panelAudio", "Audio panel" },
 	B = { "panelBluetooth", "Bluetooth panel" },
 	D = { "toggleDnd", "Toggle do not disturb" },
 	E = { "panelSettings", "Settings panel" },

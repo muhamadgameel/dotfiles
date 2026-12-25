@@ -123,7 +123,7 @@ Components.Page {
       hasDetails: true
 
       onToggled: Services.Audio.toggleMicMute()
-      onDetailsRequested: root._openPanel("audio")
+      onDetailsRequested: root._openPanel("media")
     }
 
     Components.SmallToggle {
@@ -181,7 +181,7 @@ Components.Page {
 
       onIconClicked: Services.Audio.toggleMute()
       onValueUpdated: value => Services.Audio.setVolume(value)
-      onDetailsRequested: root._openPanel("audio")
+      onDetailsRequested: root._openPanel("media")
     }
 
     Components.BarSlider {
@@ -248,7 +248,7 @@ Components.Page {
   }
 
   // === Now playing ===
-  // Only while a player exists. Tapping the card opens the Sound page.
+  // Only while a player exists. Tapping the card opens the media panel.
   PlayerCard {
     Layout.fillWidth: true
     onClicked: root._openPanel("media")

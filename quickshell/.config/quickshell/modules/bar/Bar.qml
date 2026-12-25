@@ -33,13 +33,12 @@ Item {
   // quick settings button stands in for one that has none, or whose widget is hidden.
   function place(id) {
     const own = ({
-        audio: volume,
-        media: centreIsland.origin("media"),
+        media: volume,
         network: network,
         bluetooth: bluetooth,
         systemstats: stats,
         notifications: bell,
-        calendar: centreIsland.origin("calendar")
+        calendar: centreIsland.clock
       })[id];
     const widget = own?.visible ? own : quick;
     return {
@@ -77,7 +76,7 @@ Item {
   CentreIsland {
     id: centreIsland
 
-    x: Math.round((root.width - mainWidth) / 2)
+    screenWidth: root.width
     y: root.islandY
     onPanelRequested: panelId => root.panelRequested(panelId)
     onReminderRequested: Services.Panels.toggle("launcher", root.screen, "remind ")
@@ -121,7 +120,7 @@ Item {
     // Only while an app records.
     Widgets.Microphone {
       shown: Config.Config.barShowMicrophone && Services.Privacy.micInUse
-      onPanelRequested: root.panelRequested("audio")
+      onPanelRequested: root.panelRequested("media")
     }
 
     // === Always there ===
@@ -151,7 +150,7 @@ Item {
       id: volume
 
       shown: Config.Config.barShowVolume
-      onPanelRequested: root.panelRequested("audio")
+      onPanelRequested: root.panelRequested("media")
     }
 
     // Not while it sits on mains with nothing to report.

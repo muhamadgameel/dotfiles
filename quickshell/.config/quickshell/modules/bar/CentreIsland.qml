@@ -13,9 +13,9 @@ import "widgets" as Widgets
 * CentreIsland - the clock, and what takes its place while it matters
 *
 * A level that just changed has the island for a moment. A reminder that went off has it
-* until you are done with it; a recording, or else the music that plays, for as long as it
-* lasts. All three keep the time at their end. Beside it wait, as dots, the next reminder
-* with the time left, and the player while something else has the island or it is paused.
+* until you are done with it, and a recording for as long as it lasts; both keep the time
+* at their end. Beside it wait, as dots, the next reminder with the time left, and the
+* player. With the pointer on the player, the island opens up around it to show the track.
 *
 * Nothing in it moves by itself: an animation that runs as long as the music redraws the
 * bar at the screen's full rate.
@@ -26,37 +26,62 @@ Item {
   signal panelRequested(string panelId)
   signal reminderRequested
 
-  readonly property string lasting: Services.Reminders.due.length > 0 ? "reminder" : Services.Recorder.recording ? "recording" : root._music ? "music" : "clock"
-  readonly property string showing: Services.OSD.showing ? "level" : root.lasting
+  readonly property string lasting: Services.Reminders.due.length > 0 ? "reminder" : Services.Recorder.recording ? "recording" : "clock"
+  readonly property string showing: Services.OSD.showing ? "level" : root.peeking && Services.Media.hasPlayer ? "music" : root.lasting
 
-  // The island without its dots: this is what stands in the middle of the screen.
-  readonly property real mainWidth: main.width
+  // The island without its dots: this is what stands in the middle of the screen. What it
+  // is wider than `rest` goes to both sides, so that the dots stay where they are.
+  property real screenWidth: 0
+  x: Math.round((root.screenWidth - root.rest) / 2) + (root.rest - main.width) / 2
 
-  // What a panel grows out of.
-  function origin(id) {
-    return id === "media" && player.visible ? player : main;
-  }
-
-  function changeVolume(steps) {
-    Services.Media.setVolume(Services.Media.volume + steps * 0.05);
-  }
-
-  // A moment late both ways: a player stops between two tracks, and a page can chirp.
-  readonly property bool _playing: Config.Config.barShowMedia && Services.Media.isPlaying
-  property bool _music: root._playing
-
-  on_PlayingChanged: settle.restart()
-
-  Timer {
-    id: settle
-    interval: 800
-    onTriggered: root._music = root._playing
-  }
+  // What the calendar grows out of.
+  readonly property alias clock: main
 
   // From one dot to the next.
   readonly property int _step: Core.Style.islandHeight + Core.Style.spaceS
 
-  width: main.width + root._step * (countdown.out + player.out)
+  // The width of what lasts, also while something else has the island. The dots go by it, so
+  // that the island opens up around them.
+  property real rest: 0
+
+  Behavior on rest {
+    id: settle
+
+    enabled: root.isStep(settle.targetValue, root.rest)
+
+    Components.AnimNormal {}
+  }
+
+  // Not for a few pixels, as a figure that counts makes.
+  function isStep(to, from) {
+    return Math.abs(to - from) > Core.Style.spaceM;
+  }
+
+  // Where the dots end, from the island's left end.
+  readonly property real _dotsEnd: (main.width + root.rest) / 2 + root._step * (countdown.out + player.out)
+
+  // === The player, under the pointer ===
+  // Its button stays where it is, and the island grows both ways until it ends around it.
+  property bool peeking: false
+  readonly property real _peekWidth: root.rest + (root._step * (countdown.out + player.out) + (Services.Media.canGoNext ? Core.Style.islandHeight : 0)) * 2
+
+  HoverHandler {
+    id: over
+
+    onHoveredChanged: {
+      if (!over.hovered)
+        root.peeking = false;
+    }
+  }
+
+  // Not for a pointer on its way past.
+  Timer {
+    interval: 100
+    running: media.containsMouse
+    onTriggered: root.peeking = true
+  }
+
+  width: Math.max(main.width, root._dotsEnd)
   height: Core.Style.islandHeight
 
   // === What waits: each from behind the island ===
@@ -69,11 +94,15 @@ Item {
       Components.AnimNormal {}
     }
 
-    x: main.width - width + root._step * countdown.out
+    x: root._dotsEnd - width - root._step * player.out
     width: height
     padding: 0
-    visible: countdown.out > 0
-    opacity: countdown.out
+    visible: countdown.opacity > 0
+    opacity: root.showing === root.lasting ? countdown.out : 0
+
+    Behavior on opacity {
+      Components.AnimFast {}
+    }
 
     Widgets.Countdown {
       onClicked: root.reminderRequested()
@@ -83,26 +112,27 @@ Item {
   Island {
     id: player
 
-    property real out: Config.Config.barShowMedia && Services.Media.hasPlayer && root.lasting !== "music" ? 1 : 0
+    property real out: Config.Config.barShowMedia && Services.Media.hasPlayer ? 1 : 0
 
     Behavior on out {
       Components.AnimNormal {}
     }
 
-    x: main.width - width + root._step * (countdown.out + player.out)
-    width: height
+    x: root._dotsEnd - width
+    // From behind the island as it comes, and on it while that is around it.
+    z: player.out < 1 ? 0 : 1
     padding: 0
-    visible: player.out > 0
-    opacity: player.out
+    visible: player.opacity > 0
+    opacity: Services.OSD.showing ? 0 : player.out
 
-    Components.WheelSteps {
-      enabled: Services.Media.volumeSupported
-      onScrolled: steps => root.changeVolume(steps)
+    Behavior on opacity {
+      Components.AnimFast {}
     }
 
     Widgets.Media {
-      compact: true
-      onPanelRequested: root.panelRequested("media")
+      id: media
+
+      open: root.peeking
     }
   }
 
@@ -116,18 +146,10 @@ Item {
     padding: 0
     visible: root.showing !== "clock" || Config.Config.barShowClock
 
-    // Here and not on the track: the level that a first step shows takes the track's
-    // place, and the next step would find nothing there.
-    Components.WheelSteps {
-      enabled: root.lasting === "music" && Services.Media.volumeSupported
-      onScrolled: steps => root.changeVolume(steps)
-    }
-
-    // Not for a few pixels, as a figure that counts makes.
     Behavior on width {
       id: morph
 
-      enabled: Math.abs(morph.targetValue - main.width) > Core.Style.spaceM
+      enabled: root.isStep(morph.targetValue, main.width)
 
       Components.AnimNormal {}
     }
@@ -172,8 +194,17 @@ Item {
           Binding {
             target: main
             property: "wanted"
-            value: face.item?.implicitWidth ?? 0 // qmllint disable missing-property
+            // Even, so that both ends and the dots stay on whole pixels.
+            value: Math.ceil((face.item?.implicitWidth ?? 0) / 2) * 2 // qmllint disable missing-property
             when: face.shown && face.item !== null
+            restoreMode: Binding.RestoreNone
+          }
+
+          Binding {
+            target: root
+            property: "rest"
+            value: face.modelData === "clock" && !Config.Config.barShowClock ? 0 : main.wanted
+            when: root.lasting === face.modelData && face.shown && face.item !== null
             restoreMode: Binding.RestoreNone
           }
         }
@@ -323,24 +354,54 @@ Item {
   Component {
     id: musicFace
 
-    RowLayout {
-      spacing: 0
+    MouseArea {
+      implicitWidth: root._peekWidth
+      cursorShape: Qt.PointingHandCursor
+      onClicked: Services.Media.playPause()
 
-      Widgets.Media {
-        onPanelRequested: root.panelRequested("media")
+      RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Core.Style.spaceL
+        // The player's own button.
+        anchors.rightMargin: Core.Style.islandHeight * (Services.Media.canGoNext ? 2 : 1) + Core.Style.spaceXS
+        spacing: Core.Style.spaceXS
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: 0
+
+          Components.Text {
+            Layout.fillWidth: true
+            text: Services.Media.trackTitle || Services.Media.identity
+            size: Core.Style.fontS
+            weight: Core.Style.weightBold
+          }
+
+          Components.Text {
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: Services.Media.trackArtist
+            size: Core.Style.fontXS
+            color: Core.Theme.textDim
+          }
+        }
+
+        Widgets.BarButton {
+          visible: Services.Media.canGoPrevious
+          icon: "skip-previous"
+          tooltipText: "Previous"
+          onClicked: Services.Media.previous()
+        }
       }
 
       Widgets.BarButton {
-        icon: Services.Media.statusIcon
-        tooltipText: Services.Media.isPlaying ? "Pause" : "Play"
-        onClicked: Services.Media.playPause()
-      }
-
-      Widgets.Clock {
-        Layout.fillHeight: true
-        visible: Config.Config.barShowClock
-        brief: true
-        onCalendarRequested: root.panelRequested("calendar")
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.rightMargin: (Core.Style.islandHeight - width) / 2
+        visible: Services.Media.canGoNext
+        icon: "skip-next"
+        tooltipText: "Next"
+        onClicked: Services.Media.next()
       }
     }
   }

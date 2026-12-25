@@ -61,7 +61,7 @@ Singleton {
   // === Levels ===
   function _showLevel(device, icon) {
     // These panels already show the level, and the OSD would only cover them.
-    if (["audio", "quicksettings"].includes(Services.Panels.openPanel))
+    if (["media", "quicksettings"].includes(Services.Panels.openPanel))
       return;
 
     Services.OSD.show({
@@ -181,7 +181,7 @@ Singleton {
   readonly property var sinkDevices: root._nodes.filter(node => node.isSink && !node.isStream)
   readonly property var sourceDevices: root._nodes.filter(node => !node.isSink && !node.isStream)
   readonly property var sinkStreams: root._nodes.filter(node => node.isSink && node.isStream)
-  // Not what only listens in on a level, as the sound panel's meters do.
+  // Not what only listens in on a level, as the media panel's meters do.
   readonly property var sourceStreams: root._nodes.filter(node => !node.isSink && node.isStream && node.properties["stream.monitor"] !== "true")
 
   // Without it the volume and mute of a node never update. The defaults are named too: a

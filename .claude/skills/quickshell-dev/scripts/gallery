@@ -24,18 +24,27 @@ BAR = "Services.OSD.showing = false; Services.Recorder.recording = false; p.widt
 LEVEL = "; Services.OSD._settled = true; Services.OSD.show({ icon: 'volume-high', value: .65, maxValue: 1.5, valueText: '65%' })"
 FULLSCREEN = "Services.GameMode.fullscreenWindow = { screens: { includes: () => true } }; Services.Fake.hyprland = Object.assign({}, Services.Fake.hyprland, { activeToplevel: { title: 'Film', workspace: Services.Fake.hyprland.focusedWorkspace, wayland: Services.GameMode.fullscreenWindow } })"
 
+REMINDERS = "const at = Date.now(); Services.Reminders.now = at; Services.Reminders.pending = [{ id: 'a', text: 'Call the dentist', at: at + 1440000, set: at }, { id: 'b', text: 'Water the plants', at: at + 9000000, set: at }]"
+
+PEEK = "; if (p.islands[1].peeking === false) p.islands[1].peeking = true"
+
+# A video page: a wide still, a long title, and nothing before or after it.
+VIDEO = "; Services.Media.players = Services.Media.players.map((p, i) => Object.assign({}, p, i ? {} : { identity: 'Browser', trackTitle: 'How wooden ships were built, from the forest to the open sea', trackArtist: 'Open Sea', trackAlbum: '', trackArtUrl: p.trackArtUrl.replace('cover', 'wall1'), canGoNext: false, canGoPrevious: false, shuffleSupported: false, loopSupported: false }))"
+
 # name -> what to load, and what to set on it
 SHOTS = {
-    "quicksettings": ("panels/QuickSettingsPanel", ""), "audio": ("panels/AudioPanel", ""), "media": ("panels/MediaPanel", ""),
+    "quicksettings": ("panels/QuickSettingsPanel", ""), "media": ("panels/MediaPanel", ""), "media-video": ("panels/MediaPanel", VIDEO), "quicksettings-video": ("panels/QuickSettingsPanel", VIDEO),
     "network": ("panels/NetworkPanel", "p.listOpen = true"), "bluetooth": ("panels/BluetoothPanel", "p.pairOpen = true"),
-    "calendar": ("panels/CalendarPanel", ""), "notifications": ("panels/NotificationCenter", ""),
+    "calendar": ("panels/CalendarPanel", REMINDERS), "notifications": ("panels/NotificationCenter", REMINDERS),
     "systemstats": ("panels/SystemStatsPanel", ""), "systemstats-cpu": ("panels/SystemStatsPanel", "p.detail = 'cpu'"),
     "screenshot": ("panels/ScreenshotPanel", ""), "wallpaper": ("panels/WallpaperPanel", ""),
     "settings-look": ("panels/SettingsPanel", ""), "settings-bar": ("panels/SettingsPanel", "p.tab = 'bar'"),
     "settings-display": ("panels/SettingsPanel", "p.tab = 'display'"), "settings-system": ("panels/SettingsPanel", "p.tab = 'system'"),
     "launcher": ("panels/LauncherPanel", ""), "power": ("panels/PowerPanel", ""),
     "bar": ("bar/Bar", BAR), "bar-level": ("bar/Bar", BAR + LEVEL), "bar-recording": ("bar/Bar", BAR + "; Services.Recorder.startedAt = Date.now() - 83000; Services.Recorder.recording = true"),
-    "bar-reminder": ("bar/Bar", BAR + "; const at = Date.now(); Services.Reminders.now = at; Services.Reminders.pending = [{ text: 'Tea', at: at + 1080000, set: at - 420000 }]; Services.Reminders.due = [{ id: '9', summary: 'Call Ahmed', time: at }]"),
+    "bar-reminder": ("bar/Bar", BAR + "; const at = Date.now(); Services.Reminders.now = at; Services.Reminders.pending = [{ id: 'a', text: 'Tea', at: at + 1080000, set: at - 420000 }]; Services.Reminders.due = [{ id: '9', summary: 'Call Ahmed', time: at }]"),
+    "bar-player": ("bar/Bar", BAR + PEEK),
+    "bar-video": ("bar/Bar", BAR + VIDEO + PEEK),
     "bar-paused": ("bar/Bar", BAR + "; Services.Media.players = Services.Media.players.map(player => Object.assign({}, player, { isPlaying: false }))"), "popups": ("popups/NotificationPopups", ""),
     "osd": ("popups/OSD", FULLSCREEN + LEVEL), "password": ("popups/PasswordPrompt", ""),
 }
@@ -43,7 +52,7 @@ SHOTS = {
 MIDDLE = {"power": (760, 240), "password": (520, 420)}
 # The top of one that is mostly empty: height.
 TOP = {"popups": 320}
-PANEL_ID = {"quicksettings": "quicksettings", "network": "network", "bluetooth": "bluetooth", "media": "media", "launcher": "launcher", "power": "power", "bar": "", "bar-level": "", "bar-recording": "", "bar-paused": "", "bar-reminder": "", "popups": "", "osd": "", "password": ""}
+PANEL_ID = {"quicksettings": "quicksettings", "network": "network", "bluetooth": "bluetooth", "launcher": "launcher", "power": "power", "bar": "", "bar-level": "", "bar-recording": "", "bar-paused": "", "bar-player": "", "bar-video": "", "bar-reminder": "", "popups": "", "osd": "", "password": ""}
 
 NODE = lambda i, desc, sink, vol, props="", stream="false": f'{{ id: {i}, name: "n{i}", nickname: "", description: "{desc}", isSink: {sink}, isStream: {stream}, ready: true, audio: {{ volume: {vol}, muted: false }}, properties: ({{ {props} }}) }}'
 BT = lambda name, icon, con, paired, bat="0", has="false": f'{{ name: "{name}", deviceName: "{name}", icon: "{icon}", address: "00:00:5E:00:53:01", connected: {con}, paired: {paired}, bonded: {paired}, trusted: {paired}, pairing: false, blocked: false, batteryAvailable: {has}, battery: {bat}, state: {con} ? 1 : 0 }}'
@@ -54,7 +63,7 @@ ROW = lambda i, app, title, body, mins, more="": f'{{ id: "{i}", appName: "{app}
 DATA = {
     "Network": {"backend": "({ networks: { " + ", ".join([NET("Home", "true", 82, con="true"), NET("Studio", "true", 64), NET("Cafe Guest", "false", 71, ""), NET("Library", "false", 55), NET("Second floor", "false", 22)]) + " }, scanning: false, canScan: true, connectingTo: '', disconnectingFrom: '', forgettingNetwork: '', lastError: '', passwordRequiredFor: '', wifiEnabled: true, wifiConnected: true, wifiSSID: 'Home', wifiSignal: 82, wifiSecurity: 'WPA2', ethernetConnected: false, connectivityStatus: 'full', activeInterface: 'wlan0', activeIP: '192.0.2.24', activeGateway: '192.0.2.1', activeDNS: '192.0.2.1' })", "listOpen": "true"},
     "Bluetooth": {"adapter": "({ enabled: true, state: 1, discovering: true, devices: { values: [" + ", ".join([BT("Buds", "audio-headset", "true", "true", ".64", "true"), BT("Mouse", "input-mouse", "false", "true"), BT("Travel keyboard", "input-keyboard", "false", "false"), BT("Living room", "video-display", "false", "false")]) + "] } })"},
-    "Media": {"stream": "Audio.sinkStreams[0]", "players": "[" + ", ".join(f'{{ dbusName: "p{i}", identity: "{who}", trackTitle: "{t}", trackArtist: "{a}", trackAlbum: "{al}", trackArtUrl: "{art}", isPlaying: {p}, canControl: true, canPlay: true, canPause: true, canSeek: true, canGoNext: true, canGoPrevious: true, canRaise: true, lengthSupported: true, length: 222, position: 78, shuffleSupported: true, shuffle: false, loopSupported: true, loopState: 0, volumeSupported: true, volume: 0.8 }}' for i, who, t, a, al, art, p in ((0, "Music", "Slow Tide", "Mira Sol", "Evenings", "file://@ART@/cover.png", "true"), (1, "Browser", "How sails work", "Open Sea", "", "", "false"))) + "]", "stream": "null"},
+    "Media": {"stream": "Services.Audio.sinkStreams[0]", "players": "[" + ", ".join(f'{{ dbusName: "p{i}", identity: "{who}", trackTitle: "{t}", trackArtist: "{a}", trackAlbum: "{al}", trackArtUrl: "{art}", isPlaying: {p}, canControl: true, canPlay: true, canPause: true, canSeek: true, canGoNext: true, canGoPrevious: true, canRaise: true, lengthSupported: true, length: 222, position: 78, shuffleSupported: true, shuffle: false, loopSupported: true, loopState: 0, volumeSupported: true, volume: 0.8 }}' for i, who, t, a, al, art, p in ((0, "Music", "Slow Tide", "Mira Sol", "Evenings", "file://@ART@/cover.png", "true"), (1, "Browser", "How sails work", "Open Sea", "", "", "false"))) + "]"},
     "Audio": {"_nodes": "[]", "sink": f'({NODE(1, "Built-in Audio Analog Stereo", "true", .65)})', "source": f'({NODE(2, "Built-in Audio Analog Stereo", "false", .8)})', "hasSink": "true", "hasSource": "true", "volume": "0.65", "muted": "false", "micVolume": "0.8", "micMuted": "false",
               "sinkDevices": f'[root.sink, {NODE(3, "Buds", "true", .4, chr(34) + "device.api" + chr(34) + ": " + chr(34) + "bluez5" + chr(34))}]', "sourceDevices": "[root.source]", "sinkStreams": f'[{NODE(4, "Music", "true", 1, "\"application.name\": \"Music\"", "true")}, {NODE(5, "Browser", "true", .72, "\"application.name\": \"Browser\"", "true")}]', "sourceStreams": "[]"},
     "Notification": {"history": "[" + ", ".join([ROW(1, "Messages", "Lina", "Dinner at eight? I booked the place by the river.", 2), ROW(2, "Messages", "Lina", "Bring the photos!", 3), ROW(3, "Messages", "Adam", "The parcel arrived, I put it on your desk next to the window.", 9), ROW(4, "Build", "shop-app passed", "212 tests in 1 min 40 s", 21), ROW(5, "Updates", "12 packages are ready", "Nothing that needs a restart", 190)]) + "]", "popups": "root.history.slice(0, 3)", "seenAt": f"{NOW} - 60 * 60000", "iconColors()": "function iconColors(image) { return []; }"},
@@ -142,7 +151,9 @@ Rectangle {
   property var p: null
   property var made: null
   // A panel goes in the shell's own frame, if that is a file of its own.
+  property var players: null
   function show(file, id, set, framed) {
+    if (players) Services.Media.players = players; else players = Services.Media.players;
     if (made) made.destroy();
     p = null; Services.Fake.surface = null; Services.Panels.closeNow(); if (id) Services.Panels.open(id);
     const c = Qt.createComponent(framed ? "modules/panels/PanelFrame.qml" : "modules/" + file + ".qml");
@@ -179,7 +190,7 @@ def prepare(where, cfg, scale):
             if "/modules/" in root: t = re.sub(r"(?<![\w.])(UPower|Hyprland|DesktopEntries)\.(?=[a-z])", lambda m: f"Services.Fake.{m[1].lower()}.", t)
             if "Services.Fake" in t and " as Services" not in t: t = re.sub(r'^(import "[./]*)core" as Core', r'\g<0>\n\1services" as Services', t, count=1, flags=re.M)
             t = re.sub(r"PolkitAgent \{\n    id: agent\n  \}", "QtObject {\n    id: agent\n    property bool isActive: true\n    property var flow: Services.Fake.flow\n  }", t)
-            if f == "RoundedImage.qml": t = 'import QtQuick\nImage { property real radius: 0; fillMode: Image.PreserveAspectCrop }\n'
+            if f == "RoundedImage.qml": t = 'import QtQuick\nImage { property real radius: 0; readonly property real aspect: implicitHeight > 0 ? implicitWidth / implicitHeight : 1; fillMode: Image.PreserveAspectCrop }\n'
             if s != t: open(p, "w").write(t)
     open(f"{cfg}/Scene.qml", "w").write(SCENE); shell = open(f"{cfg}/shell.qml").read(); i = shell.index("ShellRoot {")
     open(f"{cfg}/shell.qml", "w").write('import QtQuick\nimport Quickshell\nimport Quickshell.Io\nimport "components" as Components\nimport "config" as Config\nimport "core" as Core\nimport "modules/bar" as Bar\nimport "services" as Services\nShellRoot {\n  FloatingWindow { visible: true; implicitWidth: 1920; implicitHeight: 1300; Loader { id: scene; source: "Scene.qml" } }\n  IpcHandler { target: "g"\n    function js(code: string): string { try { return String(eval(code)); } catch (e) { return `error: ${e}`; } }\n    function grab(path: string): string { const i = scene.item; i.grabToImage(r => r.saveToFile(path), Qt.size(i.width * 2, i.height * 2)); return "ok"; }\n  }\n}\n')

@@ -15,7 +15,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `services/scripts/` | The awk program behind the system monitor's app list, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
-| `modules/panels/` | The 10 panels, the frame they open in, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
+| `modules/panels/` | The 11 panels, the frame they open in, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
 | `modules/popups/` | The OSD for fullscreen windows, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |
@@ -143,8 +143,8 @@ switch. GTK 3 apps take their dark look from the `gnome-themes-extra` package.
 `qs ipc show` lists every target and function. A few examples:
 
 ```bash
-qs ipc call panel toggle audio          # audio, network, bluetooth, systemstats, notifications,
-                                        # media, calendar, power, screenshot, quicksettings,
+qs ipc call panel toggle media          # media, network, bluetooth, systemstats, notifications,
+                                        # calendar, power, screenshot, quicksettings,
                                         # wallpaper, settings, launcher
 qs ipc call panel closeNow              # no animation; hypridle calls it before locking
 qs ipc call theme set tokyo-night       # catppuccin-mocha, catppuccin-macchiato,
@@ -222,23 +222,24 @@ the network in use, and the saved ones in range would not show. A network
 with a login page gets a button that opens NetworkManager's check address in
 the browser.
 
-The Sound page is one page for sound and music; `audio` and `media` both open
-it, each under what it belongs to in the bar. It draws every volume as one bar:
-the output, each app and the microphone. The bar's icon mutes it, its name sits
-on it, and it turns amber past 100%. A thin line along an app's bar follows how
-loud it is, while the page is open. Devices show as tiles under their bar when
-there is more than one, and a tap switches. An app that records from a
-microphone gets a red bar, and the header names it. A device is called by its
-description without the profile, so "Built-in Audio Analog Stereo" reads
-"Built-in Audio". "Test sound" plays a short tone, and "More settings" opens
-pavucontrol.
+The media panel is one page for what plays and how loud it is, under the volume
+icon. At the top is the player (`modules/panels/PlayerCard.qml`, on Control
+too), on its own cover out of focus, with the track, the seek bar and the
+transport. What a player cannot do is not shown, so a video page has no next or
+previous. Every other player is listed below by what it plays, with its own play
+button, and a click on its row moves it into the card. A click on the cover
+brings the player's window forward where the app allows it.
 
-The player in it (`modules/panels/PlayerCard.qml`, on Control too) has the
-cover, the track, the transport and the seek bar. Every other player is listed
-below by what it plays, with its own play button, and a click on its row moves
-it into the card. A click on the cover brings the player's window forward where
-the app allows it. While the page is open, up and down change the volume, M
-mutes, Space plays or pauses, and the left and right arrows seek five seconds.
+Under it every volume is one bar: the output, the microphone and each app. The
+bar's icon mutes it, its name sits on it, and it turns amber past 100%. A thin
+line along an app's bar follows how loud it is, while the panel is open. Devices
+show under their bar when there is more than one, a Bluetooth one with its
+battery, and a tap switches. An app that records from a microphone gets a red
+bar, and the header names it. A device is called by its description without the
+profile, so "Built-in Audio Analog Stereo" reads "Built-in Audio". In the
+header, the speaker plays a short tone and the gear opens pavucontrol. While the
+panel is open, up and down change the volume, M mutes, Space plays or pauses,
+and the left and right arrows seek five seconds.
 
 The password prompt (`modules/popups/PasswordPrompt.qml`) is the session's
 polkit agent: it asks when an app needs more rights. polkit takes one agent per
@@ -256,16 +257,17 @@ three, and the title of the window in front. In the right one, what comes and
 goes (the tray, updates, Stay Awake, an app that records) is on the left, so the
 icons that are always there keep their place.
 
-The middle one (`modules/bar/CentreIsland.qml`) shows the date and the time,
-and gives its place to what matters more. A level that just changed, such as
-the volume, the brightness or the keyboard layout, has it for `osdDuration`. A
+The middle one (`modules/bar/CentreIsland.qml`) shows the date and the time, and
+gives its place to what matters more. A level that just changed, such as the
+volume, the brightness or the keyboard layout, has it for `osdDuration`. A
 screen recording has it until it ends, with how long it has run and a stop
-button, and music for as long as it plays; both keep the time at their end. A
-player that is paused, or that something else pushed out, waits beside it as a
-dot. A click on the track or on the dot opens the Sound page, a middle click
-plays or pauses, a right click is the next track, and the wheel changes the
-player's volume. Over a fullscreen window, which covers the bar, a level shows
-in a pop-up at the bottom.
+button, and the time at its end. Over a fullscreen window, which covers the bar,
+a level shows in a pop-up at the bottom.
+
+While a player is open, a round button beside it plays and pauses. With the
+pointer on it, the island opens up from its middle until it ends around that
+button, and shows the track in the clock's place, with previous and next where
+the player has them. It opens no panel: the player's place is the media panel.
 
 A reminder (SUPER+R) is a dot there too, with the minutes, hours or days left
 in a ring that runs down. Its tooltip names all that are waiting, and a click
@@ -313,19 +315,23 @@ hides or shows one, and the line under them says when a widget that is on
 still stays hidden. The bar's position, the night light's warmth and hours and
 the weather city are set there too.
 
-The calendar panel is a month to pick a day from: a click picks one, and the
-pointer previews one. The line under the grid says how far off that day is, and
-the grid always shows six weeks, so the panel keeps its height. The month's
-name opens the twelve months of its year, and "Today" comes back. While the
-panel is open the arrows move the picked day, Page Up and Page Down the month,
-and Home returns to today. Among the twelve months the arrows move by month and
-Enter opens one.
+The calendar opens under the clock: the day and the weather now at the top, a
+month to pick a day from on the left, and that day's weather over the reminders
+on the right. A click picks a day, and the pointer previews one. The line under
+the grid says how far off that day is, and a dot marks the days that have a
+reminder. The grid always shows six weeks, so the panel keeps its height. The
+month's name opens the twelve months of its year, and "Today" comes back. While
+the panel is open the arrows move the picked day, Page Up and Page Down the
+month, and Home returns to today. Among the twelve months the arrows move by
+month and Enter opens one. The reminders are listed soonest first: the bin on
+one, or Delete, drops it at the second press, and the plus asks the launcher for
+another.
 
-The weather shows in the tooltip of the bar's clock and in the calendar panel:
-a sentence in the header, the picked day's temperature every three hours over
-its chance of rain (the next 24 hours for today), and a tile for each of seven
-days. It is off until a city is set, and asks nothing until then. Setting one
-sends its name to open-meteo.com once, to find its coordinates; from then on
-the shell asks for the forecast by those coordinates every half hour. No key
-and no account. The city and its coordinates are kept in `settings.json`;
-delete the three `weather…` keys there to turn it off again.
+The weather shows in the tooltip of the bar's clock and in the calendar: a
+sentence at the top, the picked day's temperature every three hours over its
+chance of rain (the next 24 hours for today), and a tile for each of seven days.
+It is off until a city is set, and asks nothing until then. Setting one sends
+its name to open-meteo.com once, to find its coordinates; from then on the shell
+asks for the forecast by those coordinates every half hour. No key and no
+account. The city and its coordinates are kept in `settings.json`; delete the
+three `weather…` keys there to turn it off again.

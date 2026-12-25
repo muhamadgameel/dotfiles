@@ -11,7 +11,7 @@ import "../../services" as Services
 * Registers actions with Hyprland's global-shortcuts protocol. Bind them in
 * hypr/settings/keybinds.lua with the `global` dispatcher, e.g.
 *
-*   hl.bind(mod .. " + SHIFT + A", hl.dsp.global("quickshell:panelAudio"))
+*   hl.bind(mod .. " + SHIFT + M", hl.dsp.global("quickshell:panelMedia"))
 *
 * Unlike exec binds these reach the running shell directly, so there is no
 * process spawn and the shell can answer with its own state.
@@ -25,13 +25,12 @@ Scope {
 
   // name: [description, action]
   readonly property var shortcuts: ({
-      panelAudio: ["Toggle the sound panel", () => root.togglePanel("audio")],
+      panelMedia: ["Toggle the media panel", () => root.togglePanel("media")],
       panelNetwork: ["Toggle the network panel", () => root.togglePanel("network")],
       panelBluetooth: ["Toggle the Bluetooth panel", () => root.togglePanel("bluetooth")],
       panelSystemStats: ["Toggle the system monitor panel", () => root.togglePanel("systemstats")],
       panelNotifications: ["Toggle the notification centre", () => root.togglePanel("notifications")],
       panelQuickSettings: ["Toggle quick settings", () => root.togglePanel("quicksettings")],
-      panelMedia: ["Toggle the media panel", () => root.togglePanel("media")],
       panelCalendar: ["Toggle the calendar", () => root.togglePanel("calendar")],
       panelPower: ["Toggle the power menu", () => root.togglePanel("power")],
       panelPowerOpen: ["Open the power menu", () => Services.Panels.open("power", Targets.focusedScreen)],
