@@ -307,12 +307,9 @@ local panels = {
 	L = { "toggleNightLight", "Toggle night light" },
 	M = { "panelMedia", "Media panel" },
 	N = { "panelNotifications", "Notifications panel" },
-	P = { "panelPower", "Power panel" },
 	Q = { "panelQuickSettings", "Quick settings panel" },
 	W = { "panelNetwork", "Network panel" },
 	X = { "panelScreenshot", "Capture bar: picture, text or recording" },
-	-- No mnemonic left: every letter in "wallpaper" is taken.
-	Y = { "panelWallpaper", "Wallpaper panel" },
 }
 
 for key, panel in pairs(panels) do
@@ -386,7 +383,7 @@ bind("XF86AudioPrev", media("previous", "previous"), { locked = true, descriptio
 bind("XF86AudioStop", media("stop", "stop"), { locked = true, description = "Stop playback" })
 
 -- ── Power ────────────────────────────────────────────────────────────
--- logind ignores a short press (setup/system/etc/systemd/logind.conf.d). Off the palette, which has SUPER+SHIFT+P.
+-- logind ignores a short press (setup/system/etc/systemd/logind.conf.d). No other key opens the menu, so that none does by accident.
 -- Two input devices report the button, so it opens the panel: a toggle would open and close it at once.
 hl.bind("XF86PowerOff", hl.dsp.global("quickshell:panelPowerOpen"), { description = "Power panel" })
 
@@ -441,6 +438,7 @@ end
 
 keyless("Check for updates", "updates check")
 keyless("Clear notifications", "notifications clear")
+keyless("Power menu", "panel open power")
 keyless("Shuffle the wallpaper", "wallpaper shuffle")
 command("Restart the shell", "systemctl --user restart quickshell")
 command("Restart audio", "systemctl --user restart pipewire pipewire-pulse wireplumber")

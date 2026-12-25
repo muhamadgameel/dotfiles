@@ -269,14 +269,12 @@ under the pointer still zooms along.
 | `SUPER + SHIFT + L` | Toggle night light |
 | `SUPER + SHIFT + M` | Media panel |
 | `SUPER + SHIFT + N` | Notifications panel |
-| `SUPER + SHIFT + P` | Power panel |
 | `SUPER + SHIFT + Q` | Quick settings panel |
 | `SUPER + SHIFT + Return` | Terminal on the last tmux session |
 | `SUPER + SHIFT + S` | Send to scratchpad |
 | `SUPER + SHIFT + Tab` | Previous window in group |
 | `SUPER + SHIFT + W` | Network panel |
 | `SUPER + SHIFT + X` | Capture bar: picture, text or recording |
-| `SUPER + SHIFT + Y` | Wallpaper panel |
 | `SUPER + SHIFT + arrows` | Move window |
 | `SUPER + SHIFT + comma` | Move window to previous monitor |
 | `SUPER + SHIFT + period` | Move window to next monitor |

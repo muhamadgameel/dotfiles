@@ -10,8 +10,7 @@ import "../core" as Core
 * Wallpaper - which image is on the screen, and what else is available
 *
 * awww-daemon draws the image and shows the last one again at login; this
-* chooses it. While nothing is pinned, the timer here picks another every hour. With one
-* for each theme, a change of theme brings the one last chosen under it.
+* chooses it. While nothing is pinned, the timer here picks another every hour.
 */
 Singleton {
   id: root
@@ -29,7 +28,6 @@ Singleton {
   // The chosen one, or "" while the hourly timer picks.
   readonly property string pinned: Config.Config.wallpaper
   readonly property bool shuffling: root.pinned === ""
-  readonly property bool byTheme: Config.Config.wallpaperByTheme && !root.shuffling
   // When the hourly timer changes the picture, in ms since the epoch; 0 while one is pinned.
   property real nextAt: 0
 
@@ -56,7 +54,6 @@ Singleton {
     if (!path)
       return false;
     root._requested = path;
-    root._requestedFor = Core.Theme.name;
     root._send(path);
     return true;
   }
@@ -65,50 +62,14 @@ Singleton {
   function shuffle() {
     // A picture still on its way is not to be kept.
     root._requested = "";
-    Config.Settings.set("wallpaperByTheme", false);
     Config.Settings.set("wallpaper", "");
     Core.Logger.i("Wallpaper", "rotating every hour");
   }
 
   // Stay on the one on screen.
   function keep() {
-    Config.Settings.set("wallpaperByTheme", false);
-    root._pin(Core.Theme.name);
-  }
-
-  // One for each theme. A theme with none yet starts with the one on screen.
-  function followTheme() {
-    Config.Settings.set("wallpaperByTheme", true);
-    if (root.ofTheme(Core.Theme.name) === "" || root.ofTheme(Core.Theme.name) === root.current)
-      root._pin(Core.Theme.name);
-    else
-      root.set(root.ofTheme(Core.Theme.name));
-  }
-
-  // The one chosen under a theme, or "".
-  function ofTheme(name) {
-    return Config.Config.themeWallpapers?.[name] ?? "";
-  }
-
-  function _pin(theme) {
-    if (root.current === "")
-      return;
-    Config.Settings.set("wallpaper", root.current);
-    if (Config.Config.wallpaperByTheme)
-      Config.Settings.set("themeWallpapers", Object.assign({}, Config.Config.themeWallpapers, {
-        [theme]: root.current
-      }));
-  }
-
-  Connections {
-    target: Core.Theme
-
-    function onNameChanged() {
-      const picture = root.ofTheme(Core.Theme.name);
-      // Before awww has said what it shows, apply() sees to it.
-      if (root.byTheme && root.current !== "" && picture !== "" && picture !== root.current)
-        root.set(picture);
-    }
+    if (root.current !== "")
+      Config.Settings.set("wallpaper", root.current);
   }
 
   // Another one now. While one is pinned the new one is pinned in its place;
@@ -140,8 +101,6 @@ Singleton {
   // Set only once awww shows it, so a file that has since been moved or
   // deleted is not saved and retried at every startup.
   property string _requested: ""
-  // The theme then: it can change before awww is done.
-  property string _requestedFor: ""
   property bool _checkPin: false
   property bool _retried: false
 
@@ -206,7 +165,7 @@ Singleton {
       // Not while a later one is on its way.
       if (root._requested !== "" && !_set.running) {
         if (root.current === root._requested)
-          root._pin(root._requestedFor);
+          Config.Settings.set("wallpaper", root.current);
         else
           Core.Logger.w("Wallpaper", `awww did not take ${root._requested}`);
         root._requested = "";

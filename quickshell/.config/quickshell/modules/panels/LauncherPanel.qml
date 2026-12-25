@@ -364,7 +364,7 @@ PanelWindow {
   margins.top: Math.round((root.screen?.height ?? 1200) * 0.2)
 
   mask: Region {
-    item: frame
+    item: place
   }
 
   WlrLayershell.namespace: "quickshell-launcher-panel"
@@ -391,13 +391,21 @@ PanelWindow {
     printErrors: false
   }
 
-  Rectangle {
-    id: frame
+  // Where the frame stands once it is open, for the input region: that one takes in the
+  // frame's scale too, and would stay as small as it was on opening.
+  Item {
+    id: place
 
     x: Core.Style.snap((parent.width - width) / 2, root.devicePixelRatio)
     y: Core.Style.snap(Core.Style.spaceXXS, root.devicePixelRatio)
     width: Core.Style.snap(Core.Style.px(520), root.devicePixelRatio)
     height: Core.Style.snap(column.implicitHeight + Core.Style.spaceM * 2, root.devicePixelRatio)
+  }
+
+  Rectangle {
+    id: frame
+
+    anchors.fill: place
     opacity: root.revealed ? 1 : 0
     scale: root.revealed ? 1 : 0.94
     transformOrigin: Item.Top

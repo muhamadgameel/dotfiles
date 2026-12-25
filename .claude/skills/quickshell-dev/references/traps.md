@@ -91,11 +91,12 @@ Each of these passed the lint and looked right in the code.
   image draws as a magenta checkerboard. Test with names that exist.
 - **`ColorQuantizer` reads files only.** `palettes` in `services/Notification.qml` turns an
   `image://icon/…` address into a file's.
-- **A window's `mask: Region { item: … }` follows only that item's own place and size,** not a
-  parent that moves or a slide-in. The capture bar once took no clicks on its upper half for
-  this. Give it an item that stands still where the surface will be, as `goal` in
-  `PanelFrame.qml` and `place` in `ScreenshotPanel.qml`, and test clicks with a real pointer
-  (`nested`, in the hyprland-lua skill): QtTest's go past the mask.
+- **A window's `mask: Region { item: … }` is worked out as the item is drawn, scale and moving
+  parents included, but again only when its own place or size changes.** After a slide or a
+  zoom on opening it stays where it began: the capture bar, the settings and the launcher
+  each had edges that let clicks through. Give it an item that stands still where the
+  surface will be, as `goal` in `PanelFrame.qml` and `place` in the others, and test clicks
+  at the very edges with a real pointer (`scripts/shellrig`): QtTest's go past the mask.
 - **`ScreencopyView`** shows a live window when `captureSource` is a Wayland `Toplevel`
   (`Hyprland.toplevels` gives them as `.wayland`). Take the shape from the window's own
   size; the view's implicit size is wrong.

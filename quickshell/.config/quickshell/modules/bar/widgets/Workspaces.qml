@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Hyprland
 
 import "../../../components" as Components
-import "../../../config" as Config
 import "../../../core" as Core
 import "../../ipc" as Ipc
 
@@ -16,11 +15,7 @@ import "../../ipc" as Ipc
 * Hyprland keeps a workspace alive exactly while it has windows or focus, so
 * this is "the workspaces you are actually using".
 *
-* Set `workspaceShowEmpty` to render a fixed row of `workspaceCount` slots
-* instead, which never reflows and lets you click through to an empty
-* workspace, at the cost of permanent clutter.
-*
-* Filtered to this bar's own monitor either way. Previously every bar showed
+* Filtered to this bar's own monitor. Previously every bar showed
 * every monitor's workspaces, so an external display's workspaces appeared on
 * the laptop bar too.
 *
@@ -39,8 +34,6 @@ Item {
   implicitHeight: Core.Style.widgetSize
 
   readonly property string monitorName: screen?.name ?? ""
-
-  readonly property bool showEmpty: Config.Config.workspaceShowEmpty
 
   // Workspaces that live on this monitor, by id.
   readonly property var localWorkspaces: {
@@ -67,28 +60,8 @@ Item {
     return index * (root.slotWidth + root.gap) + (root.focusedIndex >= 0 && index > root.focusedIndex ? root.focusedWidth - root.slotWidth : 0);
   }
 
-  /**
-  * The ids to render, in ascending order.
-  */
-  readonly property var visibleIds: {
-    const ids = [];
-
-    if (root.showEmpty) {
-      for (let id = 1; id <= Config.Config.workspaceCount; id++)
-        ids.push(id);
-    }
-
-    // Keep occupied high-numbered workspaces without allocating every empty
-    // slot between workspaceCount and that id (e.g. workspace 100).
-    for (const key in root.localWorkspaces) {
-      const id = parseInt(key, 10);
-      if (!ids.includes(id))
-        ids.push(id);
-    }
-
-    ids.sort((a, b) => a - b);
-    return ids;
-  }
+  // The ids to render, in ascending order.
+  readonly property var visibleIds: Object.keys(root.localWorkspaces).map(Number).sort((a, b) => a - b)
 
   function _step(steps) {
     const next = root.visibleIds[root.visibleIds.indexOf(root.focusedId) - steps];

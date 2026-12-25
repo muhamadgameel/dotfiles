@@ -145,7 +145,7 @@ switch. GTK 3 apps take their dark look from the `gnome-themes-extra` package.
 ```bash
 qs ipc call panel toggle media          # media, network, bluetooth, systemstats, notifications,
                                         # calendar, power, screenshot, quicksettings,
-                                        # wallpaper, settings, launcher
+                                        # settings, launcher
 qs ipc call panel closeNow              # no animation; hypridle calls it before locking
 qs ipc call theme set tokyo-night       # catppuccin-mocha, catppuccin-macchiato,
                                         # catppuccin-latte, tokyo-night, tokyo-night-storm,
@@ -164,7 +164,7 @@ qs ipc call notifications toggleDnd     # critical ones still pop up
 
 Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 (`modules/ipc/Shortcuts.qml`; see [hypr/README.md](../hypr/README.md#keybinds)).
-`hyprctl globalshortcuts` lists the 24 the shell registers.
+`hyprctl globalshortcuts` lists the 21 the shell registers.
 
 Every panel works from the keyboard: Tab goes from one control to the next, Enter
 or Space clicks it, the left and right arrows move a bar such as the volume by
@@ -182,7 +182,7 @@ where a chevron opens the full panel, and small ones for the microphone, Stay
 Awake, Game Mode and Battery Protect, whose tooltips say how each stands. Under
 them are the volume, the screen's brightness and, while the night light is on,
 its warmth; the power mode; the player; and the day and the battery beside the
-settings, wallpaper, screenshot, lock and power buttons.
+settings, screenshot, lock and power buttons.
 
 The notification panel lists what arrived, one stack of cards per app: urgent
 ones on top until removed, then New, since the panel was last closed, and
@@ -340,12 +340,12 @@ and move it to the trash. One that went to the clipboard says "Copied". The next
 picture waits until the island has closed, so it is never in one.
 
 The settings have a window of their own, with their sections at the side: Look,
-Wallpaper, Bar, Display, Notifications, Weather and calendar, and Network.
-Typing finds a setting in any of them, by its name or a word for it, and shows
-the control itself. In the box the up and down arrows change section, and Enter
-goes to its first control; Escape empties the box, then closes the window.
-SUPER+SHIFT+E opens it on Look and SUPER+SHIFT+Y on Wallpaper. Every setting is
-a line in `entries` in `modules/panels/SettingsPanel.qml`.
+Wallpaper, Bar, Display, Weather and calendar, and Network. Typing finds a
+setting in any of them, by its name or a word for it, and shows the control
+itself. In the box the up and down arrows change section, and Enter goes to its
+first control; Escape empties the box, then closes the window. SUPER+SHIFT+E
+opens it. Every setting is a line in `entries` in
+`modules/panels/SettingsPanel.qml`.
 
 Corners and Motion in Look go for the windows and the lock screen's field as well
 (motion for the windows only), through `services/ThemeSync.qml`. "Less" halves
@@ -354,11 +354,9 @@ to animate while motion is off.
 
 Wallpaper shows the pictures of the folder and names the one on screen. A click
 shows and keeps one, "Every hour" changes it by itself, and "Next" is another
-one now. "With the theme" keeps the picture last chosen under each theme and
-brings it back with that theme. The arrows move over the pictures, Enter shows
-one and N is Next. In Bar the widgets are tiles in bar order: a click hides or
-shows one, and the line over them says when a widget that is on still stays
-hidden.
+one now. The arrows move over the pictures, Enter shows one and N is Next. In
+Bar the widgets are tiles in bar order: a click hides or shows one, and the
+line over them says when a widget that is on still stays hidden.
 
 The calendar opens under the clock: the day and the weather now at the top, a
 month to pick a day from on the left, and that day's weather over the reminders

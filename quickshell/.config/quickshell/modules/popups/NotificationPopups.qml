@@ -71,7 +71,7 @@ Variants {
       // the stack slides inside it, which needs no compositor round trip. The power
       // menu is in the middle of the screen, so nothing moves for it.
       readonly property int fullWidth: notifWindow.screen?.width ?? 0
-      readonly property bool besidePanel: !["", "power", "launcher"].includes(Services.Panels.openPanel) && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData) && Services.Panels.openPanelRight > fullWidth - Core.Style.spaceM - notifWidth
+      readonly property bool besidePanel: Services.Panels.openPanel !== "" && !Services.Panels.ownWindow.includes(Services.Panels.openPanel) && Services.Panels.isOpen(Services.Panels.openPanel, root.modelData) && Services.Panels.openPanelRight > fullWidth - Core.Style.spaceM - notifWidth
       readonly property int panelShift: Math.min(notifWindow.widestShift, fullWidth - Services.Panels.openPanelLeft)
       readonly property int widestShift: Core.Style.panelWidthWide + Core.Style.elevationRoom(2) + Core.Style.spaceM
 

@@ -87,9 +87,6 @@ Singleton {
   // See services/Wallpaper.qml.
   readonly property string wallpaper: Settings.get("wallpaper", "")
   readonly property string wallpaperDirectory: Settings.get("wallpaperDirectory", `${Quickshell.env("HOME")}/Pictures/Wallpapers`)
-  // With wallpaperByTheme, wallpaper is the picture last chosen under each theme: { name: path }.
-  readonly property bool wallpaperByTheme: Settings.get("wallpaperByTheme", false)
-  readonly property var themeWallpapers: Settings.get("themeWallpapers", {})
   // An awww transition type; `awww img --help` lists them.
   readonly property string wallpaperTransition: Settings.get("wallpaperTransition", "fade")
 
@@ -150,16 +147,6 @@ Singleton {
   readonly property bool gameHoldPopups: Settings.get("gameHoldPopups", true)
   readonly property bool gameOverlay: Settings.get("gameOverlay", false)
   readonly property bool gameCooling: Settings.get("gameCooling", false)
-
-  // === Workspaces ===
-  // By default the bar shows only the workspaces that exist on its monitor -
-  // Hyprland keeps one alive while it has windows or focus. Turn this on to get
-  // a fixed row of workspaceCount slots instead, which never reflows but is
-  // permanently there.
-  readonly property bool workspaceShowEmpty: Settings.get("workspaceShowEmpty", false)
-
-  // Slot count for the fixed row above; ignored unless workspaceShowEmpty.
-  readonly property int workspaceCount: Settings.get("workspaceCount", 5)
 
   // === Calendar ===
   // The day a week starts on, as JavaScript counts them: 0 is Sunday, 6 Saturday.

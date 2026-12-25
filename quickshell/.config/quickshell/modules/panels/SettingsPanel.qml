@@ -21,9 +21,7 @@ import "../../services" as Services
 PanelWindow {
   id: root
 
-  // The one of its two ids that opened it: "wallpaper" starts on that section.
-  property string panelId: ""
-  readonly property bool isOpen: Services.Panels.isOpen(root.panelId, Services.Panels.targetScreen)
+  readonly property bool isOpen: Services.Panels.isOpen("settings", Services.Panels.targetScreen)
 
   property string section: "look"
   readonly property string query: search.text.trim().toLowerCase()
@@ -33,7 +31,6 @@ PanelWindow {
       wallpaper: ["Wallpaper", "image"],
       bar: ["Bar", "layers"],
       display: ["Display", "monitor"],
-      notifications: ["Notifications", "bell"],
       calendar: ["Weather and calendar", "cloud-sun"],
       network: ["Network", "network"]
     })
@@ -48,21 +45,18 @@ PanelWindow {
       corners: ["look", "Corners", "round square windows", [["square", "Square"], ["soft", "Soft"], ["rounded", "Rounded"]]],
       motion: ["look", "Motion", "animations effects move speed", [["none", "None"], ["less", "Less"], ["full", "Full"]]],
       shadowsEnabled: ["look", "Shadows", ""],
-      wallpaperMode: ["wallpaper", "Change it", "picture background keep hour shuffle theme", wallpaperMode],
+      wallpaperMode: ["wallpaper", "Change it", "picture background keep hour shuffle", wallpaperMode],
       wallpaperTransition: ["wallpaper", "How it changes", "picture background transition animation", ["none", "fade", "wipe", "wave", "grow", "random"].map(type => [type, type.charAt(0).toUpperCase() + type.slice(1)])],
       pictures: ["wallpaper", "", "pictures background photo folder", pictures],
       barPosition: ["bar", "Position", "top bottom", [["top", "Top"], ["bottom", "Bottom"]]],
       widgets: ["bar", "", "widgets icons hide show clock tray battery volume", widgets],
       barClockShowSeconds: ["bar", "Seconds on the clock", "time"],
-      workspaceShowEmpty: ["bar", "Empty workspaces", "show"],
       osdEnabled: ["bar", "Volume and brightness as they change", "level pop-up osd"],
       nightLight: ["display", "Night light", "warm orange blue screen"],
       nightLightTemperature: ["display", "Warmth", "night light temperature orange", warmth],
       nightLightAuto: ["display", "Night light on a schedule", "time hours evening"],
       nightLightHours: ["display", "From and until", "night light schedule time hours", hours],
       lowRefreshOnBattery: ["display", `${Config.Config.batteryRefreshRate} Hz on battery`, "refresh rate power screen"],
-      doNotDisturb: ["notifications", "Do not disturb", "quiet pop-ups messages", quiet],
-      gameHoldPopups: ["notifications", "Hold pop-ups while playing", "games quiet messages"],
       weatherCity: ["calendar", "City", "weather place temperature", city],
       calendarWeekStart: ["calendar", "Week starts", "first day calendar", [[6, "Saturday"], [0, "Sunday"], [1, "Monday"]]],
       networkBackend: ["network", "Network backend", "wi-fi wifi nmcli native", [["native", "Native", "Quickshell's own NetworkManager client"], ["nmcli", "nmcli", "The nmcli program"]]]
@@ -89,8 +83,6 @@ PanelWindow {
         return "held off by game mode";
       return !light.enabled && light.scheduled ? `on from ${root.clock(Config.Config.nightLightStart)}` : "";
     case "wallpaperMode":
-      if (Services.Wallpaper.byTheme && Services.Wallpaper.ofTheme(Core.Theme.name) === "")
-        return `pick one for ${Core.Themes.label(Core.Theme.name)}`;
       if (!Services.Wallpaper.shuffling)
         return "";
       // The clock ticks once a minute, so right after a change this would read 61.
@@ -127,9 +119,6 @@ PanelWindow {
   }
 
   Component.onCompleted: {
-    root.panelId = Services.Panels.rootPanel;
-    if (root.panelId === "wallpaper")
-      root.section = "wallpaper";
     Qt.callLater(root._show);
     search.forceActiveFocus();
   }
@@ -146,17 +135,15 @@ PanelWindow {
   color: Core.Theme.transparent
 
   onVisibleChanged: {
-    if (visible)
-      return;
-    const id = root.panelId;
-    Qt.callLater(() => Services.Panels.release(id));
+    if (!visible)
+      Qt.callLater(() => Services.Panels.release("settings"));
   }
 
   implicitWidth: Math.min(Core.Style.px(1040), (root.screen?.width ?? 1920) - Core.Style.spaceXL * 2) + root.inset * 2
   implicitHeight: Math.min(Core.Style.px(700), (root.screen?.height ?? 1200) - Core.Style.barHeight * 2 - Core.Style.spaceXL) + root.inset * 2
 
   mask: Region {
-    item: frame
+    item: place
   }
 
   WlrLayershell.namespace: "quickshell-settings-panel"
@@ -171,11 +158,19 @@ PanelWindow {
     opacity: frame.opacity
   }
 
-  Rectangle {
-    id: frame
+  // Where the window stands once it is open, for the input region: that one takes in the
+  // frame's scale too, and would stay as small as it was on opening.
+  Item {
+    id: place
 
     anchors.fill: parent
     anchors.margins: root.inset
+  }
+
+  Rectangle {
+    id: frame
+
+    anchors.fill: place
     opacity: Math.min(1, root.shown * 1.8)
     scale: 0.94 + 0.06 * root.shown
     radius: Core.Style.radiusL
@@ -470,10 +465,6 @@ PanelWindow {
     WallpaperGrid {
       room: scroll.room
       screen: root.screen
-      Component.onCompleted: {
-        if (root.panelId === "wallpaper" && root.query === "")
-          Qt.callLater(focusGrid);
-      }
     }
   }
 
@@ -481,7 +472,7 @@ PanelWindow {
     id: wallpaperMode
 
     Components.Segmented {
-      implicitWidth: Core.Style.px(400)
+      implicitWidth: Core.Style.px(300)
       color: Core.Theme.transparent
       choices: [
         {
@@ -491,19 +482,10 @@ PanelWindow {
         {
           value: "hour",
           label: "Every hour"
-        },
-        {
-          value: "theme",
-          label: "With the theme",
-          tip: "The picture last chosen under each theme comes back with it"
         }
       ]
-      current: Services.Wallpaper.shuffling ? "hour" : Services.Wallpaper.byTheme ? "theme" : "keep"
-      onChosen: value => ({
-            keep: Services.Wallpaper.keep,
-            hour: Services.Wallpaper.shuffle,
-            theme: Services.Wallpaper.followTheme
-          })[value]()
+      current: Services.Wallpaper.shuffling ? "hour" : "keep"
+      onChosen: value => value === "keep" ? Services.Wallpaper.keep() : Services.Wallpaper.shuffle()
     }
   }
 
@@ -539,16 +521,6 @@ PanelWindow {
         time: Config.Config.nightLightEnd
         onStepped: time => Config.Settings.set("nightLightEnd", time)
       }
-    }
-  }
-
-  Component {
-    id: quiet
-
-    Components.Toggle {
-      Layout.rightMargin: Core.Style.spaceM
-      checked: Config.Config.doNotDisturb
-      onToggled: on => Config.Config.setDoNotDisturb(on)
     }
   }
 

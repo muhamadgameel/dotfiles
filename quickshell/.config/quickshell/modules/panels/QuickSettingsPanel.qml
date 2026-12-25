@@ -284,12 +284,6 @@ Components.Page {
     }
 
     PanelButton {
-      icon: "image"
-      tooltipText: "Change the wallpaper"
-      onClicked: root._openPanel("wallpaper")
-    }
-
-    PanelButton {
       icon: "camera"
       tooltipText: "Take a screenshot"
       onClicked: root._openPanel("screenshot")

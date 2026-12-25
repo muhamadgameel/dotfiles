@@ -37,10 +37,6 @@ ColumnLayout {
     return name.charAt(0).toUpperCase() + name.slice(1);
   }
 
-  function focusGrid() {
-    grid.forceActiveFocus(Qt.TabFocusReason);
-  }
-
   Component.onCompleted: Services.Wallpaper.refresh()
 
   spacing: Core.Style.spaceS
