@@ -90,7 +90,7 @@ Rectangle {
       color: Core.Theme.textMuted
       font.family: Core.Style.fontFamily
       font.pixelSize: Core.Style.fontM
-      visible: !textInput.text && !textInput.activeFocus
+      visible: !textInput.text
     }
   }
 

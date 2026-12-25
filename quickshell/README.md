@@ -15,7 +15,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `services/scripts/` | The awk programs behind the System panel's app and dev server lists, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
-| `modules/panels/` | The panels, the frame they open in, and three with a window of their own: the launcher, the capture bar, and the power menu, a row in the middle of the screen with one key per action. |
+| `modules/panels/` | The panels, the frame they open in, and four with a window of their own: the launcher, the settings, the capture bar, and the power menu, a row in the middle of the screen with one key per action. |
 | `modules/popups/` | The OSD for fullscreen windows, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |
@@ -339,17 +339,19 @@ it puts the file in another window, and beside it are copy, draw, open its folde
 and move it to the trash. One that went to the clipboard says "Copied". The next
 picture waits until the island has closed, so it is never in one.
 
-The wallpaper panel names the picture on screen and says when the next one
-comes. The card at its top shows the picture under the pointer at a larger
-size, with "Next" for another one now and one control for keeping a picture
-or changing it every hour. While the panel is open the arrows move over the
-grid, Enter shows the picture and N is Next.
+The settings have a window of their own, with their sections at the side: Look,
+Wallpaper, Bar, Display, Notifications, Weather and calendar, and Network.
+Typing finds a setting in any of them, by its name or a word for it, and shows
+the control itself. In the box the up and down arrows change section, and Enter
+goes to its first control; Escape empties the box, then closes the window.
+SUPER+SHIFT+E opens it on Look and SUPER+SHIFT+Y on Wallpaper. Every setting is
+a line in `entries` in `modules/panels/SettingsPanel.qml`.
 
-The settings panel has four tabs, Look, Bar, Display and System, and the left
-and right arrows change tab. The bar's widgets are tiles in bar order: a click
-hides or shows one, and the line under them says when a widget that is on
-still stays hidden. The bar's position, the night light's warmth and hours and
-the weather city are set there too.
+Wallpaper shows the pictures of the folder and names the one on screen. A click
+shows and keeps one, "Every hour" changes it by itself, and "Next" is another
+one now. The arrows move over the pictures, Enter shows one and N is Next. In
+Bar the widgets are tiles in bar order: a click hides or shows one, and the line
+over them says when a widget that is on still stays hidden.
 
 The calendar opens under the clock: the day and the weather now at the top, a
 month to pick a day from on the left, and that day's weather over the reminders

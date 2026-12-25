@@ -31,14 +31,14 @@ Singleton {
       power: "PowerPanel",
       screenshot: "ScreenshotPanel",
       quicksettings: "QuickSettingsPanel",
-      wallpaper: "WallpaperPanel",
       settings: "SettingsPanel",
+      wallpaper: "SettingsPanel",
       launcher: "LauncherPanel"
     })
   readonly property var ids: Object.keys(root.files)
 
   // These have a window of their own. The others are pages of a PanelFrame.
-  readonly property var ownWindow: ["power", "launcher", "screenshot"]
+  readonly property var ownWindow: ["power", "launcher", "screenshot", "settings", "wallpaper"]
 
   // These are pages of another one, which is a step back from them however they opened.
   readonly property var pageOf: ({
