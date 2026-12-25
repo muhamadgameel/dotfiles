@@ -45,9 +45,10 @@ PanelWindow {
   readonly property var entries: ({
       theme: ["look", "", "theme colours colors palette dark light", themes],
       uiScale: ["look", "Size", "text font scale zoom bigger smaller", [0.9, 1.0, 1.1, 1.25, 1.5].map(scale => [scale, `${Math.round(scale * 100)}%`])],
-      animationsEnabled: ["look", "Animations", "motion"],
+      corners: ["look", "Corners", "round square windows", [["square", "Square"], ["soft", "Soft"], ["rounded", "Rounded"]]],
+      motion: ["look", "Motion", "animations effects move speed", [["none", "None"], ["less", "Less"], ["full", "Full"]]],
       shadowsEnabled: ["look", "Shadows", ""],
-      wallpaperMode: ["wallpaper", "Change it", "picture background keep hour shuffle", wallpaperMode],
+      wallpaperMode: ["wallpaper", "Change it", "picture background keep hour shuffle theme", wallpaperMode],
       wallpaperTransition: ["wallpaper", "How it changes", "picture background transition animation", ["none", "fade", "wipe", "wave", "grow", "random"].map(type => [type, type.charAt(0).toUpperCase() + type.slice(1)])],
       pictures: ["wallpaper", "", "pictures background photo folder", pictures],
       barPosition: ["bar", "Position", "top bottom", [["top", "Top"], ["bottom", "Bottom"]]],
@@ -88,6 +89,8 @@ PanelWindow {
         return "held off by game mode";
       return !light.enabled && light.scheduled ? `on from ${root.clock(Config.Config.nightLightStart)}` : "";
     case "wallpaperMode":
+      if (Services.Wallpaper.byTheme && Services.Wallpaper.ofTheme(Core.Theme.name) === "")
+        return `pick one for ${Core.Themes.label(Core.Theme.name)}`;
       if (!Services.Wallpaper.shuffling)
         return "";
       // The clock ticks once a minute, so right after a change this would read 61.
@@ -478,7 +481,7 @@ PanelWindow {
     id: wallpaperMode
 
     Components.Segmented {
-      implicitWidth: Core.Style.px(300)
+      implicitWidth: Core.Style.px(400)
       color: Core.Theme.transparent
       choices: [
         {
@@ -488,10 +491,19 @@ PanelWindow {
         {
           value: "hour",
           label: "Every hour"
+        },
+        {
+          value: "theme",
+          label: "With the theme",
+          tip: "The picture last chosen under each theme comes back with it"
         }
       ]
-      current: Services.Wallpaper.shuffling ? "hour" : "keep"
-      onChosen: value => value === "keep" ? Services.Wallpaper.keep() : Services.Wallpaper.shuffle()
+      current: Services.Wallpaper.shuffling ? "hour" : Services.Wallpaper.byTheme ? "theme" : "keep"
+      onChosen: value => ({
+            keep: Services.Wallpaper.keep,
+            hour: Services.Wallpaper.shuffle,
+            theme: Services.Wallpaper.followTheme
+          })[value]()
     }
   }
 

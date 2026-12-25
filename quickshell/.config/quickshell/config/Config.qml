@@ -21,7 +21,6 @@ Singleton {
   id: root
 
   // === Feature Toggles ===
-  readonly property bool animationsEnabled: Settings.get("animationsEnabled", true)
   readonly property bool shadowsEnabled: Settings.get("shadowsEnabled", true)
   readonly property bool debugMode: Settings.get("debugMode", false)
 
@@ -50,6 +49,11 @@ Singleton {
   readonly property real uiScale: Core.Utils.clamp(Settings.get("uiScale", 1.0), 0.5, 2.0)
 
   readonly property string fontFamily: Settings.get("fontFamily", "Roboto")
+
+  // "square", "soft" or "rounded", and "none", "less" or "full". services/ThemeSync.qml
+  // hands both to Hyprland too.
+  readonly property string corners: Settings.get("corners", "rounded")
+  readonly property string motion: Settings.get("motion", "full")
 
   // Opacity of surfaces drawn over windows: the panels and the OSD. Kept high
   // because they carry text over whatever is open - at 0.90, white text in a
@@ -83,6 +87,9 @@ Singleton {
   // See services/Wallpaper.qml.
   readonly property string wallpaper: Settings.get("wallpaper", "")
   readonly property string wallpaperDirectory: Settings.get("wallpaperDirectory", `${Quickshell.env("HOME")}/Pictures/Wallpapers`)
+  // With wallpaperByTheme, wallpaper is the picture last chosen under each theme: { name: path }.
+  readonly property bool wallpaperByTheme: Settings.get("wallpaperByTheme", false)
+  readonly property var themeWallpapers: Settings.get("themeWallpapers", {})
   // An awww transition type; `awww img --help` lists them.
   readonly property string wallpaperTransition: Settings.get("wallpaperTransition", "fade")
 

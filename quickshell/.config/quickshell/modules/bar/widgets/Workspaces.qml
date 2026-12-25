@@ -140,7 +140,7 @@ Item {
         x: root._x(slot.index)
         width: slot.index === root.focusedIndex ? root.focusedWidth : root.slotWidth
         height: Core.Style.widgetSize
-        radius: height / 2
+        radius: Core.Style.pill(height)
 
         interactive: true
 
@@ -213,7 +213,7 @@ Item {
     x: root._x(Math.max(0, root.focusedIndex))
     width: root.focusedWidth
     height: Core.Style.widgetSize
-    radius: height / 2
+    radius: Core.Style.pill(height)
     color: Core.Theme.accent
 
     Behavior on x {

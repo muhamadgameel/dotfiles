@@ -347,11 +347,18 @@ goes to its first control; Escape empties the box, then closes the window.
 SUPER+SHIFT+E opens it on Look and SUPER+SHIFT+Y on Wallpaper. Every setting is
 a line in `entries` in `modules/panels/SettingsPanel.qml`.
 
+Corners and Motion in Look go for the windows and the lock screen's field as well
+(motion for the windows only), through `services/ThemeSync.qml`. "Less" halves
+the shell's durations and stops what pulses. GTK apps and browsers are asked not
+to animate while motion is off.
+
 Wallpaper shows the pictures of the folder and names the one on screen. A click
 shows and keeps one, "Every hour" changes it by itself, and "Next" is another
-one now. The arrows move over the pictures, Enter shows one and N is Next. In
-Bar the widgets are tiles in bar order: a click hides or shows one, and the line
-over them says when a widget that is on still stays hidden.
+one now. "With the theme" keeps the picture last chosen under each theme and
+brings it back with that theme. The arrows move over the pictures, Enter shows
+one and N is Next. In Bar the widgets are tiles in bar order: a click hides or
+shows one, and the line over them says when a widget that is on still stays
+hidden.
 
 The calendar opens under the clock: the day and the weather now at the top, a
 month to pick a day from on the left, and that day's weather over the reminders

@@ -8,29 +8,52 @@ hl.curve("easeOutCubic", { type = "bezier", points = { { 0.33, 1 }, { 0.68, 1 } 
 hl.curve("easy", { type = "spring", mass = 1, stiffness = 238.1191, damping = 24.21279333 })
 
 -- ── Animation leaves ─────────────────────────────────────────────────
-hl.animation({ leaf = "global", enabled = true, speed = 4, bezier = "smooth" })
+local leaves = {
+	{ leaf = "global", speed = 4, bezier = "smooth" },
 
--- Windows
-hl.animation({ leaf = "windows", enabled = true, speed = 4, spring = "easy", style = "popin 80%" })
-hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.5, bezier = "easeOutQuint", style = "popin 80%" })
-hl.animation({ leaf = "windowsMove", enabled = true, speed = 3, spring = "easy" })
+	-- Windows
+	{ leaf = "windows", speed = 4, spring = "easy", style = "popin 80%" },
+	{ leaf = "windowsOut", speed = 1.5, bezier = "easeOutQuint", style = "popin 80%" },
+	{ leaf = "windowsMove", speed = 3, spring = "easy" },
 
--- Fades
-hl.animation({ leaf = "fade", enabled = true, speed = 2, bezier = "easeOutCubic" })
-hl.animation({ leaf = "fadeIn", enabled = true, speed = 3, bezier = "easeOutExpo" })
-hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.5, bezier = "linear" })
+	-- Fades
+	{ leaf = "fade", speed = 2, bezier = "easeOutCubic" },
+	{ leaf = "fadeIn", speed = 3, bezier = "easeOutExpo" },
+	{ leaf = "fadeOut", speed = 1.5, bezier = "linear" },
 
--- Borders
-hl.animation({ leaf = "border", enabled = true, speed = 3, bezier = "easeOutQuint" })
+	-- Borders
+	{ leaf = "border", speed = 3, bezier = "easeOutQuint" },
 
--- Workspaces
-hl.animation({ leaf = "workspaces", enabled = true, speed = 2.5, bezier = "easeOutExpo", style = "slide" })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, bezier = "easeOutExpo", style = "slidevert" })
+	-- Workspaces
+	{ leaf = "workspaces", speed = 2.5, bezier = "easeOutExpo", style = "slide" },
+	{ leaf = "specialWorkspace", speed = 4, bezier = "easeOutExpo", style = "slidevert" },
 
--- Layers (bar, launcher, notifications)
-hl.animation({ leaf = "layers", enabled = true, speed = 3, bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersIn", enabled = true, speed = 3, bezier = "easeOutExpo", style = "fade" })
-hl.animation({ leaf = "layersOut", enabled = true, speed = 2, bezier = "linear", style = "fade" })
+	-- Layers (bar, launcher, notifications)
+	{ leaf = "layers", speed = 3, bezier = "easeOutQuint", style = "fade" },
+	{ leaf = "layersIn", speed = 3, bezier = "easeOutExpo", style = "fade" },
+	{ leaf = "layersOut", speed = 2, bezier = "linear", style = "fade" },
 
--- Night light: the colour change when hyprsunset sets a temperature
-hl.animation({ leaf = "__internal_fadeCTM", enabled = true, speed = 10, bezier = "linear" })
+	-- Night light: the colour change when hyprsunset sets a temperature
+	{ leaf = "__internal_fadeCTM", speed = 10, bezier = "linear" },
+}
+
+-- "none", "less", which is half as long and does not bounce, or "full". The shell's ThemeSync calls it
+-- through hyprctl eval when the setting changes.
+local function move(motion)
+	hl.config({ animations = { enabled = motion ~= "none" } })
+	for _, leaf in ipairs(leaves) do
+		local less = motion == "less"
+		hl.animation({
+			leaf = leaf.leaf,
+			enabled = true,
+			speed = less and leaf.speed / 2 or leaf.speed,
+			bezier = less and leaf.spring and "easeOutQuint" or leaf.bezier,
+			spring = not less and leaf.spring or nil,
+			style = leaf.style,
+		})
+	end
+end
+
+move(require("settings.theme").colors.motion)
+
+return { move = move }

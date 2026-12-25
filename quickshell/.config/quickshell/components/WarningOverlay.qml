@@ -34,7 +34,7 @@ Rectangle {
   property int duration: Core.Style.animSlow * 2
   property int pulseLoops: 3
 
-  readonly property bool shouldPulse: root.active && root.visible && Core.Style.motionEnabled
+  readonly property bool shouldPulse: root.active && root.visible && Core.Style.pulseEnabled
 
   // === Appearance ===
   anchors.fill: parent

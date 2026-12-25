@@ -32,7 +32,7 @@ Components.Button {
   Behavior on implicitWidth {
     Components.AnimFast {}
   }
-  radius: height / 2
+  radius: Core.Style.pill(height)
 
   Components.StatusDot {
     id: statusDot

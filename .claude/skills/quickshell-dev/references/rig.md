@@ -110,6 +110,9 @@ not from the code.
 
 ## A real panel, out of sight
 
+For the bar and the panels with made-up data, real clicks and drags included, use
+`scripts/shellrig`; its header has an example. For a panel over its real services:
+
 On a headless output (the hyprland-lua skill,
 "A screen nobody sees"), start the rig with `QSRIG_PLATFORM=wayland`, put a
 `PanelFrame` with the panel's id as `first` in `Scene.qml` and call
@@ -125,7 +128,7 @@ never put one in the repo, which is public.
   thumbnail is an empty box.
 - **It can sit idle until the next event.** A `Timer` started over `qs ipc` may never fire,
   animations crawl and a `grab` is written late: wake it with a few
-  `qsrig call <rig> js 1`. For logic, set `animationsEnabled` to false in the rig and do
+  `qsrig call <rig> js 1`. For logic, set `motion` to "none" in the rig and do
   the timer's work from a scene function.
 - **A service made by a `js` call after a reload starts fresh:** `PersistentProperties`
   restore only into objects built with the shell. To test what survives a reload, create

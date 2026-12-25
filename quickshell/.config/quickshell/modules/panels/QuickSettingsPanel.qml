@@ -319,7 +319,7 @@ Components.Page {
   component PanelButton: Components.Button {
     implicitWidth: Core.Style.px(32)
     implicitHeight: Core.Style.px(32)
-    radius: height / 2
+    radius: Core.Style.pill(height)
     variant: "secondary"
   }
 }

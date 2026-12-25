@@ -41,7 +41,7 @@ MouseArea {
     anchors.margins: Core.Style.px(3)
     source: Services.Media.trackArtUrl
     sourceSize: Qt.size(width * 2, height * 2)
-    radius: width / 2
+    radius: Core.Style.pill(height)
     opacity: Core.Style.opacityDisabled
   }
 

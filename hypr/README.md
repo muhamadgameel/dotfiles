@@ -337,6 +337,11 @@ broken file leaves the defaults in place. The running compositor changes at
 once: ThemeSync hands the same colours to `paint()` in `settings/look.lua`,
 which sets the borders and the groupbar together.
 
+The corners and the amount of motion come the same way, from Look in the shell's
+settings: `rounding` through `paint()`, and `motion` through `move()` in
+`settings/animations.lua`. "Less" halves every speed there and takes the bounce
+out of windows; "none" turns animations off.
+
 ## Wallpapers
 
 awww draws the wallpaper and the shell chooses it from `~/Pictures/Wallpapers`:

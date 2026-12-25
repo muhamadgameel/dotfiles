@@ -67,7 +67,7 @@ RowLayout {
 
       Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Core.Style.pill(height)
         // Fades from surfaceHover at zero alpha, not from transparent black,
         // which darkened mid-fade. See Theme.transparentOf.
         color: mouse.containsMouse ? Core.Theme.surfaceHover : Core.Theme.transparentOf(Core.Theme.surfaceHover)

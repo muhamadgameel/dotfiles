@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""shellrig - the shell's own bar and panels in a hidden session, with a pointer nobody owns
+
+`gallery`'s stand-in services inside the hyprland-lua skill's `nested`: real windows, real
+layout, clicks and drags, and nothing of the owner's behind them.
+
+  from importlib.machinery import SourceFileLoader
+  rig = SourceFileLoader("shellrig", ".claude/skills/quickshell-dev/scripts/shellrig").load_module()
+  with rig.nested.Nested() as n:
+      s = rig.Shell(n, out="<scratch>/new", src="quickshell/.config/quickshell", real=["Screenshot"], shims=["swappy"])
+      s.js("Services.Panels.open('settings', Quickshell.screens[0])")   # any one expression
+      s.tap("c.text === 'Bottom'"); s.said()                            # a real click; what the shims were told
+      s.cpu(), s.memory(), s.warnings(); n.shot("out.png"); s.stop()
+
+`real` are the services to keep as they are; the others are stand-ins. A shim is a program
+that only logs its arguments. In `js`, `find(item, test)` looks through what shows, and
+`windows()` are the shell's: the bar and each open panel.
+"""
+import json, os, re, shutil, subprocess, time
+from importlib.machinery import SourceFileLoader
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+gallery = SourceFileLoader("gallery", f"{HERE}/gallery").load_module()
+nested = SourceFileLoader("nested", f"{HERE}/../../hyprland-lua/scripts/nested").load_module()
+
+SHELL = '''//@ pragma UseQApplication
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "config" as Config
+import "core" as Core
+import "modules/bar" as Bar
+import "modules/popups" as Popups
+import "services" as Services
+ShellRoot {
+  id: rig
+  property var panels: []
+  function add(item) { panels = [...panels.filter(p => p), item]; }
+  Component.onCompleted: { Services.Fake.rig = rig; Services.Recorder.recording = false; Services.OSD.showing = false; }
+  Bar.BarWindow { id: bars }
+  Popups.TooltipWindow { id: tip }
+  Binding { target: Services.Tooltip; property: "window"; value: tip }
+  function windows() { const all = [...Array.from(bars.instances), ...panels.filter(p => p && p.visible)]; return all.map(w => w.contentItem ?? w); }
+  function find(item, test) { for (const c of item?.children ?? []) { if (!c.visible) continue; if (test(c)) return c; const r = find(c, test); if (r) return r; } return null; }
+  function anywhere(test) { for (const w of windows().reverse()) { const r = find(w, test); if (r) return r; } return null; }
+  function box(test) { const c = anywhere(test); if (!c) return ""; const p = c.mapToItem(null, 0, 0); return JSON.stringify([c.Window.window.screen ? 0 : 0, p.x, p.y, c.width, c.height]); }
+  function words(item) { const out = []; const f = i => { for (const c of i.children) { if (!c.visible || c.opacity === 0) continue; if (c.text && c.font && !/[^\\x00-\\u2fff]/.test(c.text)) out.push(c.text); f(c); } }; f(item); return out.join(" | "); }
+  IpcHandler { target: "g"
+    function js(code: string): string { try { return String(eval(code)); } catch (e) { return `error: ${e}`; } }
+  }
+}
+'''
+
+
+class Shell:
+    def __init__(self, n, out, src, real=(), shims=(), settings={}, wrap=None):
+        self.n, self.out, self.cfg = n, out, f"{out}/cfg"; shutil.rmtree(out, ignore_errors=True); gallery.art(f"{out}/art"); shutil.copytree(src, self.cfg)
+        keep, gallery.windowless = gallery.windowless, lambda source: source
+        try: gallery.prepare(out, self.cfg, 1.0)
+        finally: gallery.windowless = keep
+        for name in ("Panels", "Tooltip", "OSD", *real): shutil.copyfile(f"{src}/services/{name}.qml", f"{self.cfg}/services/{name}.qml")
+        shutil.copyfile(f"{src}/components/RoundedImage.qml", f"{self.cfg}/components/RoundedImage.qml")
+        fake = f"{self.cfg}/services/Fake.qml"; text = open(fake).read(); i = text.rindex("}"); open(fake, "w").write(text[:i] + "  property var rig: null\n}\n")
+        # A panel's window says that it is there, so that `windows()` can find it.
+        for name in os.listdir(f"{self.cfg}/modules/panels"):
+            p = f"{self.cfg}/modules/panels/{name}"; text = open(p).read()
+            if re.search(r"^PanelWindow \{$", text, re.M): open(p, "w").write(re.sub(r"^PanelWindow \{$", "PanelWindow {\n  readonly property bool _told: { const me = this; Qt.callLater(() => Services.Fake.rig?.add(me)); return true; }", text, count=1, flags=re.M))
+        path = f"{out}/state/quickshell/settings.json"; values = json.load(open(path)); [values.pop(k, None) for k in ("animationsEnabled", "motion")]; json.dump(values | settings, open(path, "w"))
+        open(f"{self.cfg}/shell.qml", "w").write(SHELL)
+        if wrap: wrap(self.cfg)
+        self.log = f"{out}/shims"; open(self.log, "w"); os.makedirs(f"{out}/bin"); self.config = f"{out}/config"; os.makedirs(self.config)
+        for name in shims: open(f"{out}/bin/{name}", "w").write(f'#!/bin/bash\nprintf "%s\\n" "{name} $*" >> "{self.log}"\n'); os.chmod(f"{out}/bin/{name}", 0o755)
+        self.env = n.env | {"PATH": f"{out}/bin:{os.environ['PATH']}", "XDG_STATE_HOME": f"{out}/state", "XDG_CONFIG_HOME": self.config, "MALLOC_CONF": "thp:never,narenas:2"}
+        self.proc = n.start(f"exec qs -p {self.cfg}", self.env, f"{out}/log")
+        for _ in range(80):
+            if self.js("1") == "1": break
+            time.sleep(0.1)
+        else: raise SystemExit(f"shellrig: it did not start, see {out}/log")
+        time.sleep(0.6)
+
+    def js(self, code): return subprocess.run(["qs", "-p", self.cfg, "ipc", "call", "g", "js", code], capture_output=True, text=True, env=self.env).stdout.strip()
+    def open(self, panel, wait=0.7): self.js(f"Services.Panels.open('{panel}', Quickshell.screens[0])"); time.sleep(wait)
+    def layer(self, panel): return json.loads(self.n.sh(f"hyprctl layers -j | jq -c '[.[].levels[][] | select(.namespace | test(\"{panel}\")) | [.x, .y, .w, .h]] | first // []'"))
+
+    def box(self, test, panel="bar"):
+        """Where the first item that passes `test` is on the screen, in the window whose layer is named so."""
+        got = self.js(f"box(c => {test})")
+        if not got.startswith("["): raise SystemExit(f"shellrig: nothing passes {test} {got}")
+        at, (_, x, y, w, h) = self.layer(panel), json.loads(got); return at[0] + x, at[1] + y, w, h
+
+    def tap(self, test, panel="bar", fx=0.5, fy=0.5):
+        x, y, w, h = self.box(test, panel); self.n.move(x + w * fx, y + h * fy, 2); self.n.click(); time.sleep(0.1)
+
+    def said(self): text = open(self.log).read(); open(self.log, "w"); return [line for line in text.split("\n") if line]
+    def cpu(self): return sum(int(open(f"/proc/{self.proc.pid}/task/{t}/schedstat").read().split()[0]) for t in os.listdir(f"/proc/{self.proc.pid}/task")) / 1e6
+    def memory(self): return int(re.search(r"^Pss:\s+(\d+)", open(f"/proc/{self.proc.pid}/smaps_rollup").read(), re.M)[1]) / 1024
+    def warnings(self): return sorted({line[:190] for line in re.sub(r"\x1b\[[0-9;]*m", "", open(f"{self.out}/log").read()).split("\n") if re.search("WARN|ERROR|TypeError", line) and not re.search("Qt 6.12|D-Bus|DBus|portal|JSON.parse", line)})[:8]
+    def stop(self): os.killpg(self.proc.pid, 15); self.proc.wait(); self.n.kids.remove(self.proc)

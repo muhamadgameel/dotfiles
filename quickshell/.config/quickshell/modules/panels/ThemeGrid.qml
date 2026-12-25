@@ -92,7 +92,7 @@ ColumnLayout {
               Layout.fillWidth: true
               Layout.fillHeight: true
               Layout.preferredWidth: 7
-              radius: Core.Style.px(8)
+              radius: Core.Style.radiusS * 0.7
               color: swatch.colors.bg
               border.width: Core.Style.px(2)
               border.color: swatch.colors.accent
@@ -121,7 +121,7 @@ ColumnLayout {
               Layout.fillWidth: true
               Layout.fillHeight: true
               Layout.preferredWidth: 4
-              radius: Core.Style.px(8)
+              radius: Core.Style.radiusS * 0.7
               color: swatch.colors.surface
             }
           }

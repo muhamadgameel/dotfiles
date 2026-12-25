@@ -6,6 +6,8 @@ local colors = {
 	inactive = "rgb(565f89)",
 	surface = "rgb(1a1b26)",
 	text = "rgb(c0caf5)",
+	rounding = 12,
+	motion = "full", -- "less" or "none"; animations.lua
 }
 
 local ok, generated = pcall(function()

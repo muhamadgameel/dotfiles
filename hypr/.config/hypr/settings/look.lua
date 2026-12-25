@@ -1,6 +1,6 @@
 local theme = require("settings.theme")
 
--- Every colour option. The shell's ThemeSync calls it through hyprctl eval when the theme changes.
+-- Every colour option, and the corners. The shell's ThemeSync calls it through hyprctl eval when they change.
 local function paint(colors)
 	local active = { colors = { colors.accent, colors.accentAlt }, angle = 45 }
 	hl.config({
@@ -14,8 +14,10 @@ local function paint(colors)
 				col = { active = colors.accent, inactive = colors.surface },
 				text_color = colors.surface,
 				text_color_inactive = colors.text,
+				gradient_rounding = math.floor(colors.rounding / 2),
 			},
 		},
+		decoration = { rounding = colors.rounding },
 	})
 end
 
@@ -38,8 +40,6 @@ hl.config({
 	},
 
 	decoration = {
-		rounding = 12,
-
 		blur = {
 			size = 4,
 			passes = 2,
@@ -70,7 +70,6 @@ hl.config({
 			font_size = 11,
 			height = 22,
 			gradients = true,
-			gradient_rounding = 6,
 			gradient_round_only_edges = false,
 			gaps_in = 4,
 			gaps_out = 4,

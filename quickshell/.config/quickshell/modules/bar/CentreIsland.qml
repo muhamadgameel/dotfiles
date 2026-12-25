@@ -380,7 +380,7 @@ Item {
 
       Components.Button {
         implicitHeight: Core.Style.px(24)
-        radius: height / 2
+        radius: Core.Style.pill(height)
         icon: "check"
         iconColor: Core.Theme.success
         backgroundColor: Core.Theme.alpha(Core.Theme.success, Core.Style.opacityTintStrong)
@@ -438,7 +438,7 @@ Item {
 
       Components.Button {
         implicitHeight: Core.Style.px(24)
-        radius: height / 2
+        radius: Core.Style.pill(height)
         icon: "stop"
         iconColor: Core.Theme.error
         backgroundColor: Core.Theme.alpha(Core.Theme.error, Core.Style.opacityTintStrong)

@@ -47,7 +47,7 @@ Rectangle {
 
   // Whether the pulse should be running. `visible` is the effective value, so
   // this is also false while any ancestor is hidden.
-  readonly property bool shouldPulse: root.pulse && root.visible && Core.Style.motionEnabled
+  readonly property bool shouldPulse: root.pulse && root.visible && Core.Style.pulseEnabled
 
   // === Dimensions ===
   width: size

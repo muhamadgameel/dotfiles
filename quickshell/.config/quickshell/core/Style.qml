@@ -110,10 +110,21 @@ Singleton {
   readonly property int spaceXL: Math.round(24 * uiScale)
 
   // === Border Radii ===
-  readonly property int radiusS: Math.round(12 * uiScale)
-  readonly property int radiusM: Math.round(16 * uiScale)
-  readonly property int radiusL: Math.round(24 * uiScale)
+  // How much of them the owner wants, from none to all.
+  readonly property real cornerShare: ({
+      square: 0,
+      soft: 0.5
+    })[Config.Config.corners] ?? 1
+  readonly property int radiusS: Math.round(12 * uiScale * cornerShare)
+  readonly property int radiusM: Math.round(16 * uiScale * cornerShare)
+  readonly property int radiusL: Math.round(24 * uiScale * cornerShare)
+  // What is round whatever the corners: a dot, a switch, a thin track.
   readonly property int radiusFull: 9999
+
+  // For what has round ends: an island, a button in it.
+  function pill(height) {
+    return height / 2 * root.cornerShare;
+  }
 
   // === Border Widths ===
   readonly property int borderThin: 1
@@ -181,16 +192,18 @@ Singleton {
   readonly property int animSlow: 400
 
   // === Motion ===
-  readonly property bool motionEnabled: Config.Config.animationsEnabled
+  readonly property bool motionEnabled: Config.Config.motion !== "none"
+  // Something that moves by itself to be noticed.
+  readonly property bool pulseEnabled: Config.Config.motion === "full"
 
   /**
-  * Length of an animation, honouring the animations-off setting.
+  * Length of an animation, honouring the motion setting.
   *
   * Returns 0 rather than skipping the animation, so completion signals still
   * fire and nothing that waits on onFinished stalls.
   */
   function duration(ms) {
-    return root.motionEnabled ? Math.round(ms) : 0;
+    return root.motionEnabled ? Math.round(Config.Config.motion === "less" ? ms / 2 : ms) : 0;
   }
 
   // === Easing ===

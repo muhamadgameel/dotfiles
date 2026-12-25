@@ -25,10 +25,10 @@ import "../core" as Core
 * file - a fresh install, the shell not running - changes nothing. A switch
 * also recolours Hyprland's borders and groupbar straight away rather than
 * waiting for its next start, through paint() in settings/look.lua, which sets
-* only the colour options.
+* only the colour options and the corners. The amount of motion goes the same way.
 *
-* GTK apps, browsers and other toolkits only need to know dark or light. That
-* goes into GTK's own settings, which they read live.
+* GTK apps, browsers and other toolkits only need to know dark or light, and whether to
+* animate. That goes into GTK's own settings, which they read live.
 */
 Singleton {
   id: root
@@ -39,7 +39,8 @@ Singleton {
     return String(color).slice(1);
   }
 
-  // A Lua table: the file returns it, and a switch hands it to paint() in settings/look.lua.
+  // A Lua table: the file returns it, and a change hands it to paint() in settings/look.lua
+  // and move() in settings/animations.lua.
   readonly property string _hyprlandColors: `{
 	accent = "rgb(${_hex(Core.Theme.accent)})",
 	accentAlt = "rgb(${_hex(Core.Theme.accentAlt)})",
@@ -47,6 +48,8 @@ Singleton {
 	inactive = "rgb(${_hex(Core.Theme.overlayLight)})",
 	surface = "rgb(${_hex(Core.Theme.bg)})",
 	text = "rgb(${_hex(Core.Theme.text)})",
+	rounding = ${Math.round(12 * Core.Style.cornerShare)},
+	motion = "${Core.Style.motionEnabled ? Config.Config.motion : "none"}",
 }`
 
   // Eight "name = colour" lines of the terminal palette, from index `from`.
@@ -66,6 +69,7 @@ $subtext = rgb(${_hex(Core.Theme.textDim)})
 $error = rgb(${_hex(Core.Theme.error)})
 $success = rgb(${_hex(Core.Theme.success)})
 $warning = rgba(${_hex(Core.Theme.warning)}e6)
+$rounding = ${Math.round(15 * Core.Style.cornerShare)}
 `,
       "hyprland-colors.lua": `-- Written by quickshell (services/ThemeSync.qml) from the active theme.
 return ${_hyprlandColors}
@@ -131,7 +135,7 @@ color = "${Core.Theme.accent}"
       file.setText(text);
 
       if (file.modelData === "hyprland-colors.lua") {
-        _applyBorders.command = ["hyprctl", "eval", `package.loaded["settings.look"].paint(${root._hyprlandColors})`];
+        _applyBorders.command = ["hyprctl", "eval", `local theme = ${root._hyprlandColors} package.loaded["settings.look"].paint(theme) package.loaded["settings.animations"].move(theme.motion)`];
         _applyBorders.running = true;
         Core.Logger.i("ThemeSync", `theme colours written for ${Core.Theme.name}`);
       }
@@ -148,7 +152,7 @@ color = "${Core.Theme.accent}"
 
   // Dark or light for everything outside the shell: GTK 4 and browsers read the
   // colour scheme, GTK 3 goes by the theme's name, and Papirus has a set for each.
-  readonly property var _gtk: Core.Theme.isDark ? ["prefer-dark", "Adwaita-dark", "Papirus-Dark"] : ["prefer-light", "Adwaita", "Papirus-Light"]
+  readonly property var _gtk: (Core.Theme.isDark ? ["prefer-dark", "Adwaita-dark", "Papirus-Dark"] : ["prefer-light", "Adwaita", "Papirus-Light"]).concat(String(Core.Style.motionEnabled))
 
   on_GtkChanged: Qt.callLater(() => _applyGtk.running = true)
 
@@ -156,7 +160,7 @@ color = "${Core.Theme.accent}"
     id: _applyGtk
     tag: "ThemeSync"
     label: "gsettings"
-    command: ["sh", "-c", "s=org.gnome.desktop.interface; gsettings set $s color-scheme \"$1\" && gsettings set $s gtk-theme \"$2\" && gsettings set $s icon-theme \"$3\"", "sh"].concat(root._gtk)
+    command: ["sh", "-c", "s=org.gnome.desktop.interface; gsettings set $s color-scheme \"$1\" && gsettings set $s gtk-theme \"$2\" && gsettings set $s icon-theme \"$3\" && gsettings set $s enable-animations \"$4\"", "sh"].concat(root._gtk)
   }
 
   Core.Command {

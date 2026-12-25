@@ -67,7 +67,7 @@ Look in `components/` first; each file opens with what it is for.
   `AnimNormal`.
 
 Sizes, colours and durations come from `Core.Style` and `Core.Theme`, never as literals;
-a length with no token goes through `Core.Style.px()`, which applies the UI scale. The
+a length with no token goes through `Core.Style.px()`, which applies the UI scale. Round ends go through `Core.Style.pill()`, so that they follow the corner setting. The
 second place that needs the same markup is when it becomes a component.
 
 Every control works from the keyboard too: Tab reaches it, `FocusRing` shows it, and

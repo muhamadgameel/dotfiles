@@ -27,7 +27,7 @@ Rectangle {
 
   width: Math.min(row.implicitWidth + root.padding * 2, root.room)
   height: Core.Style.islandHeight
-  radius: height / 2
+  radius: Core.Style.pill(height)
   color: Core.Theme.barBg
   border.color: Core.Theme.surfaceHover
   border.width: Core.Style.borderThin

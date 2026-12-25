@@ -195,7 +195,7 @@ def prepare(where, cfg, scale):
             if s != t: open(p, "w").write(t)
     open(f"{cfg}/Scene.qml", "w").write(SCENE); shell = open(f"{cfg}/shell.qml").read(); i = shell.index("ShellRoot {")
     open(f"{cfg}/shell.qml", "w").write('import QtQuick\nimport Quickshell\nimport Quickshell.Io\nimport "components" as Components\nimport "config" as Config\nimport "core" as Core\nimport "modules/bar" as Bar\nimport "services" as Services\nShellRoot {\n  FloatingWindow { visible: true; implicitWidth: 1920; implicitHeight: 1300; Loader { id: scene; source: "Scene.qml" } }\n  IpcHandler { target: "g"\n    function js(code: string): string { try { return String(eval(code)); } catch (e) { return `error: ${e}`; } }\n    function grab(path: string): string { const i = scene.item; i.grabToImage(r => r.saveToFile(path), Qt.size(i.width * 2, i.height * 2)); return "ok"; }\n  }\n}\n')
-    os.makedirs(f"{where}/state/quickshell"); open(f"{where}/state/quickshell/settings.json", "w").write(f'{{"uiScale": {scale}, "animationsEnabled": false, "weatherCity": "Harbour", "nightLight": true}}')
+    os.makedirs(f"{where}/state/quickshell"); open(f"{where}/state/quickshell/settings.json", "w").write(f'{{"uiScale": {scale}, "animationsEnabled": false, "motion": "none", "weatherCity": "Harbour", "nightLight": true}}')
 
 
 def framed_in(cfg, file):
