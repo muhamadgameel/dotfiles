@@ -170,10 +170,10 @@ ColumnLayout {
 
     Components.FormRow {
       icon: "gamepad"
-      label: "Game mode"
-      valueText: Services.GameMode.detected ? "A game is running" : Services.GameMode.manual ? "On by hand" : "Turns on with a game"
+      // The switch is only for the times when no game is seen.
+      label: Services.GameMode.detected ? "Game mode" : "Keep game mode on"
+      valueText: Services.GameMode.detected ? "On, a game is running" : Services.GameMode.manual ? "" : "Comes on by itself with a game"
       toggleChecked: Services.GameMode.active
-      // A game that runs keeps it on.
       enabled: !Services.GameMode.detected
       onToggled: Services.GameMode.toggle()
     }

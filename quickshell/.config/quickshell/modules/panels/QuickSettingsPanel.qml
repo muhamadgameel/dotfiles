@@ -142,7 +142,7 @@ Components.Page {
 
       icon: "gamepad"
       label: "Game"
-      tooltipText: `Game Mode: ${Services.GameMode.reason}`
+      tooltipText: Services.GameMode.active ? `Game Mode: ${Services.GameMode.reason}` : "Game Mode comes on by itself with a game"
       active: Services.GameMode.active
 
       onToggled: Services.GameMode.toggle()

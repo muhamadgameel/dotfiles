@@ -242,14 +242,17 @@ Set each Steam game's launch options to:
 gamemoderun mangohud %command%
 ```
 
-- **GameMode** tells the shell a game is running: it sets the power you picked
-  for games (full power unless you change it), holds notifications back, and
-  keeps the screen from dimming while you play with a controller. The game
-  itself runs at nice -10 and, by gamemode's default, only on the P-cores;
-  `pin_cores=no` in `gamemode.ini` gives it the E-cores too. `gamemoded -s` says
-  whether it's active. The CPU governor stays at powersave on purpose: the
-  platform profile is what raises this laptop's power limits and fan curve, and
-  forcing the performance governor would only add heat.
+- **Game mode** comes on by itself while a game is open: it sets the power you
+  picked for games (full power unless you change it) and holds notifications
+  back. The shell knows Proton games by their window; a native one needs the
+  launch options.
+- **GameMode**, through `gamemoderun`, also keeps the screen from dimming while
+  you play with a controller. The game itself runs at nice -10 and, by
+  gamemode's default, only on the P-cores; `pin_cores=no` in `gamemode.ini`
+  gives it the E-cores too. `gamemoded -s` says whether it's active. The CPU
+  governor stays at powersave on purpose: the platform profile is what raises
+  this laptop's power limits and fan curve, and forcing the performance governor
+  would only add heat.
 - **MangoHud** caps the frames and shows them with the heat. The shell writes
   its settings to `~/.config/MangoHud/MangoHud.conf` from the Game page of the
   System panel, and a running game follows them at once. The overlay starts

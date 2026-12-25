@@ -953,11 +953,10 @@ Components.Page {
 
   readonly property string _power: Core.Utils.batteryText(UPower.displayDevice, UPower.onBattery)
 
-  // A window's title only when it is the game's: a fullscreen video has one too.
   readonly property string _gameVerdict: {
     const mode = Services.GameMode;
-    if (mode.fullscreenGame)
-      return mode.fullscreenWindow?.title || "Playing";
+    if (mode.gameWindow)
+      return mode.gameWindow.title || "Playing";
     return mode.detected ? "A game is running" : mode.active ? "Game mode is on" : "Ready to play";
   }
 

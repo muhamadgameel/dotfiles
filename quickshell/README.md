@@ -298,7 +298,9 @@ to the network" means that it takes connections from other machines too, unless
 the firewall stops them. Ending an app and stopping a server ask it to quit, at
 the second click.
 
-The panel's other page is Game, which it opens on while a game runs.
+The panel's other page is Game, which it opens on while a game runs, in front or
+not: one that was started with `gamemoderun`, or whose window has the class of a
+Proton game.
 `services/GameMode.qml` does what is picked there: the power mode a game gets,
 whether pop-ups wait, the frame cap, the overlay in the game, and slowing down
 at three degrees under the driver's own limit, which holds 60 frames a second

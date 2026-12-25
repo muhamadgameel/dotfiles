@@ -16,12 +16,10 @@ import "../services" as Services
 * Active while any of these hold:
 *
 * - gamemode reports a game. Its [custom] hooks in gamemode.ini call
-*   `qs ipc call gamemode enter` / `exit` (the `gamemode` stow package). This is
-*   the reliable signal: the game asks for it, through `gamemoderun %command%`
-*   in its Steam launch options.
-* - A game window is focused and fullscreen - the fallback for anything not
-*   started through gamemoderun. Matched by window class, so fullscreen video
-*   does not count.
+*   `qs ipc call gamemode enter` / `exit` (the `gamemode` stow package): the game
+*   asks for it, through `gamemoderun %command%` in its Steam launch options.
+* - A game's window is open, in front or not. Matched by window class, which covers
+*   every Proton game; a native one needs gamemoderun.
 * - It was switched on by hand (quick settings, or `qs ipc call gamemode toggle`).
 *
 * While active:
@@ -68,31 +66,24 @@ Singleton {
     return window?.fullscreen && toplevel.workspace === Hyprland.focusedWorkspace ? window : null;
   }
 
-  readonly property bool fullscreenGame: root.fullscreenWindow !== null && root._gameClass.test(root.fullscreenWindow.appId ?? "")
+  readonly property var gameWindow: Hyprland.toplevels.values.find(window => root._gameClass.test(window.wayland?.appId ?? "")) ?? null
 
   // What the two automatic signals say right now.
-  readonly property string _detected: {
-    if (gamemodeActive)
-      return "Game running";
-    if (fullscreenGame)
-      return "Fullscreen game";
-    return "";
-  }
+  readonly property bool _running: gamemodeActive || gameWindow !== null
 
-  // _detected, kept this long after it clears: both signals flap while a game starts.
+  // _running, kept this long after it clears: both signals flap while a game starts.
   readonly property int exitGraceMs: 2000
-  property string _game: ""
+  property bool detected: false
 
-  readonly property bool detected: _game !== ""
   readonly property bool active: manual || detected
 
   // Why it is on, for display.
-  readonly property string reason: _game || (manual ? "On" : "Off")
+  readonly property string reason: detected ? "Game running" : manual ? "On" : "Off"
 
-  on_DetectedChanged: {
-    if (_detected) {
+  on_RunningChanged: {
+    if (_running) {
       gameGoneTimer.stop();
-      _game = _detected;
+      detected = true;
     } else {
       gameGoneTimer.restart();
     }
@@ -101,7 +92,7 @@ Singleton {
   Timer {
     id: gameGoneTimer
     interval: root.exitGraceMs
-    onTriggered: root._game = ""
+    onTriggered: root.detected = false
   }
 
   // Proton titles are steam_app_<id>; gamescope nests anything. Keep in step
@@ -146,7 +137,7 @@ Singleton {
   }
 
   onActiveChanged: {
-    Core.Logger.i("GameMode", active ? `on (${_game || "manual"})` : "off");
+    Core.Logger.i("GameMode", active ? `on (${detected ? "game" : "manual"})` : "off");
 
     if (active) {
       // Kept when a reload finds game mode on: the profile now is the one it set.
