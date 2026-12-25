@@ -34,6 +34,8 @@ Singleton {
       "refresh": "󰑓",
       "copy": "󰆏",
       "trash": "󰆴",
+      "pencil": "󰏫",
+      "folder": "󰉋",
       "external-link": "󰏌",
 
       // === System ===

@@ -12,7 +12,8 @@ import "widgets" as Widgets
 /**
 * CentreIsland - the clock, and what takes its place while it matters
 *
-* A level that just changed has the island for a moment. A reminder that went off has it
+* A level that just changed has the island for a moment, and so has a picture just taken,
+* with what to do with it. A reminder that went off has it
 * until you are done with it, and a recording for as long as it lasts; both keep the time
 * at their end. Beside it wait, as dots, the next reminder with the time left, and the
 * player. With the pointer on the player, the island opens up around it to show the track.
@@ -27,7 +28,7 @@ Item {
   signal reminderRequested
 
   readonly property string lasting: Services.Reminders.due.length > 0 ? "reminder" : Services.Recorder.recording ? "recording" : "clock"
-  readonly property string showing: Services.OSD.showing ? "level" : root.peeking && Services.Media.hasPlayer ? "music" : root.lasting
+  readonly property string showing: Services.OSD.showing ? "level" : Services.Screenshot.news !== "" ? "shot" : root.peeking && Services.Media.hasPlayer ? "music" : root.lasting
 
   // The island without its dots: this is what stands in the middle of the screen. What it
   // is wider than `rest` goes to both sides, so that the dots stay where they are.
@@ -123,7 +124,7 @@ Item {
     z: player.out < 1 ? 0 : 1
     padding: 0
     visible: player.opacity > 0
-    opacity: Services.OSD.showing ? 0 : player.out
+    opacity: ["level", "shot"].includes(root.showing) ? 0 : player.out
 
     Behavior on opacity {
       Components.AnimFast {}
@@ -165,7 +166,7 @@ Item {
       }
 
       Repeater {
-        model: ["clock", "level", "reminder", "recording", "music"]
+        model: ["clock", "level", "shot", "reminder", "recording", "music"]
 
         delegate: Loader {
           id: face
@@ -182,6 +183,7 @@ Item {
           sourceComponent: ({
               clock: clockFace,
               level: levelFace,
+              shot: shotFace,
               reminder: reminderFace,
               recording: recordingFace,
               music: musicFace
@@ -238,6 +240,110 @@ Item {
         maxValue: Services.OSD.payload.maxValue ?? 1
         progressColor: Services.OSD.payload.progressColor ?? Core.Theme.accent
         valueText: Services.OSD.payload.valueText ?? ""
+      }
+    }
+  }
+
+  Component {
+    id: shotFace
+
+    RowLayout {
+      id: shot
+
+      // What it last showed, while it goes.
+      property string news: ""
+      property string url: ""
+
+      spacing: 0
+
+      Binding {
+        target: shot
+        property: "news"
+        value: Services.Screenshot.news
+        when: Services.Screenshot.news !== ""
+        restoreMode: Binding.RestoreNone
+      }
+
+      Binding {
+        target: shot
+        property: "url"
+        // A space or a # in the folder's name makes a bare "file://" + path load nothing.
+        value: Services.Screenshot.newsFile ? `file://${Services.Screenshot.lastPath.split("/").map(encodeURIComponent).join("/")}` : ""
+        when: Services.Screenshot.news !== ""
+        restoreMode: Binding.RestoreNone
+      }
+
+      HoverHandler {
+        id: overShot
+      }
+
+      Binding {
+        target: Services.Screenshot
+        property: "held"
+        value: true
+        // Not grip.drag.active: the release goes to the window it is dropped on, so that stays true.
+        when: overShot.hovered || picture.Drag.active
+      }
+
+      Components.RoundedImage {
+        id: picture
+
+        Layout.preferredWidth: Core.Style.px(50)
+        Layout.preferredHeight: Core.Style.px(28)
+        Layout.leftMargin: Core.Style.spaceXS
+        visible: shot.url !== ""
+        source: shot.url
+        sourceSize: Qt.size(Core.Style.px(100), Core.Style.px(56))
+        radius: Core.Style.radiusS
+
+        Drag.active: grip.drag.active
+        Drag.dragType: Drag.Automatic
+        Drag.supportedActions: Qt.CopyAction
+        Drag.mimeData: ({
+            "text/uri-list": `${shot.url}\r\n`
+          })
+
+        MouseArea {
+          id: grip
+
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          drag.target: Item {}
+          onClicked: Services.Screenshot.openLast()
+          onPressed: picture.grabToImage(result => picture.Drag.imageSource = result.url)
+          onEntered: Services.Tooltip.show(picture, "Click: open it\nDrag it into another window", "auto")
+          onExited: Services.Tooltip.hide(picture)
+        }
+
+        Component.onDestruction: Services.Tooltip.forget(picture)
+      }
+
+      Components.Icon {
+        Layout.leftMargin: Core.Style.spaceL
+        visible: shot.url === ""
+        icon: shot.news === "Deleted" ? "trash" : "copy"
+        size: Core.Style.iconSize
+        color: Core.Theme.accent
+      }
+
+      Components.Text {
+        Layout.leftMargin: Core.Style.spaceS
+        Layout.rightMargin: shot.url === "" ? Core.Style.spaceL : Core.Style.spaceS
+        text: shot.news
+      }
+
+      Repeater {
+        model: shot.url === "" ? [] : [["copy", "Copy it", "copyLast"], ["pencil", "Draw on it", "editLast"], ["folder", "Open its folder", "showLast"], ["trash", "Move it to the trash", "trashLast"]]
+
+        delegate: Widgets.BarButton {
+          required property var modelData
+
+          Layout.rightMargin: modelData[0] === "trash" ? Core.Style.spaceS : 0
+          icon: modelData[0]
+          tooltipText: modelData[1]
+          onClicked: Services.Screenshot[modelData[2]]()
+        }
       }
     }
   }

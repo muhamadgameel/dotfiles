@@ -335,6 +335,12 @@ the bar, to open, edit or copy. While you pick an area the screen dims around
 it: that is slurp, in the theme's colours (`picker` in
 `services/Screenshot.qml`).
 
+A picture just taken has the middle island for six seconds, longer with the
+pointer on it, whichever key or button took it: a click on it opens it, dragging
+it puts the file in another window, and beside it are copy, draw, open its folder
+and move it to the trash. One that went to the clipboard says "Copied". The next
+picture waits until the island has closed, so it is never in one.
+
 The wallpaper panel names the picture on screen and says when the next one
 comes. The card at its top shows the picture under the pointer at a larger
 size, with "Next" for another one now and one control for keeping a picture

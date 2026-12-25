@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
+import "../config" as Config
 import "../core" as Core
 import "../services" as Services
 
@@ -28,6 +29,32 @@ Singleton {
   // Path of the most recent capture, "" if none this session.
   property string lastPath: ""
 
+  // === The newest picture, in the bar's middle island for a moment ===
+
+  // What became of it, while that is news.
+  property string news: ""
+  // Whether it has a file, which is lastPath then, or went to the clipboard alone.
+  property bool newsFile: false
+  // The pointer is on it, so it stays.
+  property bool held: false
+
+  readonly property int newsMs: 6000
+
+  onHeldChanged: root.held ? newsTimer.stop() : newsTimer.restart()
+
+  Timer {
+    id: newsTimer
+    interval: root.newsFile ? root.newsMs : Config.Config.osdDuration
+    onTriggered: root.news = ""
+  }
+
+  function _tell(what, hasFile) {
+    root.newsFile = hasFile;
+    root.news = what;
+    if (!root.held)
+      newsTimer.restart();
+  }
+
   function _filename() {
     return `${root.directoryExpr}/"$(date +%Y-%m-%d_%H-%M-%S)".png`;
   }
@@ -51,6 +78,9 @@ Singleton {
     // Latched here rather than in _start(), so a second request during the wait
     // is refused like any other overlapping one.
     capturing = true;
+    // The last picture must not be in this one, so its island gets the time to close.
+    settleTimer.interval = root.surfaceSettleMs + (root.news !== "" ? Core.Style.duration(Core.Style.animNormal) : 0);
+    root.news = "";
     root._pending = ({
         mode: mode,
         toClipboard: toClipboard === true,
@@ -100,7 +130,6 @@ Singleton {
 
   Timer {
     id: settleTimer
-    interval: root.surfaceSettleMs
     repeat: false
 
     onTriggered: {
@@ -190,8 +219,11 @@ Singleton {
 
     onDone: (code, out, err) => {
       const path = out.trim();
-      if (path !== "" && path !== "CLIPBOARD") {
+      if (path === "CLIPBOARD") {
+        root._tell("Copied", false);
+      } else if (path !== "") {
         root.lastPath = path;
+        root._tell("Saved", true);
         Core.Logger.i("Screenshot", `Saved ${path}`);
       }
 
@@ -267,5 +299,45 @@ Singleton {
     if (lastPath === "")
       return;
     Quickshell.execDetached(["sh", "-c", 'wl-copy --type image/png < "$1"', "quickshell-copy", lastPath]);
+    if (root.news !== "")
+      root._tell("Copied", true);
+  }
+
+  /**
+  * Open the folder of the most recent capture.
+  */
+  function showLast() {
+    if (lastPath === "")
+      return;
+    Quickshell.execDetached(Core.Utils.app(["xdg-open", lastPath.slice(0, lastPath.lastIndexOf("/"))]));
+  }
+
+  /**
+  * Move the most recent capture to the trash.
+  */
+  function trashLast() {
+    if (lastPath === "" || _trash.running)
+      return;
+    _trash.path = lastPath;
+    _trash.running = true;
+  }
+
+  Core.Command {
+    id: _trash
+
+    property string path: ""
+    command: ["gio", "trash", "--", _trash.path]
+
+    onDone: (code, out, err) => {
+      if (code !== 0) {
+        Core.Logger.w("Screenshot", `could not trash ${_trash.path}: ${err.trim()}`);
+        root._tell("Not deleted", true);
+        return;
+      }
+      if (root.lastPath === _trash.path)
+        root.lastPath = "";
+      // Said, not just gone: the pointer would be on the player's button at once.
+      root._tell("Deleted", false);
+    }
   }
 }

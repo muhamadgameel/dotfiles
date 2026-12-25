@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""nested - a Hyprland of its own on a hidden screen, with a pointer nobody owns
+
+For what follows the pointer or covers every screen: slurp, drag and drop, hovering a real
+window. Nothing in it reaches the owner's session.
+
+  from importlib.machinery import SourceFileLoader
+  nested = SourceFileLoader("nested", "<this file>").load_module()
+  with nested.Nested() as n:
+      n.start("alacritty")            # a program in it; ended with it
+      n.sh("hyprctl clients -j")      # hyprctl and grim act on it alone
+      n.move(300, 200); n.click(); n.drag((90, 60), (510, 320))
+      n.shot("out.png")
+
+`nested <out.png> <command>` starts one program in it and takes a picture after two seconds.
+"""
+import os, re, shutil, socket, struct, subprocess, sys, time
+
+OUT, SIZE = "hnested", (1920, 1155)
+
+
+def sh(command, env=None):
+    return subprocess.run(command, shell=True, capture_output=True, text=True, env=env).stdout.strip()
+
+
+class Pointer:
+    """zwlr_virtual_pointer_v1, by hand: no Python binding for Wayland is installed."""
+
+    def __init__(self, path):
+        self.s = socket.socket(socket.AF_UNIX); self.s.connect(path); self.s.settimeout(3); self.t0 = time.time()
+        self._send(1, 1, struct.pack("I", 2)); self._send(1, 0, struct.pack("I", 3))
+        data, names = b"", {}
+        while True:
+            data += self.s.recv(65536)
+            while len(data) >= 8:
+                who, word = struct.unpack("II", data[:8]); size = word >> 16
+                if len(data) < size: break
+                body, data = data[8:size], data[size:]
+                if who == 2:
+                    n = struct.unpack("I", body[4:8])[0]; names[body[8 : 7 + n].decode()] = struct.unpack("I", body[:4])[0]
+                if who == 3: break
+            else: continue
+            if who == 3: break
+        name = b"zwlr_virtual_pointer_manager_v1\0"
+        self._send(2, 0, struct.pack("II", names[name[:-1].decode()], len(name)) + name + struct.pack("II", 1, 4)); self._send(4, 0, struct.pack("II", 0, 5))
+
+    def _send(self, who, op, body): self.s.sendall(struct.pack("II", who, (8 + len(body)) << 16 | op) + body)
+    def _now(self): return int((time.time() - self.t0) * 1000) + 1
+    def move(self, x, y): self._send(5, 1, struct.pack("IIIII", self._now(), int(x), int(y), *SIZE)); self._send(5, 4, b"")
+    def button(self, down, code=0x110): self._send(5, 2, struct.pack("III", self._now(), code, int(down))); self._send(5, 4, b"")
+
+
+class Nested:
+    def __enter__(self):
+        # Short: a Wayland socket's path has a limit.
+        self.dir = f"/run/user/{os.getuid()}/nested"; shutil.rmtree(self.dir, ignore_errors=True); os.makedirs(self.dir, mode=0o700); self.kids = []; self.main = None
+        self.before = self._owner(); base = {k: v for k, v in os.environ.items() if k != "HYPRLAND_INSTANCE_SIGNATURE"}
+        # Without the first three it writes its own display into the owner's systemd environment.
+        env = base | {"HYPRLAND_NO_SD_VARS": "1", "HYPRLAND_NO_SD_NOTIFY": "1", "HYPRLAND_NO_SD_TARGET": "1", "XDG_RUNTIME_DIR": self.dir, "WAYLAND_DISPLAY": f"/run/user/{os.getuid()}/{os.environ['WAYLAND_DISPLAY']}", "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/nonexistent", "PIPEWIRE_RUNTIME_DIR": "/nonexistent"}
+        for k in ("CACHE", "STATE", "DATA", "CONFIG"): env[f"XDG_{k}_HOME"] = f"{self.dir}/{k.lower()}"; os.makedirs(env[f"XDG_{k}_HOME"])
+        open(f"{self.dir}/bus.conf", "w").write('<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd"><busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>')
+        open(f"{self.dir}/hyprland.lua", "w").write('hl.monitor({ output = "", mode = "preferred", position = "0x0", scale = 1 })\nhl.config({ misc = { disable_hyprland_logo = true, disable_splash_rendering = true, background_color = "0xff8a7f95" }, animations = { enabled = false }, xwayland = { enabled = false }, ecosystem = { no_update_news = true, no_donation_nag = true } })\nhl.layer_rule({ match = { namespace = "^(selection|quickshell-.*)$" }, no_anim = true })\n')
+        try:
+            sh(f"""hyprctl eval 'hl.monitor({{ output = "{OUT}", mode = "2560x1600@60", position = "20000x0", scale = 4 / 3 }})'; hyprctl output create headless {OUT}"""); time.sleep(0.8)
+            space = sh(f"hyprctl monitors -j | jq -r '.[] | select(.name == \"{OUT}\").activeWorkspace.id'")
+            if not space or sh(f"""hyprctl eval 'hl.window_rule({{ match = {{ class = "^aquamarine$" }}, workspace = "{space} silent", no_focus = true, no_initial_focus = true }})'""") != "ok": raise SystemExit("nested: no hidden screen for it")
+            self.main = subprocess.Popen(["dbus-run-session", f"--config-file={self.dir}/bus.conf", "--", "Hyprland", "-c", f"{self.dir}/hyprland.lua"], env=env, stdout=open(f"{self.dir}/log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+            for _ in range(80):
+                time.sleep(0.1); names = os.listdir(f"{self.dir}/hypr") if os.path.isdir(f"{self.dir}/hypr") else []; displays = [f for f in os.listdir(self.dir) if re.fullmatch(r"wayland-\d+", f)]
+                if names and displays and sh("hyprctl clients -j | jq -r '.[] | select(.class == \"aquamarine\").workspace.id'") == space: break
+            else: raise SystemExit("nested: it did not start: " + open(f"{self.dir}/log").read()[-600:])
+            self.env = env | {"WAYLAND_DISPLAY": displays[0], "HYPRLAND_INSTANCE_SIGNATURE": names[0]}
+            bus = next(v for p in sh("pgrep -x Hyprland").split() for v in open(f"/proc/{p}/environ").read().split("\0") if v.startswith("DBUS_SESSION_BUS_ADDRESS=") and self.dir in open(f"/proc/{p}/environ").read())
+            self.env["DBUS_SESSION_BUS_ADDRESS"] = bus.split("=", 1)[1]; time.sleep(0.6); self.pointer = Pointer(f"{self.dir}/{displays[0]}")
+        except BaseException:
+            self.__exit__(); raise
+        return self
+
+    def __exit__(self, *_):
+        for p in reversed([self.main, *self.kids]):
+            if p and p.poll() is None:
+                os.killpg(p.pid, 15)
+                try: p.wait(5)
+                except subprocess.TimeoutExpired: os.killpg(p.pid, 9)
+        sh(f"hyprctl output remove {OUT}; hyprctl reload"); time.sleep(0.4); shutil.rmtree(self.dir, ignore_errors=True)
+        if (now := self._owner()) != self.before: print(f"nested: the owner's window or workspace changed, from {self.before.split()} to {now.split()}", file=sys.stderr)
+
+    def _owner(self): return sh("hyprctl activewindow -j | jq -r .address; hyprctl activeworkspace -j | jq -r .id")
+    def sh(self, command): return sh(command, self.env)
+    def start(self, command, env={}, log=None): self.kids.append(subprocess.Popen(command, shell=True, env=self.env | env, stdin=subprocess.DEVNULL, stdout=open(log, "w") if log else subprocess.DEVNULL, stderr=subprocess.STDOUT, start_new_session=True)); return self.kids[-1]
+    def shot(self, path): return self.sh(f"grim '{path}'")
+
+    def move(self, x, y, steps=4):
+        for i in range(steps): self.pointer.move(x - steps + i + 1, y); time.sleep(0.02)
+
+    def click(self): self.pointer.button(True); time.sleep(0.04); self.pointer.button(False); time.sleep(0.05)
+
+    def drag(self, a, b, hold=0.0):
+        self.move(*a); time.sleep(0.05); self.pointer.button(True); time.sleep(0.05)
+        for i in range(1, 13): self.pointer.move(a[0] + (b[0] - a[0]) * i / 12, a[1] + (b[1] - a[1]) * i / 12); time.sleep(0.025)
+        time.sleep(hold); self.pointer.button(False); time.sleep(0.05)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3: raise SystemExit(__doc__)
+    with Nested() as n: n.start(" ".join(sys.argv[2:])); time.sleep(2); n.shot(os.path.realpath(sys.argv[1]))

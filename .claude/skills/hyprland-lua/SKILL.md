@@ -107,18 +107,22 @@ The live shell draws a bar on it, and it takes the first free workspace number w
 exists. `Hyprland --verify-config -c <file>` checks a whole config without starting it,
 with `XDG_RUNTIME_DIR` set to a scratch directory.
 
-**A pointer nobody owns.** slurp and the like cover every screen and follow the real
-pointer, so give them a compositor of their own: a second Hyprland, whose window (class
-`aquamarine`) a rule sends to the hidden screen's workspace with `no_focus = true`.
+**A pointer nobody owns.** slurp, drag and drop, and hovering a real window need a pointer,
+and the owner has only one. `scripts/nested` starts a second Hyprland on a hidden screen,
+with its own pointer, clipboard and session bus, and ends all of it:
 
-- Start it as `dbus-run-session -- Hyprland -c <file>.lua` with `HYPRLAND_NO_SD_VARS=1`,
-  `HYPRLAND_NO_SD_NOTIFY=1` and `HYPRLAND_NO_SD_TARGET=1`, or it writes its own display into
-  the owner's systemd environment.
-- `XDG_RUNTIME_DIR` is a new directory with a short path, and `WAYLAND_DISPLAY` the full
-  path of the owner's socket. Drop `HYPRLAND_INSTANCE_SIGNATURE`; the new one is the name in
-  `$XDG_RUNTIME_DIR/hypr/`.
-- With both set for the new session, `hyprctl`, `grim` and `hl.dsp.cursor.move` act on it
-  alone. `slurp -r` with one box on its input draws a selection without a drag.
+```python
+nested = SourceFileLoader("nested", ".claude/skills/hyprland-lua/scripts/nested").load_module()
+with nested.Nested() as n:
+    n.start("slurp -d > geometry"); time.sleep(.6); n.drag((400, 300), (1100, 760)); n.shot("out.png")
+```
+
+- `n.env` is its environment: a shell under test starts with it, and `n.sh("hyprctl …")`
+  and `grim` act on it alone.
+- There is no portal in it, and Qt apps pass dropped files through one: read a dropped
+  address in a GTK window.
+- `gio trash` refuses files under `/tmp` and `/run`. Use a folder in `/var/tmp`, with
+  `XDG_DATA_HOME` beside it so that nothing lands in the owner's trash.
 
 ## After an edit
 

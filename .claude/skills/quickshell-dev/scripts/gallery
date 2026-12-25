@@ -20,7 +20,7 @@ REPO = subprocess.check_output(["git", "-C", os.path.dirname(os.path.realpath(__
 QML = "quickshell/.config/quickshell"
 NOW = "new Date(2026, 11, 24, 9, 41).getTime()"
 
-BAR = "Services.OSD.showing = false; Services.Recorder.recording = false; p.width = 1500; p.height = Core.Style.barHeight"
+BAR = "Services.OSD.showing = false; Services.Recorder.recording = false; if (Services.Screenshot.news) Services.Screenshot.news = ''; p.width = 1500; p.height = Core.Style.barHeight"
 LEVEL = "; Services.OSD._settled = true; Services.OSD.show({ icon: 'volume-high', value: .65, maxValue: 1.5, valueText: '65%' })"
 FULLSCREEN = "Services.GameMode.fullscreenWindow = { screens: { includes: () => true } }; Services.Fake.hyprland = Object.assign({}, Services.Fake.hyprland, { activeToplevel: { title: 'Film', workspace: Services.Fake.hyprland.focusedWorkspace, wayland: Services.GameMode.fullscreenWindow } })"
 
@@ -44,7 +44,7 @@ SHOTS = {
     "launcher": ("panels/LauncherPanel", ""), "power": ("panels/PowerPanel", ""),
     "bar": ("bar/Bar", BAR), "bar-level": ("bar/Bar", BAR + LEVEL), "bar-recording": ("bar/Bar", BAR + "; Services.Recorder.startedAt = Date.now() - 83000; Services.Recorder.recording = true"),
     "bar-reminder": ("bar/Bar", BAR + "; const at = Date.now(); Services.Reminders.now = at; Services.Reminders.pending = [{ id: 'a', text: 'Tea', at: at + 1080000, set: at - 420000 }]; Services.Reminders.due = [{ id: '9', summary: 'Call Ahmed', time: at }]"),
-    "bar-player": ("bar/Bar", BAR + PEEK),
+    "bar-player": ("bar/Bar", BAR + PEEK), "bar-shot": ("bar/Bar", BAR + "; Services.Screenshot.newsFile = true; Services.Screenshot.news = 'Saved'"),
     "bar-video": ("bar/Bar", BAR + VIDEO + PEEK),
     "bar-paused": ("bar/Bar", BAR + "; Services.Media.players = Services.Media.players.map(player => Object.assign({}, player, { isPlaying: false }))"), "popups": ("popups/NotificationPopups", ""),
     "osd": ("popups/OSD", FULLSCREEN + LEVEL), "password": ("popups/PasswordPrompt", ""),
@@ -53,7 +53,7 @@ SHOTS = {
 MIDDLE = {"power": (760, 240), "password": (520, 420)}
 # The top of one that is mostly empty: height.
 TOP = {"popups": 320}
-PANEL_ID = {"quicksettings": "quicksettings", "network": "network", "bluetooth": "bluetooth", "launcher": "launcher", "power": "power", "bar": "", "bar-level": "", "bar-recording": "", "bar-paused": "", "bar-player": "", "bar-video": "", "bar-reminder": "", "popups": "", "osd": "", "password": ""}
+PANEL_ID = {"quicksettings": "quicksettings", "network": "network", "bluetooth": "bluetooth", "launcher": "launcher", "power": "power", "bar": "", "bar-level": "", "bar-recording": "", "bar-paused": "", "bar-player": "", "bar-shot": "", "bar-video": "", "bar-reminder": "", "popups": "", "osd": "", "password": ""}
 
 NODE = lambda i, desc, sink, vol, props="", stream="false": f'{{ id: {i}, name: "n{i}", nickname: "", description: "{desc}", isSink: {sink}, isStream: {stream}, ready: true, audio: {{ volume: {vol}, muted: false }}, properties: ({{ {props} }}) }}'
 BT = lambda name, icon, con, paired, bat="0", has="false": f'{{ name: "{name}", deviceName: "{name}", icon: "{icon}", address: "00:00:5E:00:53:01", connected: {con}, paired: {paired}, bonded: {paired}, trusted: {paired}, pairing: false, blocked: false, batteryAvailable: {has}, battery: {bat}, state: {con} ? 1 : 0 }}'
