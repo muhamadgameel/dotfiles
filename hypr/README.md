@@ -170,11 +170,11 @@ The media keys go through the shell's media service, so they act on the player
 the bar shows; while the shell restarts they fall back to playerctl, which picks
 a player of its own. Print goes through the shell's screenshot service, which
 names the file and shows the picture in the bar, and falls back to plain grim when
-the shell isn't running. The capture bar on SUPER+SHIFT+X has the rest: a window,
-the screen, the clipboard, the text in a region (tesseract reads English and
-Arabic) and recordings, with the desktop's sound, into `~/Pictures/Recordings`.
-The recorder runs in a unit of its own; with the shell down,
-`systemctl --user stop quickshell-recorder` ends it and saves the file. It
+the shell isn't running. SUPER+Print records the screen, with the desktop's sound,
+into `~/Pictures/Recordings`; the same key stops it, also while the shell is down,
+because the recorder runs in a unit of its own. The capture bar on SUPER+SHIFT+X
+has the rest: a region, a window, the clipboard, a recording of a region, and
+the text in a region (tesseract reads English and Arabic). The recorder
 captures below the compositor, so the `no_screen_share` rules do not apply:
 Bitwarden and the password prompts are recorded like any other window, though a
 screen share shows them black.
@@ -230,7 +230,7 @@ under the pointer still zooms along.
 | `ALT + SHIFT + Tab` | Switch windows, backwards |
 | `ALT + Tab` | Switch windows by last use |
 | `ALT + arrows` | Step left or right in the window switcher |
-| `Print` | Screenshot region to file |
+| `Print` | Screenshot the screen |
 | `SUPER + 1-0` | Go to workspace |
 | `SUPER + ALT + 1-0` | Send window to workspace and follow |
 | `SUPER + ALT + G` | Toggle game mode |
@@ -252,6 +252,7 @@ under the pointer still zooms along.
 | `SUPER + KP_Enter` | Terminal |
 | `SUPER + L` | Cycle layout |
 | `SUPER + P` | Command palette |
+| `SUPER + Print` | Record the screen, or stop recording |
 | `SUPER + Q` | Close window |
 | `SUPER + R` | Set a reminder |
 | `SUPER + Return` | Terminal |

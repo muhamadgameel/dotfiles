@@ -328,9 +328,10 @@ window, S the screen, A every display when there are several, T the words in a
 region. V changes between photo and video, C between saving and copying, D the
 wait before a picture, and M whether a recording has the microphone; the
 tooltips name these keys. While a recording runs, Video says for how long and
-has the button that stops it. Print takes a region without the bar. While you
-pick an area the screen dims around it: that is slurp, in the theme's colours
-(`picker` in `services/Screenshot.qml`).
+has the button that stops it. Without the bar,
+Print takes the screen, and SUPER+Print records it until it is pressed again.
+While you pick an area the screen dims around it: that is slurp, in the theme's
+colours (`picker` in `services/Screenshot.qml`).
 
 A picture just taken has the middle island for six seconds, longer with the
 pointer on it, however it was taken: a click on it opens it, dragging

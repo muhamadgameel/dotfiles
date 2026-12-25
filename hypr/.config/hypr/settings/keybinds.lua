@@ -277,15 +277,21 @@ bind(
 
 -- ── Screenshots ──────────────────────────────────────────────────────
 
--- The capture bar (SUPER + SHIFT + X) has the rest: a window, the screen, text and recordings.
+-- The capture bar (SUPER + SHIFT + X) has the rest: a region, a window and text.
 -- The shell's service names the file and shows the shot; plain grim only when the shell is down.
 bind(
 	"Print",
 	hl.dsp.exec_cmd(
-		'qs ipc call screenshot capture region || { g=$(slurp) && d="$(xdg-user-dir PICTURES)/Screenshots" && mkdir -p "$d" && '
-			.. 'grim -g "$g" "$d/$(date +%Y-%m-%d_%H-%M-%S).png"; }'
+		'qs ipc call screenshot capture output || { d="$(xdg-user-dir PICTURES)/Screenshots" && mkdir -p "$d" && '
+			.. 'grim "$d/$(date +%Y-%m-%d_%H-%M-%S).png"; }'
 	),
-	{ description = "Screenshot region to file" }
+	{ description = "Screenshot the screen" }
+)
+-- The same key stops it. The recorder is a unit of its own, so systemctl can stop it when the shell is down.
+bind(
+	mod .. " + Print",
+	hl.dsp.exec_cmd("qs ipc call recorder toggle screen || systemctl --user stop quickshell-recorder"),
+	{ description = "Record the screen, or stop recording" }
 )
 
 -- ── Shell panels ─────────────────────────────────────────────────────

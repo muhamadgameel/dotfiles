@@ -136,8 +136,9 @@ table. The ones to know first:
 | SUPER+V | Clipboard history |
 | SUPER+Space | Switch keyboard layout (English, Arabic) |
 | SUPER+SHIFT+Q | Quick settings |
-| Print | Screenshot a region |
-| SUPER+SHIFT+X | Capture bar: a window, the screen, text or a recording |
+| Print | Screenshot the screen |
+| SUPER+Print | Record the screen; again to stop |
+| SUPER+SHIFT+X | Capture bar: a region, a window, the screen, text or a recording |
 | SUPER+Escape | Lock |
 
 ## System changes
