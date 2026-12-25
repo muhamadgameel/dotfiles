@@ -7,7 +7,7 @@ import "../../../services" as Services
 /**
 * Media - the player: its cover and, unless `compact`, the track beside it
 *
-* - Left click:   open the media panel
+* - Left click:   open the Sound page
 * - Middle click: play/pause
 * - Right click:  next track
 *

@@ -3,15 +3,17 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Services.Pipewire
 
 import "../../components" as Components
 import "../../core" as Core
 import "../../services" as Services
 
 /**
-* AudioPanel - every volume as one bar: the output, the microphone, each app
+* SoundPanel - what plays, and every volume as one bar: the output, each app, the microphone
 *
-* Devices sit under their bar as chips, and only when there is a choice.
+* Devices sit under their bar as tiles, and only when there is a choice. A line along the
+* bottom of an app's bar follows how loud it is.
 */
 Components.Page {
   id: root
@@ -47,6 +49,15 @@ Components.Page {
     case Qt.Key_M:
       Services.Audio.toggleMute();
       break;
+    case Qt.Key_Space:
+      Services.Media.playPause();
+      break;
+    case Qt.Key_Left:
+      Services.Media.seekBy(-5);
+      break;
+    case Qt.Key_Right:
+      Services.Media.seekBy(5);
+      break;
     default:
       return;
     }
@@ -78,41 +89,78 @@ Components.Page {
       onValueUpdated: value => Services.Audio.setVolume(value)
     }
 
-    DeviceChips {
+    DeviceTiles {
       devices: Services.Audio.sinkDevices
       current: Services.Audio.sink
       onPicked: node => Services.Audio.setDefaultSink(node)
     }
   }
 
-  // === Microphone ===
+  // === Now playing ===
+  PlayerCard {
+    Layout.fillWidth: true
+    full: true
+  }
+
+  // Its volume, when it has no stream of its own under Apps to set.
+  Components.BarSlider {
+    Layout.fillWidth: true
+    visible: Services.Media.hasPlayer && Services.Media.volumeSupported && Services.Media.stream === null
+    value: Services.Media.volume
+    maxValue: 1.0
+    icon: "volume-high"
+    label: Services.Media.identity
+    onValueUpdated: newValue => Services.Media.setVolume(newValue)
+  }
+
+  // === The other players ===
   ColumnLayout {
     Layout.fillWidth: true
-    visible: Services.Audio.hasSource
-    spacing: Core.Style.spaceXS
+    visible: Services.Media.others.length > 0
+    spacing: Core.Style.spaceXXS
 
     Components.SectionLabel {
-      text: "Microphone"
+      Layout.bottomMargin: Core.Style.spaceXXS
+      text: "Also open"
       inset: Core.Style.spaceXS
     }
 
-    Components.BarSlider {
-      Layout.fillWidth: true
-      icon: Services.Audio.micIcon
-      iconColor: Services.Audio.micMuted ? Core.Theme.error : Core.Theme.text
-      iconTooltip: Services.Audio.micMuted ? "Unmute the microphone" : "Mute the microphone"
-      label: Services.Audio.shortName(Services.Audio.source)
-      value: Services.Audio.micVolume
-      tint: Services.Audio.levelColor(Services.Audio.micVolume, Services.Audio.micMuted)
-      valueText: Services.Audio.micMuted ? "Muted" : `${Math.round(Services.Audio.micVolume * 100)}%`
-      onIconClicked: Services.Audio.toggleMicMute()
-      onValueUpdated: value => Services.Audio.setMicVolume(value)
-    }
+    Repeater {
+      model: ScriptModel {
+        values: Services.Media.others
+      }
 
-    DeviceChips {
-      devices: Services.Audio.sourceDevices
-      current: Services.Audio.source
-      onPicked: node => Services.Audio.setDefaultSource(node)
+      // A click moves this player into the card.
+      delegate: Components.HoverRow {
+        id: other
+
+        required property var modelData
+
+        endMargin: Core.Style.spaceS
+        onClicked: Services.Media.selectPlayer(other.modelData.dbusName)
+
+        Components.Button {
+          variant: "secondary"
+          icon: other.modelData.isPlaying ? "pause" : "play"
+          iconSize: Core.Style.fontM
+          padding: Core.Style.spaceXS
+          tooltipText: other.modelData.isPlaying ? "Pause" : "Play"
+          onClicked: other.modelData.togglePlaying()
+        }
+
+        Components.Text {
+          Layout.fillWidth: true
+          text: other.modelData.trackTitle || other.modelData.identity
+          weight: Core.Style.weightBold
+        }
+
+        Components.Text {
+          visible: other.modelData.trackTitle !== ""
+          text: other.modelData.identity
+          size: Core.Style.fontS
+          color: Core.Theme.textMuted
+        }
+      }
     }
   }
 
@@ -153,9 +201,65 @@ Components.Page {
     }
   }
 
+  // === Microphone ===
+  ColumnLayout {
+    Layout.fillWidth: true
+    visible: Services.Audio.hasSource
+    spacing: Core.Style.spaceXS
+
+    Components.SectionLabel {
+      text: "Microphone"
+      inset: Core.Style.spaceXS
+    }
+
+    Components.BarSlider {
+      Layout.fillWidth: true
+      icon: Services.Audio.micIcon
+      iconColor: Services.Audio.micMuted ? Core.Theme.error : Core.Theme.text
+      iconTooltip: Services.Audio.micMuted ? "Unmute the microphone" : "Mute the microphone"
+      label: Services.Audio.shortName(Services.Audio.source)
+      value: Services.Audio.micVolume
+      tint: Services.Audio.levelColor(Services.Audio.micVolume, Services.Audio.micMuted)
+      valueText: Services.Audio.micMuted ? "Muted" : `${Math.round(Services.Audio.micVolume * 100)}%`
+      onIconClicked: Services.Audio.toggleMicMute()
+      onValueUpdated: value => Services.Audio.setMicVolume(value)
+    }
+
+    DeviceTiles {
+      devices: Services.Audio.sourceDevices
+      current: Services.Audio.source
+      onPicked: node => Services.Audio.setDefaultSource(node)
+    }
+  }
+
+  RowLayout {
+    Layout.fillWidth: true
+    spacing: Core.Style.spaceS
+
+    Components.Button {
+      variant: "secondary"
+      visible: Services.Audio.hasSink
+      text: "Test sound"
+      textSize: Core.Style.fontS
+      onClicked: Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/audio-test-signal.oga"])
+    }
+
+    Components.Button {
+      variant: "secondary"
+      text: "More settings"
+      textSize: Core.Style.fontS
+      onClicked: {
+        Quickshell.execDetached(Core.Utils.app(["pavucontrol"]));
+        root.close();
+      }
+    }
+
+    Components.Spacer {}
+  }
+
   // The devices to choose from, under their bar. With one device there is no choice to show.
-  component DeviceChips: GridLayout {
-    id: chips
+  component DeviceTiles: GridLayout {
+    id: tiles
 
     property var devices: []
     property var current: null
@@ -163,55 +267,32 @@ Components.Page {
     signal picked(var node)
 
     Layout.fillWidth: true
-    visible: chips.devices.length > 1
+    visible: tiles.devices.length > 1
     columns: 2
-    columnSpacing: Core.Style.spaceXS
-    rowSpacing: Core.Style.spaceXS
+    columnSpacing: Core.Style.spaceS
+    rowSpacing: Core.Style.spaceS
     uniformCellWidths: true
 
     Repeater {
       model: ScriptModel {
-        values: chips.devices
+        values: tiles.devices
       }
 
-      delegate: Components.Card {
-        id: chip
+      delegate: Components.Tile {
+        id: tile
 
         required property var modelData
         required property int index
 
-        readonly property bool active: chips.current?.id === chip.modelData.id
-
         Layout.fillWidth: true
         // The odd one left over gets the full width.
-        Layout.columnSpan: chips.devices.length % 2 === 1 && chip.index === chips.devices.length - 1 ? 2 : 1
-        implicitHeight: Core.Style.controlHeightS
-        radius: Core.Style.radiusM
-
-        interactive: !chip.active
-        backgroundColor: chip.active ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTint) : Core.Theme.cardBg
-        hoverColor: chip.active ? chip.backgroundColor : Core.Theme.surface
-
-        onClicked: chips.picked(chip.modelData)
-
-        RowLayout {
-          anchors.fill: parent
-          anchors.leftMargin: Core.Style.spaceS
-          anchors.rightMargin: Core.Style.spaceS
-          spacing: Core.Style.spaceS
-
-          Components.Icon {
-            icon: Services.Audio.deviceIcon(chip.modelData)
-            size: Core.Style.fontL
-            color: chip.active ? Core.Theme.accent : Core.Theme.textDim
-          }
-
-          Components.Text {
-            Layout.fillWidth: true
-            text: Services.Audio.shortName(chip.modelData)
-            color: chip.active ? Core.Theme.accent : Core.Theme.text
-          }
-        }
+        Layout.columnSpan: tiles.devices.length % 2 === 1 && tile.index === tiles.devices.length - 1 ? 2 : 1
+        active: tiles.current?.id === tile.modelData.id
+        interactive: !tile.active
+        icon: Services.Audio.deviceIcon(tile.modelData)
+        label: Services.Audio.shortName(tile.modelData)
+        subtitle: Services.Audio.deviceKind(tile.modelData)
+        onClicked: tiles.picked(tile.modelData)
       }
     }
   }
@@ -246,6 +327,36 @@ Components.Page {
     onValueUpdated: value => {
       if (app.node?.audio)
         app.node.audio.volume = Core.Utils.clamp(value, 0, 1.5);
+    }
+
+    // Twenty times a second and no animation, which would draw 240 on this screen.
+    property real level: 0
+
+    PwNodePeakMonitor {
+      id: meter
+
+      node: app.node
+      enabled: root.revealed && !app.recording && !app.muted
+    }
+
+    Timer {
+      interval: 50
+      repeat: true
+      running: meter.enabled
+      onRunningChanged: app.level = 0
+      onTriggered: app.level = Math.cbrt(Math.min(1, meter.peak))
+    }
+
+    Rectangle {
+      // Inside the round corners.
+      x: Core.Style.radiusM
+      anchors.bottom: parent.bottom
+      anchors.bottomMargin: Core.Style.px(3)
+      width: Math.max(0, parent.width * Math.min(1, app.volume / app.maxValue) - x * 2) * app.level
+      height: Core.Style.px(3)
+      radius: height / 2
+      visible: app.level > 0
+      color: app.tint
     }
   }
 }

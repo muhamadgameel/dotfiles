@@ -15,7 +15,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `services/scripts/` | The awk program behind the system monitor's app list, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
-| `modules/panels/` | The 11 panels, the frame they open in, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
+| `modules/panels/` | The 10 panels, the frame they open in, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
 | `modules/popups/` | The OSD for fullscreen windows, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |
@@ -173,9 +173,9 @@ or Space clicks it, the left and right arrows move a bar such as the volume by
 A panel grows out of the widget it belongs to: the calendar under the clock, and
 one without a widget under the quick settings button. What Control, the quick
 settings panel, opens takes its place in the same window, and the arrow in its
-header or Backspace goes back. Wi-Fi and Bluetooth are always pages of Control
-(`pageOf` in `services/Panels.qml`): opened from the bar or with a key, the
-arrow leads there too, and their switch is in the header.
+header or Backspace goes back. Wi-Fi, Bluetooth and Sound are always pages of
+Control (`pageOf` in `services/Panels.qml`): opened from the bar or with a key,
+the arrow leads there too. The first two have their switch in the header.
 
 Control has a tile for Wi-Fi, Bluetooth, the night light and Do Not Disturb,
 where a chevron opens the full panel, and small ones for the microphone, Stay
@@ -222,21 +222,23 @@ the network in use, and the saved ones in range would not show. A network
 with a login page gets a button that opens NetworkManager's check address in
 the browser.
 
-The media panel names the track in its header and shows one player in a card:
-the cover, the seek bar and the transport, with the player's own volume under
-it. Every other player is listed below by what it plays, with its own play
-button, and a click on its row moves it into the card. A click on the cover
-brings the player's window forward where the app allows it. While the panel
-is open, Space plays or pauses, the left and right arrows seek five seconds,
-and up and down change the volume.
+The Sound page is one page for sound and music; `audio` and `media` both open
+it, each under what it belongs to in the bar. It draws every volume as one bar:
+the output, each app and the microphone. The bar's icon mutes it, its name sits
+on it, and it turns amber past 100%. A thin line along an app's bar follows how
+loud it is, while the page is open. Devices show as tiles under their bar when
+there is more than one, and a tap switches. An app that records from a
+microphone gets a red bar, and the header names it. A device is called by its
+description without the profile, so "Built-in Audio Analog Stereo" reads
+"Built-in Audio". "Test sound" plays a short tone, and "More settings" opens
+pavucontrol.
 
-The audio panel draws every volume as one bar: the output, the microphone and
-each app. The bar's icon mutes it, its name sits on it, and it turns amber
-past 100%. Devices show as chips under their bar when there is more than one,
-and a tap switches. An app that records from a microphone gets a red bar, and
-the header names it. A device is called by its description without the
-profile, so "Built-in Audio Analog Stereo" reads "Built-in Audio". While the
-panel is open, up and down change the volume and M mutes.
+The player in it (`modules/panels/PlayerCard.qml`, on Control too) has the
+cover, the track, the transport and the seek bar. Every other player is listed
+below by what it plays, with its own play button, and a click on its row moves
+it into the card. A click on the cover brings the player's window forward where
+the app allows it. While the page is open, up and down change the volume, M
+mutes, Space plays or pauses, and the left and right arrows seek five seconds.
 
 The password prompt (`modules/popups/PasswordPrompt.qml`) is the session's
 polkit agent: it asks when an app needs more rights. polkit takes one agent per
@@ -260,7 +262,7 @@ the volume, the brightness or the keyboard layout, has it for `osdDuration`. A
 screen recording has it until it ends, with how long it has run and a stop
 button, and music for as long as it plays; both keep the time at their end. A
 player that is paused, or that something else pushed out, waits beside it as a
-dot. A click on the track or on the dot opens the media panel, a middle click
+dot. A click on the track or on the dot opens the Sound page, a middle click
 plays or pauses, a right click is the next track, and the wheel changes the
 player's volume. Over a fullscreen window, which covers the bar, a level shows
 in a pop-up at the bottom.

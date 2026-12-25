@@ -47,6 +47,7 @@ gvfs
 gvfs-afc                # iPhone file access in Thunar
 gvfs-mtp                # Android file access in Thunar
 pavucontrol
+sound-theme-freedesktop # the Sound page's test tone
 thunar
 thunar-archive-plugin
 thunar-media-tags-plugin

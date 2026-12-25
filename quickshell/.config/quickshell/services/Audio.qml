@@ -119,6 +119,21 @@ Singleton {
     return node.isSink ? "speaker" : "microphone";
   }
 
+  // The same in words, with a Bluetooth device's battery.
+  function deviceKind(node) {
+    const properties = node?.properties ?? ({});
+    if (properties["device.api"] === "bluez5") {
+      const device = Services.Bluetooth.connectedDevices.find(device => device.address === properties["api.bluez5.address"]);
+      const battery = Services.Bluetooth.getDeviceBatteryText(device);
+      return battery === "" ? "Bluetooth" : `Bluetooth, ${battery}`;
+    }
+    return ({
+        monitor: "Screen",
+        usb: "USB",
+        headphones: "Headphones"
+      })[root.deviceIcon(node)] ?? (properties["device.api"] === "alsa" ? "Built in" : "Virtual");
+  }
+
   // Best guess at what kind of application a playback or recording stream is.
   function streamIcon(node) {
     if (!node)
@@ -166,7 +181,8 @@ Singleton {
   readonly property var sinkDevices: root._nodes.filter(node => node.isSink && !node.isStream)
   readonly property var sourceDevices: root._nodes.filter(node => !node.isSink && !node.isStream)
   readonly property var sinkStreams: root._nodes.filter(node => node.isSink && node.isStream)
-  readonly property var sourceStreams: root._nodes.filter(node => !node.isSink && node.isStream)
+  // Not what only listens in on a level, as the sound panel's meters do.
+  readonly property var sourceStreams: root._nodes.filter(node => !node.isSink && node.isStream && node.properties["stream.monitor"] !== "true")
 
   // Without it the volume and mute of a node never update. The defaults are named too: a
   // virtual microphone has no `audio`, and would not be ready.

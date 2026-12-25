@@ -116,8 +116,6 @@ Singleton {
 
   readonly property real volume: stream?.audio?.volume ?? (active?.volume ?? 0)
 
-  readonly property bool volumeMuted: stream?.audio?.muted ?? false
-
   function _normalize(text) {
     return String(text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   }
@@ -205,15 +203,8 @@ Singleton {
     return clamped;
   }
 
-  function toggleVolumeMute() {
-    if (!stream?.audio)
-      return false;
-    stream.audio.muted = !stream.audio.muted;
-    return stream.audio.muted;
-  }
-
   function _showVolumeOSD(value) {
-    if (Services.Panels.openPanel === "media")
+    if (Services.Panels.openPanel === "audio")
       return;
 
     Services.OSD.show({
@@ -263,7 +254,7 @@ Singleton {
   // round trip - and moves the seek bar smoothly rather than in 1s steps.
   // triggeredOnStart reads it as soon as a view starts watching; otherwise the
   // panel opens showing where playback was when it was last closed.
-  readonly property bool positionWatched: ["media", "quicksettings"].includes(Services.Panels.openPanel)
+  readonly property bool positionWatched: ["audio", "quicksettings"].includes(Services.Panels.openPanel)
 
   Timer {
     interval: 250

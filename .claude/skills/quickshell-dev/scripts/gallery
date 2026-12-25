@@ -54,7 +54,7 @@ ROW = lambda i, app, title, body, mins, more="": f'{{ id: "{i}", appName: "{app}
 DATA = {
     "Network": {"backend": "({ networks: { " + ", ".join([NET("Home", "true", 82, con="true"), NET("Studio", "true", 64), NET("Cafe Guest", "false", 71, ""), NET("Library", "false", 55), NET("Second floor", "false", 22)]) + " }, scanning: false, canScan: true, connectingTo: '', disconnectingFrom: '', forgettingNetwork: '', lastError: '', passwordRequiredFor: '', wifiEnabled: true, wifiConnected: true, wifiSSID: 'Home', wifiSignal: 82, wifiSecurity: 'WPA2', ethernetConnected: false, connectivityStatus: 'full', activeInterface: 'wlan0', activeIP: '192.0.2.24', activeGateway: '192.0.2.1', activeDNS: '192.0.2.1' })", "listOpen": "true"},
     "Bluetooth": {"adapter": "({ enabled: true, state: 1, discovering: true, devices: { values: [" + ", ".join([BT("Buds", "audio-headset", "true", "true", ".64", "true"), BT("Mouse", "input-mouse", "false", "true"), BT("Travel keyboard", "input-keyboard", "false", "false"), BT("Living room", "video-display", "false", "false")]) + "] } })"},
-    "Media": {"players": "[" + ", ".join(f'{{ dbusName: "p{i}", identity: "{who}", trackTitle: "{t}", trackArtist: "{a}", trackAlbum: "{al}", trackArtUrl: "{art}", isPlaying: {p}, canControl: true, canPlay: true, canPause: true, canSeek: true, canGoNext: true, canGoPrevious: true, canRaise: true, lengthSupported: true, length: 222, position: 78, shuffleSupported: true, shuffle: false, loopSupported: true, loopState: 0, volumeSupported: true, volume: 0.8 }}' for i, who, t, a, al, art, p in ((0, "Music", "Slow Tide", "Mira Sol", "Evenings", "file://@ART@/cover.png", "true"), (1, "Browser", "How sails work", "Open Sea", "", "", "false"))) + "]", "stream": "null"},
+    "Media": {"stream": "Audio.sinkStreams[0]", "players": "[" + ", ".join(f'{{ dbusName: "p{i}", identity: "{who}", trackTitle: "{t}", trackArtist: "{a}", trackAlbum: "{al}", trackArtUrl: "{art}", isPlaying: {p}, canControl: true, canPlay: true, canPause: true, canSeek: true, canGoNext: true, canGoPrevious: true, canRaise: true, lengthSupported: true, length: 222, position: 78, shuffleSupported: true, shuffle: false, loopSupported: true, loopState: 0, volumeSupported: true, volume: 0.8 }}' for i, who, t, a, al, art, p in ((0, "Music", "Slow Tide", "Mira Sol", "Evenings", "file://@ART@/cover.png", "true"), (1, "Browser", "How sails work", "Open Sea", "", "", "false"))) + "]", "stream": "null"},
     "Audio": {"_nodes": "[]", "sink": f'({NODE(1, "Built-in Audio Analog Stereo", "true", .65)})', "source": f'({NODE(2, "Built-in Audio Analog Stereo", "false", .8)})', "hasSink": "true", "hasSource": "true", "volume": "0.65", "muted": "false", "micVolume": "0.8", "micMuted": "false",
               "sinkDevices": f'[root.sink, {NODE(3, "Buds", "true", .4, chr(34) + "device.api" + chr(34) + ": " + chr(34) + "bluez5" + chr(34))}]', "sourceDevices": "[root.source]", "sinkStreams": f'[{NODE(4, "Music", "true", 1, "\"application.name\": \"Music\"", "true")}, {NODE(5, "Browser", "true", .72, "\"application.name\": \"Browser\"", "true")}]', "sourceStreams": "[]"},
     "Notification": {"history": "[" + ", ".join([ROW(1, "Messages", "Lina", "Dinner at eight? I booked the place by the river.", 2), ROW(2, "Messages", "Lina", "Bring the photos!", 3), ROW(3, "Messages", "Adam", "The parcel arrived, I put it on your desk next to the window.", 9), ROW(4, "Build", "shop-app passed", "212 tests in 1 min 40 s", 21), ROW(5, "Updates", "12 packages are ready", "Nothing that needs a restart", 190)]) + "]", "popups": "root.history.slice(0, 3)", "seenAt": f"{NOW} - 60 * 60000", "iconColors()": "function iconColors(image) { return []; }"},
@@ -186,6 +186,12 @@ def prepare(where, cfg, scale):
     os.makedirs(f"{where}/state/quickshell"); open(f"{where}/state/quickshell/settings.json", "w").write(f'{{"uiScale": {scale}, "animationsEnabled": false, "weatherCity": "Harbour", "nightLight": true}}')
 
 
+def framed_in(cfg, file):
+    """Whether a panel is a page of the shell's frame. One whose file is gone became part of another, which its id opens."""
+    path = f"{cfg}/modules/{file}.qml"
+    return "Page {" in open(path).read() if os.path.exists(path) else True
+
+
 def run(side, cfg, out, names, scale):
     where = f"{out}/work-{side}"; prepare(where, cfg, scale); open(f"{where}/bus.conf", "w").write(BUS)
     env = {k: v for k, v in os.environ.items() if k not in ("HYPRLAND_INSTANCE_SIGNATURE", "WAYLAND_DISPLAY", "DISPLAY")} | {"QT_QPA_PLATFORM": "offscreen", "XDG_STATE_HOME": f"{where}/state", "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/nonexistent", "PIPEWIRE_RUNTIME_DIR": "/nonexistent", "QT_QPA_PLATFORMTHEME": ""}
@@ -198,7 +204,7 @@ def run(side, cfg, out, names, scale):
         else: raise SystemExit(f"gallery: {side} did not start, see {where}/log")
         if call("js", "scene.status") == "3": raise SystemExit(f"gallery: {side} does not load:\n" + "\n".join(l for l in re.sub(r"\x1b\[[0-9;]*m", "", open(f"{where}/log").read()).split("\n") if "scene:" in l))
         for n in names:
-            file, setup = SHOTS[n]; pid = PANEL_ID.get(n, re.sub("-.*", "", n)); framed = str("Page {" in open(f"{cfg}/modules/{file}.qml").read()).lower(); got = call("js", f'scene.item.show("{file}", "{pid}", "{setup}", {framed})')
+            file, setup = SHOTS[n]; pid = PANEL_ID.get(n, re.sub("-.*", "", n)); framed = str(framed_in(cfg, file)).lower(); got = call("js", f'scene.item.show("{file}", "{pid}", "{setup}", {framed})')
             if got != "ok": print(f"{side} {n}: {got}"); continue
             time.sleep(.3); call("js", "1"); call("js", "scene.item.fit()"); time.sleep(.25); size = call("js", "scene.item.fit()"); png = f"{out}/{side}-{n}.png"; call("grab", png)
             for _ in range(30):

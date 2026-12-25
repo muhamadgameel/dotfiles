@@ -32,14 +32,14 @@ Scope {
 
     /**
     * Toggle a panel on the focused screen.
-    * @param name - one of Services.Panels.ids
+    * @param name - one of Services.Panels.names
     */
     function toggle(name: string): string {
-      if (!Services.Panels.ids.includes(name))
-        return `unknown panel "${name}"; known: ${Services.Panels.ids.join(", ")}`;
+      if (Services.Panels.resolve(name) === "")
+        return `unknown panel "${name}"; known: ${Services.Panels.names.join(", ")}`;
 
       Services.Panels.toggle(name, Targets.focusedScreen);
-      return Services.Panels.openPanel === name ? `opened ${name}` : `closed ${name}`;
+      return Services.Panels.openPanel === Services.Panels.resolve(name) ? `opened ${name}` : `closed ${name}`;
     }
 
     /**
@@ -47,7 +47,7 @@ Scope {
     */
     function open(name: string): string {
       if (!Services.Panels.open(name, Targets.focusedScreen))
-        return `unknown panel "${name}"; known: ${Services.Panels.ids.join(", ")}`;
+        return `unknown panel "${name}"; known: ${Services.Panels.names.join(", ")}`;
       return `opened ${name}`;
     }
 
@@ -80,7 +80,7 @@ Scope {
     * List the panel names toggle()/open() accept.
     */
     function list(): string {
-      return Services.Panels.ids.join(", ");
+      return Services.Panels.names.join(", ");
     }
   }
 
