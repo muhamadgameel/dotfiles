@@ -170,8 +170,9 @@ loads a panel only while it is open.
 - `qs ipc call <target> <function>`: the targets are in `modules/ipc/Ipc.qml`,
   and `qs ipc show` lists them.
 - Key hints: `services/Binds.qml` finds a bind's key by its `description` in
-  `settings/keybinds.lua`, and `offers` in `modules/panels/ScreenshotPanel.qml`
-  repeats those descriptions. A reworded one loses its hint.
+  `settings/keybinds.lua`, and `photos` and `videos` in
+  `modules/panels/ScreenshotPanel.qml` repeat those descriptions. A reworded one
+  loses its hint.
 - Commands in the launcher: `modules/panels/LauncherPanel.qml` reads the
   palette's lines from `$XDG_RUNTIME_DIR/hypr-palette`, which
   `settings/keybinds.lua` writes, and runs one by its line number through that

@@ -5,6 +5,7 @@ import Quickshell
 
 import "../config" as Config
 import "../core" as Core
+import "../services" as Services
 
 /**
 * Recorder - screen recording with gpu-screen-recorder
@@ -48,7 +49,8 @@ Singleton {
 
     if (mode === "region") {
       // Cancelling the selection is a normal outcome, not a failure.
-      lines.push("geom=$(slurp -f '%wx%h+%x+%y') || exit 0");
+      const picker = Services.Screenshot.picker;
+      lines.push(`geom=$(${picker} -f '%wx%h+%x+%y') || exit 0`);
       lines.push('[ -n "$geom" ] || exit 0');
       lines.push('set -- -w region -region "$geom"');
     } else {

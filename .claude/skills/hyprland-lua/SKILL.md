@@ -107,6 +107,19 @@ The live shell draws a bar on it, and it takes the first free workspace number w
 exists. `Hyprland --verify-config -c <file>` checks a whole config without starting it,
 with `XDG_RUNTIME_DIR` set to a scratch directory.
 
+**A pointer nobody owns.** slurp and the like cover every screen and follow the real
+pointer, so give them a compositor of their own: a second Hyprland, whose window (class
+`aquamarine`) a rule sends to the hidden screen's workspace with `no_focus = true`.
+
+- Start it as `dbus-run-session -- Hyprland -c <file>.lua` with `HYPRLAND_NO_SD_VARS=1`,
+  `HYPRLAND_NO_SD_NOTIFY=1` and `HYPRLAND_NO_SD_TARGET=1`, or it writes its own display into
+  the owner's systemd environment.
+- `XDG_RUNTIME_DIR` is a new directory with a short path, and `WAYLAND_DISPLAY` the full
+  path of the owner's socket. Drop `HYPRLAND_INSTANCE_SIGNATURE`; the new one is the name in
+  `$XDG_RUNTIME_DIR/hypr/`.
+- With both set for the new session, `hyprctl`, `grim` and `hl.dsp.cursor.move` act on it
+  alone. `slurp -r` with one box on its input draws a selection without a drag.
+
 ## After an edit
 
 ```bash

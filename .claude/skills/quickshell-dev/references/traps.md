@@ -120,7 +120,7 @@ Each of these passed the lint and looked right in the code.
 - **A session lock stops the shell's windows being drawn,** so an animation freezes and
   finishes after unlocking. What must be gone before a lock is removed with `closeNow()`,
   not slid out.
-- **The power menu and the launcher have a window of their own** (`ownWindow` in
+- **The power menu, the launcher and the capture bar have a window of their own** (`ownWindow` in
   `services/Panels.qml`). The menu's is full-screen, holds the keyboard and takes its keys
   through `Shortcut`.
 - **Every other panel is a page of a `PanelFrame`.** `Services.Panels.open(id)` starts a

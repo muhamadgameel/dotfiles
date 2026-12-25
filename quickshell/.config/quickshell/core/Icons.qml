@@ -164,6 +164,8 @@ Singleton {
 
       // === Capture ===
       "crop": "󰆞",
+      "text-scan": "󱄽",
+      "timer": "󰔛",
 
       // === Misc ===
       "shield": "󰒃",

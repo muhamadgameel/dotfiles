@@ -15,7 +15,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `services/scripts/` | The awk programs behind the System panel's app and dev server lists, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
-| `modules/panels/` | The 11 panels, the frame they open in, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
+| `modules/panels/` | The panels, the frame they open in, and three with a window of their own: the launcher, the capture bar, and the power menu, a row in the middle of the screen with one key per action. |
 | `modules/popups/` | The OSD for fullscreen windows, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |
@@ -322,12 +322,18 @@ With nothing typed it lists the apps by how often it started them, which it
 counts in `~/.local/state/quickshell/launches`. An app starts through
 `uwsm-app`, so each gets a scope of its own.
 
-The screenshot panel asks what you get first (a saved picture, a copied one,
-the text in an area, or a recording) and then offers the areas, each with the
-key bound to it. `services/Binds.qml` reads those keys from Hyprland by each
-bind's description, so a key changed in `hypr/settings/keybinds.lua` shows in
-the panel. While a recording runs, the header says for how long and a Stop bar
-sits on top. Left and right change what you get.
+The capture bar opens at the bottom of the screen, on SUPER+SHIFT+X or from
+Control, and one press takes a picture, a text or a recording: R a region, W a
+window, S the screen, A every display when there are several, T the words in a
+region. V changes between photo and video, C between saving and copying, D the
+wait before a picture, and M whether a recording has the microphone. Beside each
+letter stands the key that does the same from anywhere: `services/Binds.qml`
+reads those from Hyprland by each bind's description, so a key changed in
+`hypr/settings/keybinds.lua` shows in the bar. While a recording runs, Video
+says for how long and has the button that stops it. The last capture waits above
+the bar, to open, edit or copy. While you pick an area the screen dims around
+it: that is slurp, in the theme's colours (`picker` in
+`services/Screenshot.qml`).
 
 The wallpaper panel names the picture on screen and says when the next one
 comes. The card at its top shows the picture under the pointer at a larger

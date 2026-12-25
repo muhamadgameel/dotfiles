@@ -18,6 +18,9 @@ Singleton {
 
   readonly property string directoryExpr: '"$(xdg-user-dir PICTURES)/Screenshots"'
 
+  // How an area is picked: the screen dims around it, and its size stands beside it.
+  readonly property string picker: `slurp -d -b '#00000080' -s '#00000000' -B '#00000080' -c '${Core.Theme.accent}ff' -w 2`
+
   // Set while a capture is running, so the UI can show progress and the menu
   // can hide itself out of the shot.
   property bool capturing: false
@@ -122,13 +125,13 @@ Singleton {
       // Cancelling is a normal outcome, not a failure: slurp exits non-zero and
       // this leaves quietly rather than handing grim an empty -g and letting it
       // complain about invalid geometry.
-      lines.push("geom=$(slurp -d) || exit 0");
+      lines.push(`geom=$(${root.picker}) || exit 0`);
       lines.push('[ -n "$geom" ] || exit 0');
       geometry = '-g "$geom" ';
     } else if (mode === "window") {
       lines.push('rects=$(jq -rn --argjson m "$(hyprctl monitors -j)" --argjson c "$(hyprctl clients -j)" \'($m | map(.activeWorkspace.id)) as $ws | $c[] | select(.mapped and (.hidden | not) and (.workspace.id | IN($ws[]))) | "\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])"\')');
       lines.push('[ -n "$rects" ] || { echo "no windows on screen to pick" >&2; exit 1; }');
-      lines.push('geom=$(echo "$rects" | slurp -r) || exit 0');
+      lines.push(`geom=$(echo "$rects" | ${root.picker} -r) || exit 0`);
       lines.push('[ -n "$geom" ] || exit 0');
       geometry = '-g "$geom" ';
     } else if (mode === "output") {
