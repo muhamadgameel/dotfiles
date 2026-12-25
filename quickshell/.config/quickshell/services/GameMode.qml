@@ -52,18 +52,16 @@ Singleton {
   // game, turning this off does not end game mode.
   property alias manual: _kept.manual
 
-  // A focused, fullscreen window whose class is a game.
-  readonly property bool fullscreenGame: {
+  // The window in front, if it is fullscreen and so covers the bar.
+  readonly property var fullscreenWindow: {
     const toplevel = Hyprland.activeToplevel;
     const window = toplevel?.wayland;
-    if (!window?.fullscreen)
-      return false;
     // activeToplevel is left pointing at the last window when focus moves to an
     // empty workspace, so the window must also be on the focused one.
-    if (toplevel.workspace !== Hyprland.focusedWorkspace)
-      return false;
-    return root._gameClass.test(window.appId ?? "");
+    return window?.fullscreen && toplevel.workspace === Hyprland.focusedWorkspace ? window : null;
   }
+
+  readonly property bool fullscreenGame: root.fullscreenWindow !== null && root._gameClass.test(root.fullscreenWindow.appId ?? "")
 
   // What the two automatic signals say right now.
   readonly property string _detected: {

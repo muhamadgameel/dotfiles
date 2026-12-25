@@ -135,7 +135,7 @@ Variants {
               if (slot.onScreen)
                 slideAnimator.show();
               else if (slot.leaving)
-                Qt.callLater(Services.Notification.hidePopup, slot.modelData.id);
+                Qt.callLater(id => Services.Notification.hidePopup(id), slot.modelData.id);
               else
                 slideAnimator.setHidden();
             }

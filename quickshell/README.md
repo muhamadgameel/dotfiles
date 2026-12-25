@@ -11,7 +11,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `shell.qml` | The entry point: the bar (one window per screen, which owns the panels), the OSD, the notification popups, the window switcher, the password prompt, the shared tooltip, and the IPC and shortcut surfaces. |
 | `config/` | `Config.qml` declares every setting with its default inline; `Settings.qml` is the JSON file behind it. |
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
-| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, screenshots, system stats and the keys Hyprland has bound. Two are not singletons: the system monitor makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
+| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, reminders, screenshots, system stats and the keys Hyprland has bound. Two are not singletons: the system monitor makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
 | `services/scripts/` | The awk program behind the system monitor's app list, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
@@ -245,15 +245,23 @@ three, and the title of the window in front. In the right one, what comes and
 goes (the tray, updates, Stay Awake, an app that records) is on the left, so the
 icons that are always there keep their place.
 
-The middle one (`modules/bar/CentreIsland.qml`) shows the date and the time, and
-gives its place to what matters more. A level that just changed, such as the
-volume, the brightness or the keyboard layout, has it for `osdDuration`. A screen
-recording has it until it ends, with how long it has run and a stop button, and
-music for as long as it plays; both keep the time at their end. A player that is
-paused, or that something else pushed out, waits beside it as a dot. A click on
-the track or on the dot opens the media panel, a middle click plays or pauses, a
-right click is the next track, and the wheel changes the player's volume. Over a
-fullscreen window, which covers the bar, a level shows in a pop-up at the bottom.
+The middle one (`modules/bar/CentreIsland.qml`) shows the date and the time,
+and gives its place to what matters more. A level that just changed, such as
+the volume, the brightness or the keyboard layout, has it for `osdDuration`. A
+screen recording has it until it ends, with how long it has run and a stop
+button, and music for as long as it plays; both keep the time at their end. A
+player that is paused, or that something else pushed out, waits beside it as a
+dot. A click on the track or on the dot opens the media panel, a middle click
+plays or pauses, a right click is the next track, and the wheel changes the
+player's volume. Over a fullscreen window, which covers the bar, a level shows
+in a pop-up at the bottom.
+
+A reminder (SUPER+R) is a dot there too, with the minutes, hours or days left
+in a ring that runs down. Its tooltip names all that are waiting, and a click
+sets another. When one is due it has the island until the check mark, or its x
+in the notification panel, puts it away; in full screen it is a pop-up at the
+right as well. `services/Reminders.qml` reads them from systemd, once a minute
+while any is waiting.
 
 It is quiet while all is well: the volume, the network and the system monitor
 are icons until they have news: a figure past 100% volume, "No internet",

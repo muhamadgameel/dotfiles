@@ -80,6 +80,7 @@ Item {
     x: Math.round((root.width - mainWidth) / 2)
     y: root.islandY
     onPanelRequested: panelId => root.panelRequested(panelId)
+    onReminderRequested: Services.Panels.toggle("launcher", root.screen, "remind ")
   }
 
   Island {

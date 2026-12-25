@@ -104,6 +104,9 @@ Each of these passed the lint and looked right in the code.
 - **A signal's parameter hides an id of the same name:** in the `onClicked` of a
   `Components.Button` with `id: button`, `button` is the mouse button's number. Press every
   new control once in a rig.
+- **`Qt.callLater(fn, arg)` merges calls:** of several for the same function in one tick
+  only the last runs, with its argument. For one call per item pass a function made on the
+  spot: `const id = row.id; Qt.callLater(() => hide(id))`.
 
 ## Panels, focus and the lock
 

@@ -145,7 +145,8 @@ five-second hold.
 SUPER+R asks for a reminder: a time, then the text, as in `10 call Ahmed`. A
 bare number is minutes; `90s`, `2h` and `1h30m` work too, and the text may be
 left out. It becomes a systemd user timer that raises a critical notification,
-which stays until you dismiss it and gets through do not disturb.
+which the middle of the bar shows until you are done with it, do not disturb or
+not. Until then the bar counts down beside the clock.
 `systemctl --user list-timers 'reminder-*'` lists the pending ones, and
 `systemctl --user stop` with a timer's name drops it. They outlive a shell
 restart, not a logout.

@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 
 import "../../components" as Components
@@ -30,11 +29,7 @@ Variants {
     property var screen: modelData
 
     // The window in front covers the bar on this screen.
-    readonly property bool covered: {
-      const toplevel = Hyprland.activeToplevel;
-      const window = toplevel?.wayland;
-      return (window?.fullscreen ?? false) && toplevel.workspace === Hyprland.focusedWorkspace && window.screens.includes(osdLoader.modelData);
-    }
+    readonly property bool covered: Services.GameMode.fullscreenWindow?.screens.includes(osdLoader.modelData) ?? false
     readonly property bool wanted: osdLoader.covered && Services.OSD.showing
 
     active: false

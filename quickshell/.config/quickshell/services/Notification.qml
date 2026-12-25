@@ -187,12 +187,14 @@ Singleton {
     // Not n.id alone: the server counts from one again after a reload.
     const id = `${Date.now()}-${n.id}`;
     const content = root._content(n);
-    const shown = !root.doNotDisturb || content.urgent;
+    // The island in the bar shows a reminder, unless a fullscreen window covers that.
+    const inIsland = Services.Reminders.isReminder(content) && Services.GameMode.fullscreenWindow === null;
+    const shown = (!root.doNotDisturb || content.urgent) && !inIsland;
     const row = Object.assign({
       id: id,
       time: Date.now(),
       live: shown || content.actions.length > 0,
-      held: !shown
+      held: !shown && !inIsland
     }, content);
 
     if (row.live)

@@ -235,6 +235,8 @@ PanelWindow {
     }
     if (item.kind === "theme")
       Config.Settings.set("theme", item.theme);
+    if (item.kind === "reminder")
+      Services.Reminders.set(item.when, item.name);
     const task = root.task(item);
     if (["window", "command"].includes(item.kind))
       root.after = task;
@@ -254,10 +256,6 @@ PanelWindow {
       return ["hyprctl", "eval", `hl.dispatch(hl.dsp.focus({ window = "address:0x${item.address}" }))`];
     case "command":
       return ["hyprctl", "eval", `package.loaded['settings.keybinds'].run(${item.index})`];
-    case "reminder":
-      // The timer is the user manager's, so it outlives the shell but not the session. Left to itself systemd
-      // fires it up to a minute late, and takes a text that starts with $ for a variable and drops it.
-      return ["sh", "-c", 'systemd-run --user --quiet --unit="reminder-$(date +%s)" --on-active="$1" --timer-property=AccuracySec=1s --expand-environment=no notify-send -u critical -t 0 -a Reminder -- "$2" && notify-send -t 3000 -a Reminder -- "Reminder in $1" "$2"', "reminder", item.when, item.name];
     case "clip":
       return ["sh", "-c", 'cliphist decode "$1" | wl-copy', "clip", item.id];
     case "sum":
