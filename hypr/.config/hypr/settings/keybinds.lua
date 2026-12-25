@@ -316,7 +316,7 @@ local panels = {
 	B = { "panelBluetooth", "Bluetooth panel" },
 	D = { "toggleDnd", "Toggle do not disturb" },
 	E = { "panelSettings", "Settings panel" },
-	G = { "panelSystemStats", "System stats panel" },
+	G = { "panelSystemStats", "System panel" },
 	I = { "toggleIdleInhibit", "Toggle stay awake" },
 	K = { "panelCalendar", "Calendar panel" },
 	L = { "toggleNightLight", "Toggle night light" },
@@ -335,7 +335,7 @@ for key, panel in pairs(panels) do
 	bind(mod .. " + SHIFT + " .. key, hl.dsp.global("quickshell:" .. panel[1]), { description = panel[2] })
 end
 
--- G is the system stats panel, so game mode sits on ALT.
+-- G is the System panel, so game mode sits on ALT.
 bind(mod .. " + ALT + G", hl.dsp.global("quickshell:toggleGameMode"), { description = "Toggle game mode" })
 
 -- Dismiss whatever is open.

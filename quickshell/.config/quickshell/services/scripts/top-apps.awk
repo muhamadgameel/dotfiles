@@ -53,11 +53,12 @@ function sample(   line, f, n, colon, pid, open, cmd, missing, stale) {
     if (!(pid in exe))
       missing = missing " /proc/" substr(pid, 2) "/exe"
   if (missing != "") {
-    cmd = "stat -c %N" missing " 2>/dev/null"
+    # Without the variable, stat quotes only the names that need it.
+    cmd = "QUOTING_STYLE=literal stat -c %N" missing " 2>/dev/null"
     while ((cmd | getline line) > 0) {
       match(line, /[0-9]+/)
       pid = "p" substr(line, RSTART, RLENGTH)
-      exe[pid] = match(line, /-> .*/) ? substr(line, RSTART + 4, RLENGTH - 5) : ""
+      exe[pid] = match(line, /-> .*/) ? substr(line, RSTART + 3) : ""
       sub(/ [(]deleted[)]$/, "", exe[pid])
     }
     close(cmd)

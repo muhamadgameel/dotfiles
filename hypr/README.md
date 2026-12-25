@@ -267,7 +267,7 @@ under the pointer still zooms along.
 | `SUPER + SHIFT + D` | Toggle do not disturb |
 | `SUPER + SHIFT + E` | Settings panel |
 | `SUPER + SHIFT + F` | Maximize |
-| `SUPER + SHIFT + G` | System stats panel |
+| `SUPER + SHIFT + G` | System panel |
 | `SUPER + SHIFT + I` | Toggle stay awake |
 | `SUPER + SHIFT + KP_Enter` | Terminal on the last tmux session |
 | `SUPER + SHIFT + K` | Calendar panel |

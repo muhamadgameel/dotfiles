@@ -130,7 +130,10 @@ PanelWindow {
   // === Window ===
   // One column of the screen that never moves or resizes: only the surface in it does.
   // Following the content with the window took a round trip to the compositor each time.
-  implicitWidth: (root.first === "calendar" ? Core.Style.panelWidthDouble : Core.Style.panelWidthWide) - Core.Style.spaceS * 2 + root.inset * 2
+  implicitWidth: (({
+        calendar: Core.Style.panelWidthDouble,
+        systemstats: Core.Style.panelWidthLarge
+      })[root.first] ?? Core.Style.panelWidthWide) - Core.Style.spaceS * 2 + root.inset * 2
 
   readonly property int windowLeft: Core.Utils.clamp(Math.round(root._place.x + root._place.width / 2 - root.implicitWidth / 2), -root.overhang, Math.max(0, (root.screen?.width ?? 0) - root.implicitWidth + root.overhang))
 

@@ -12,7 +12,7 @@ import "../../../core" as Core
 * - Charging animation with pulsing indicator
 * - Low/critical battery warning with color indication
 * - Tooltip with detailed info (time remaining, health, power rate)
-* - Click: open the system stats panel
+* - Click: open the System panel
 */
 BarButton {
   id: root

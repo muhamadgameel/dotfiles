@@ -36,7 +36,7 @@ SHOTS = {
     "quicksettings": ("panels/QuickSettingsPanel", ""), "media": ("panels/MediaPanel", ""), "media-video": ("panels/MediaPanel", VIDEO), "quicksettings-video": ("panels/QuickSettingsPanel", VIDEO),
     "network": ("panels/NetworkPanel", "p.listOpen = true"), "bluetooth": ("panels/BluetoothPanel", "p.pairOpen = true"),
     "calendar": ("panels/CalendarPanel", REMINDERS), "notifications": ("panels/NotificationCenter", REMINDERS),
-    "systemstats": ("panels/SystemStatsPanel", ""), "systemstats-cpu": ("panels/SystemStatsPanel", "p.detail = 'cpu'"),
+    "systemstats": ("panels/SystemStatsPanel", ""), "systemstats-cpu": ("panels/SystemStatsPanel", "p.detail = 'cpu'"), "systemstats-memory": ("panels/SystemStatsPanel", "p.detail = 'memory'"), "systemstats-gpu": ("panels/SystemStatsPanel", "p.detail = 'gpu'"), "systemstats-disk": ("panels/SystemStatsPanel", "p.detail = 'disk'"),
     "screenshot": ("panels/ScreenshotPanel", ""), "wallpaper": ("panels/WallpaperPanel", ""),
     "settings-look": ("panels/SettingsPanel", ""), "settings-bar": ("panels/SettingsPanel", "p.tab = 'bar'"),
     "settings-display": ("panels/SettingsPanel", "p.tab = 'display'"), "settings-system": ("panels/SettingsPanel", "p.tab = 'system'"),
@@ -73,7 +73,7 @@ DATA = {
     "SystemStats": {"cpuTemp": "64", "cpuUsage": "12", "gpuTemp": "52", "gpuName": '"NVIDIA GeForce RTX 4080 Laptop GPU"', "gpuUsage": "4", "gpuMemUsed": "1.1e9", "gpuMemTotal": "12.9e9", "gpuPower": "21", "gpuPowerLimit": "80", "memUsed": "10.4e9", "memTotal": "33.4e9", "memPercent": "31", "swapTotal": "66e9", "swapUsed": "0", "netDownSpeed": "184000", "netUpSpeed": "9200", "diskUsed": "690e9", "diskTotal": "1005e9", "diskPercent": "69", "diskReadSpeed": "0", "diskWriteSpeed": "145000",
                     "cpuHistory": "Array.from({ length: 60 }, (_, i) => 14 + 12 * Math.abs(Math.sin(i * .4)) * Math.abs(Math.sin(i * .13)))", "memHistory": "Array.from({ length: 60 }, (_, i) => 1.02e10 + 3e8 * Math.sin(i * .1))", "gpuHistory": "Array.from({ length: 60 }, (_, i) => 6 + 5 * Math.abs(Math.sin(i * .21)))", "diskReadHistory": "Array(60).fill(0)", "diskWriteHistory": "Array.from({ length: 60 }, (_, i) => i % 9 ? 2e4 : 9e5)"},
     "SystemDetails": {"threads": "Array.from({ length: 32 }, (_, i) => 6 + 60 * Math.abs(Math.sin(i * 1.7)))", "threadCount": "32", "clocks": "Array(32).fill(2400)", "governor": '"powersave"', "preference": '"balance_performance"', "loadAverage": "[1.2, 0.74, 0.6]", "uptime": "18600", "battery": "({ percentage: .82, healthPercentage: 87 })", "batteryCycles": "30", "batteryPower": "14.2",
-                      "apps": '[["Browser", 2.2, 4.2e9], ["Editor", 1.1, 1.3e9], ["Metro", .8, 8.6e8], ["Terminal", .2, 3.4e7], ["Music", .1, 2.1e8]].map(([name, cpu, memory], i) => ({ name: name, cpu: cpu, memory: memory, count: 1, pids: ["1"] }))', "gpuMemory": "({ Browser: 4.8e8, Editor: 1.2e8 })"},
+                      "apps": '[["Browser", "internet-web-browser", 2.2, 4.2e9], ["Editor", "accessories-text-editor", 1.1, 1.3e9], ["node", "", .8, 8.6e8], ["Terminal", "utilities-terminal", .2, 3.4e7], ["Music", "multimedia-audio-player", .1, 2.1e8]].map(([name, icon, cpu, memory], i) => ({ name: name, icon: icon, cpu: cpu, memory: memory, count: 1, pids: ["1"] }))', "servers": '[["11", "vite", "5173", false, "/home/me/shop-app"], ["12", "http.server", "8000", true, "/home/me/notes"]].map(([pid, name, port, open, folder]) => ({ pid: pid, name: name, ports: [port], open: open, folder: folder }))', "gpuMemory": "({ Browser: 4.8e8, Editor: 1.2e8 })"},
     "Updates": {"packages": '["a 1 -> 2", "b 1 -> 2"]', "checkedAt": NOW, "checking": "false"},
     "Wallpaper": {"wallpapers": "Array.from({ length: 8 }, (_, i) => `@ART@/wall${i}.png`)", "current": '"@ART@/wall0.png"', "nextAt": f"{NOW} + 25 * 60000", "place": '"~/Pictures/Wallpapers"', "directory": '"@ART@"'},
     "Screenshot": {"lastPath": '"@ART@/Screenshot_2026-12-24_09-12-00.png"'}, "Idle": {"inhibited": "false"},
@@ -108,7 +108,7 @@ def stand_in(name, source, art):
         (kept if re.match(r"  ((readonly |required )?property |function |signal )", first) else dropped).append((first, text))
     gone = set(re.findall(r"^\s*id: (\w+)", "\n".join(t for _, t in dropped), re.M)) - {"root"}
     real = lambda t: not re.search(NATIVE, t) and not (gone and re.search(r"(?<![\w.\"])(root\.)?(" + "|".join(map(re.escape, gone)) + r")(\.|\b(?=[,)\]]))", t))
-    body = ["  id: root"]
+    body = ["  id: root", "  visible: false"]
     for first, text in kept:
         if m := re.match(r"  (?:readonly |required )?property (\S+) (\w+)", first):
             kind, prop = m.groups()

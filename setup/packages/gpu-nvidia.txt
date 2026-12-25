@@ -7,4 +7,4 @@ libva-nvidia-driver     # VA-API video decode on NVIDIA
 linux-headers           # for the dkms build, one per kernel
 linux-lts-headers
 nvidia-open-dkms
-nvidia-utils            # nvidia-smi for the system stats panel
+nvidia-utils            # nvidia-smi for the System panel

@@ -28,7 +28,7 @@ Scope {
       panelMedia: ["Toggle the media panel", () => root.togglePanel("media")],
       panelNetwork: ["Toggle the network panel", () => root.togglePanel("network")],
       panelBluetooth: ["Toggle the Bluetooth panel", () => root.togglePanel("bluetooth")],
-      panelSystemStats: ["Toggle the system monitor panel", () => root.togglePanel("systemstats")],
+      panelSystemStats: ["Toggle the System panel", () => root.togglePanel("systemstats")],
       panelNotifications: ["Toggle the notification centre", () => root.togglePanel("notifications")],
       panelQuickSettings: ["Toggle quick settings", () => root.togglePanel("quicksettings")],
       panelCalendar: ["Toggle the calendar", () => root.togglePanel("calendar")],

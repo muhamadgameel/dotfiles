@@ -11,8 +11,8 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `shell.qml` | The entry point: the bar (one window per screen, which owns the panels), the OSD, the notification popups, the window switcher, the password prompt, the shared tooltip, and the IPC and shortcut surfaces. |
 | `config/` | `Config.qml` declares every setting with its default inline; `Settings.qml` is the JSON file behind it. |
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
-| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, reminders, screenshots, system stats and the keys Hyprland has bound. Two are not singletons: the system monitor makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
-| `services/scripts/` | The awk program behind the system monitor's app list, and the Python one behind the launcher's emoji. |
+| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, reminders, screenshots, system stats and the keys Hyprland has bound. Two are not singletons: the System panel makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
+| `services/scripts/` | The awk programs behind the System panel's app and dev server lists, and the Python one behind the launcher's emoji. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
 | `modules/panels/` | The 11 panels, the frame they open in, the launcher, and the power menu: a row in the middle of the screen with one key per action. |
@@ -282,6 +282,21 @@ are icons until they have news: a figure past 100% volume, "No internet",
 "CPU 92%". Each tooltip opens with the sentence its panel's header shows
 (`verdict` in `services/Network.qml` and `services/SystemStats.qml`), then says
 what the other clicks do.
+
+The System panel says how the machine is doing in a sentence, over one figure
+per resource and the last two minutes of them on a chart; the pointer on the
+chart reads it. A click on a figure shows that resource's detail in the chart's
+place, and a reading past its warning level does so by itself. The apps that use
+the most stand below, sorted by the column you click, and the bar behind each is
+its part of what is in use.
+
+Its dev servers are the programs that listen on a port and were started from a
+folder of your own (`services/scripts/dev-servers.awk`): Node, Bun, Deno,
+Python, Ruby, PHP, Java and .NET programs, and what you built in that folder.
+Each has a button that opens it in the browser and one that stops it. "listens
+to the network" means that it takes connections from other machines too, unless
+the firewall stops them. Ending an app and stopping a server ask it to quit, at
+the second click.
 
 The launcher finds apps, open windows, the commands of Hyprland's palette with
 their keys, and themes, by name first and by description after. `249*1.15` or

@@ -54,6 +54,8 @@ Singleton {
   readonly property int panelWidth: Math.round(400 * uiScale)
   // For panels whose rows carry long text, like the notification centre.
   readonly property int panelWidthWide: Math.round(450 * uiScale)
+  // For the System panel, whose rows are tables.
+  readonly property int panelWidthLarge: Math.round(640 * uiScale)
   // For the calendar, which has two columns.
   readonly property int panelWidthDouble: Math.round(800 * uiScale)
   readonly property int panelPadding: Math.round(16 * uiScale)
