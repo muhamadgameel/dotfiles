@@ -327,7 +327,7 @@ launcher.
 | qt6ct, Kvantum | Not needed for the few Qt apps here. |
 | fwupd | It has no firmware for this model. |
 | voxtype | Dictation, tried for two months and removed. |
-| A clipboard panel, a workspace overview | Declined; SUPER+V and the workspace strip cover them. |
+| A clipboard panel | Declined; SUPER+V covers it. |
 | Backups | Declined for now. The GPG signing key exists only on this machine. |
 
 ## License

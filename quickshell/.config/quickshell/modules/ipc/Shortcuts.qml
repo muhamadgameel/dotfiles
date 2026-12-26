@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
-import "../../config" as Config
 import "../../services" as Services
 
 /**
@@ -40,8 +39,7 @@ Scope {
       launcherClipboard: ["Toggle the launcher on the clipboard history", () => root.togglePanel("launcher", ";")],
       launcherEmoji: ["Toggle the launcher on emoji", () => root.togglePanel("launcher", ":")],
       launcherReminder: ["Toggle the launcher on a reminder", () => root.togglePanel("launcher", "remind ")],
-      panelDismiss: ["Close an open panel when clicking away from it", () => Services.Panels.dismiss()],
-      toggleDnd: ["Toggle do not disturb", () => Config.Config.toggleDoNotDisturb()]
+      panelDismiss: ["Close an open panel when clicking away from it", () => Services.Panels.dismiss()]
     })
 
   Variants {

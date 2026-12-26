@@ -118,7 +118,7 @@ terminal.
 
 ## Keybinds
 
-SUPER is for apps and windows, SUPER+SHIFT for the shell's panels and toggles,
+SUPER is for apps and windows, SUPER+SHIFT for the shell's panels,
 Print for captures, and Escape for the lock and the power menu. The panels used most
 have a key without SHIFT: the quick settings on SUPER+A, the settings on SUPER+comma
 and System on SUPER+Z. These are global shortcuts the shell registers
@@ -148,8 +148,8 @@ still open a terminal, the browser and the files.
 
 The commands are every bind made with the local `bind()` in
 `settings/keybinds.lua`, and a few actions that have no key: the update check,
-clearing the notifications, a wallpaper shuffle, game mode, the night light, stay
-awake, the color picker, clearing the clipboard history, and restarting the shell
+clearing the notifications, do not disturb, a wallpaper shuffle, game mode, the
+night light, stay awake, the color picker, clearing the clipboard history, and restarting the shell
 or the audio. The launcher adds the themes itself. The list is written to
 `$XDG_RUNTIME_DIR/hypr-palette` when the config loads, and the pick runs through `hyprctl eval`, in the config's own
 Lua state, so it does exactly what the key does. A bind made with `hl.bind`
@@ -207,7 +207,7 @@ tabs, and a second press splits the group up again. While a group has focus, a
 window you open joins it as a new tab, unless it floats: dialogs and the
 calculator open on their own. SUPER+Tab and SUPER+SHIFT+Tab step through the
 tabs, and SUPER+ALT+Tab and SUPER+ALT+SHIFT+Tab move the focused tab one place
-right or left; at the end of the bar it swaps with the tab at the other entesseracid.
+right or left; at the end of the bar it swaps with the tab at the other end.
 SUPER+ALT+arrows moves a window into the group on that side, or out of its own
 group that way. With the mouse, a window dragged onto a group joins
 it, a tab dragged off the bar leaves it, the wheel over the bar switches tabs,
@@ -239,7 +239,7 @@ three-finger swipe up shows or hides the scratchpad, a three-finger swipe down
 opens or closes the launcher, a four-finger swipe up the workspace overview, a
 four-finger swipe left or right takes the focused window to the next or previous
 workspace, and SUPER + two-finger
-pinch toggles a 3x zoom at the cursor. Hyprland acts on a
+pinch toggles a 3x zoom at the cursor, as SUPER+CTRL+Z does. Hyprland acts on a
 gesture without taking it from the app under the pointer, so the zoom needs
 SUPER: a plain pinch is the app's own zoom. With SUPER held, a browser page
 under the pointer still zooms along.
@@ -259,9 +259,8 @@ under the pointer still zooms along.
 | `SUPER + ALT + arrows` | Move window into or out of group |
 | `SUPER + A` | Quick settings panel |
 | `SUPER + B` | Browser |
-| `SUPER + CTRL + ALT + Z` | Reset zoom |
 | `SUPER + CTRL + SHIFT + Escape` | Power menu |
-| `SUPER + CTRL + Z` | Zoom in |
+| `SUPER + CTRL + Z` | Zoom in, or back out |
 | `SUPER + CTRL + arrows` | Resize window |
 | `SUPER + C` | Center window |
 | `SUPER + D` | App launcher |
@@ -279,7 +278,6 @@ under the pointer still zooms along.
 | `SUPER + SHIFT + 1-0` | Send window to workspace |
 | `SUPER + SHIFT + B` | Bluetooth panel |
 | `SUPER + SHIFT + C` | Calendar panel |
-| `SUPER + SHIFT + D` | Toggle do not disturb |
 | `SUPER + SHIFT + F` | Maximize |
 | `SUPER + SHIFT + KP_Enter` | Terminal on the last tmux session |
 | `SUPER + SHIFT + M` | Media panel |

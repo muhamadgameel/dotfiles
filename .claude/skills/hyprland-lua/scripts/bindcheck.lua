@@ -61,6 +61,7 @@ hl = {
     dispatched[#dispatched + 1] = action
   end,
 }
+package.loaded["settings.input"] = { zoom = function() end }
 package.loaded["settings.theme"] = {
   apps = setmetatable({}, {
     __index = function(_, key)

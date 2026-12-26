@@ -55,8 +55,13 @@ hl.gesture({ fingers = 4, direction = "up", action = run(hl.dsp.global("quickshe
 hl.gesture({ fingers = 4, direction = "left", action = run(hl.dsp.window.move({ workspace = "r+1", follow = true })) })
 hl.gesture({ fingers = 4, direction = "right", action = run(hl.dsp.window.move({ workspace = "r-1", follow = true })) })
 
--- SUPER + two-finger pinch, either way, toggles a 3x zoom at the cursor.
--- Hyprland acts on a gesture without taking it from the app, so the plain pinch stays theirs.
-hl.gesture({ fingers = 2, mods = "SUPER", direction = "pinch", action = "cursor_zoom", zoom_level = 3 })
+-- 3x at the cursor, and back. The built-in cursor_zoom gesture keeps a state of its own, so a key can't undo it.
+local function zoom()
+	hl.config({ cursor = { zoom_factor = hl.get_config("cursor.zoom_factor") > 1 and 1 or 3 } })
+end
 
-return { point = point }
+-- SUPER + two-finger pinch, either way, as SUPER+CTRL+Z does.
+-- Hyprland acts on a gesture without taking it from the app, so the plain pinch stays theirs.
+hl.gesture({ fingers = 2, mods = "SUPER", direction = "pinch", action = { start = zoom } })
+
+return { point = point, zoom = zoom }

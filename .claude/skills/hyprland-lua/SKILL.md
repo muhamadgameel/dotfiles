@@ -155,7 +155,7 @@ and see that `hyprctl workspacerules -j` is not empty.
   it fails when a palette line would run another entry's action. Under the Lua config
   `hyprctl binds -j` shows no command.
 - SUPER is for apps and windows, Print for captures, Escape for lock and power.
-  SUPER+SHIFT+letter opens a shell panel or flips a shell toggle through
+  SUPER+SHIFT+letter opens a shell panel through
   `hl.dsp.global("quickshell:<name>")`, where `<name>` is a key of `shortcuts` in
   `quickshell/.config/quickshell/modules/ipc/Shortcuts.qml`. What can end the session sits
   behind the power menu, on three modifiers. Find free keys in `hyprctl binds -j`, not by
