@@ -11,7 +11,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `shell.qml` | The entry point: the bar (one window per screen, which owns the panels), the OSD, the notification popups, the window switcher, the password prompt, the shared tooltip, and the IPC and shortcut surfaces. |
 | `config/` | `Config.qml` declares every setting with its default inline; `Settings.qml` is the JSON file behind it. |
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
-| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, reminders, screenshots and system stats. Two are not singletons: the System panel makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
+| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, the lock screen, game mode, idle, privacy, power, recording, reminders, screenshots and system stats. Two are not singletons: the System panel makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
 | `services/scripts/` | The awk programs behind the System panel's app and dev server lists, the Python one behind the launcher's emoji, and the shell script that finds its files. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
@@ -126,6 +126,7 @@ fixing and 2 when the Qt 6 tools are missing.
 - `hyprland-colors.lua` and `hyprlock-colors.conf`: the active theme's colours,
   written by `services/ThemeSync.qml` for Hyprland and hyprlock (see
   [hypr/README.md](../hypr/README.md#theme-colours)).
+- `hyprlock-wallpaper.conf`: the wallpaper's path, for the lock screen.
 - `hypridle-times.conf`: when the screen dims and locks, for hypridle.
 - `alacritty-colors.toml`: the same colours for the terminal. `alacritty.toml`
   imports it, and open terminals recolour on a theme switch.

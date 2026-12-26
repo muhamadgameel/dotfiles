@@ -54,6 +54,7 @@ ShellRoot {
     Services.Display.apply();
     Services.NightLight.apply();
     Services.Wallpaper.apply();
+    Services.LockScreen.start();
     Services.Brightness.ready;
   }
 

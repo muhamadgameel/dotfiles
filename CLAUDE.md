@@ -166,6 +166,8 @@ loads a panel only while it is open.
   pointer and scrolling to `point()` in `settings/input.lua`.
 - Idle times: the same service writes `hypridle-times.conf`, which `hypridle.conf`
   sources, and restarts hypridle.
+- Lock screen: `services/LockScreen.qml` writes `hyprlock-wallpaper.conf` there and
+  `$XDG_RUNTIME_DIR/quickshell-lock-line`, which `hyprlock.conf` sources and reads.
 - Theme names: `schemes` in Neovim's `lua/plugins/colorscheme.lua` repeats the
   themes of `core/Themes.qml` and gives each a colour scheme. It reads the name
   from `theme-name`, which `services/ThemeSync.qml` writes.

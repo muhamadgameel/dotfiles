@@ -92,6 +92,13 @@ the lock, and puts every keyboard on the first layout, so the password is typed
 in English. The panel goes with no animation: a lock stops the shell being drawn,
 so one in flight would freeze part-way and finish after unlocking.
 
+The lock screen shows the wallpaper and, under the password, what plays, the battery
+and the weather. The shell hands it both ([`services/LockScreen.qml`](../quickshell/.config/quickshell/services/LockScreen.qml)):
+the picture's path when it changes, and the line in `$XDG_RUNTIME_DIR`, which
+hyprlock reads every five seconds. hyprlock renders markup in a label, so the
+shell escapes the titles. It locks before the picture is loaded
+(`--immediate-render`), on a dark background until then.
+
 "Screen locks after" in the shell's settings is 5, 10, 20 or 30 minutes, and the
 screen dims halfway there. `services/ThemeSync.qml` writes both times to
 `~/.local/state/quickshell/hypridle-times.conf`, which `hypridle.conf` sources, and

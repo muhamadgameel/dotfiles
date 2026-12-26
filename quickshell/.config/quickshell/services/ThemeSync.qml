@@ -78,8 +78,9 @@ $subtext = rgb(${_hex(Core.Theme.textDim)})
 $error = rgb(${_hex(Core.Theme.error)})
 $success = rgb(${_hex(Core.Theme.success)})
 $warning = rgba(${_hex(Core.Theme.warning)}e6)
-$rounding = ${Math.round(15 * Core.Style.cornerShare)}
-$clock = ${Config.Config.clock24 ? "$TIME" : "$TIME12"}
+$border = rgb(${_hex(Core.Theme.surfaceHover)})
+$rounding = ${Math.round(27 * Core.Style.cornerShare)}
+$clock = ${Config.Config.clock24 ? "$TIME" : 'cmd[update:5000] date +"%-I:%M"'}
 `,
       "hyprland-colors.lua": `-- Written by quickshell (services/ThemeSync.qml) from the active theme.
 return ${_hyprlandColors}
