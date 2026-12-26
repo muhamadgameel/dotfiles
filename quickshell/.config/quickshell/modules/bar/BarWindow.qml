@@ -113,6 +113,11 @@ Variants {
 
         active: Services.Panels.isLoaded(modelData, barWindow.modelData)
         source: Qt.resolvedUrl(`../panels/${Services.Panels.files[modelData]}.qml`)
+        // The launcher grows out of the bar too; the others stand on their own.
+        onItemChanged: {
+          if (item && modelData === "launcher")
+            item.from = bar.place(modelData); // qmllint disable missing-property
+        }
       }
     }
   }

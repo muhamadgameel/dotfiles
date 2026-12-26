@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
+import "../../components" as Components
 import "../../config" as Config
 import "../../core" as Core
 import "../../services" as Services
@@ -38,7 +39,8 @@ Item {
         bluetooth: bluetooth,
         systemstats: stats,
         notifications: bell,
-        calendar: centreIsland.clock
+        calendar: centreIsland.clock,
+        launcher: centreIsland.clock
       })[id];
     const widget = own?.visible ? own : quick;
     return {
@@ -79,7 +81,13 @@ Item {
     screenWidth: root.width
     y: root.islandY
     onPanelRequested: panelId => root.panelRequested(panelId)
+    // The launcher takes its place, and would let it shine through.
+    opacity: Services.Panels.isOpen("launcher", root.screen) ? 0 : 1
     onReminderRequested: Services.Panels.toggle("launcher", root.screen, "remind ")
+
+    Behavior on opacity {
+      Components.AnimFast {}
+    }
   }
 
   Island {

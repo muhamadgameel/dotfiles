@@ -32,11 +32,17 @@ PanelWindow {
   readonly property int frameWidth: Core.Style.px(760)
   readonly property string home: Quickshell.env("HOME")
 
-  // Follows isOpen from the window's first frame on: before that nobody would see it fade in.
+  // Follows isOpen from the window's first frame on: before that nobody would see it grow.
   property bool revealed: false
+  // The clock's island, { x, width } on the screen, which it grows out of.
+  property var from: ({
+      x: (root.screen?.width ?? 0) / 2,
+      width: 0
+    })
+  readonly property bool atTop: Config.Config.barPosition === "top"
   // A pick that needs the keyboard or the screen without the launcher: it runs once that is gone.
   property var after: null
-  property int fadeDuration: 0
+  property int growDuration: 0
 
   readonly property string mode: [">", ":", ";", "~"].includes(input.text.charAt(0)) ? input.text.charAt(0) : ""
   readonly property alias inputText: input.text
@@ -480,7 +486,7 @@ PanelWindow {
   }
 
   screen: Services.Panels.targetScreen
-  visible: root.isOpen || frame.opacity > 0
+  visible: root.isOpen || frame.grown > 0
   color: Core.Theme.transparent
 
   onVisibleChanged: {
@@ -499,15 +505,15 @@ PanelWindow {
     input.text = Services.Panels.argument;
   }
 
-  // The duration first: a binding on isOpen would still have the old one when the fade starts.
+  // The duration first: a binding on isOpen would still have the old one when it starts.
   function reveal(on, duration) {
-    root.fadeDuration = Core.Style.duration(duration);
+    root.growDuration = Core.Style.duration(duration);
     root.revealed = on;
   }
 
   Component.onCompleted: root.start()
 
-  // It can be opened again before it has faded out.
+  // It can be opened again before it has closed.
   onIsOpenChanged: {
     if (root.isOpen)
       root.start();
@@ -533,13 +539,14 @@ PanelWindow {
     }
   }
 
-  // As tall as it gets, and hung from the top: a shorter list neither resizes the
-  // window nor moves the search box.
   implicitWidth: Core.Style.windowLength(root.frameWidth)
   implicitHeight: Core.Style.windowLength(Core.Style.spaceM * 2 + Core.Style.spaceS * 3 + Core.Style.controlHeightM + 1 + root.rows * root.rowHeight + hints.implicitHeight)
 
-  anchors.top: true
-  margins.top: Math.round((root.screen?.height ?? 1200) * 0.2)
+  // Over the island it grows out of.
+  anchors.top: root.atTop
+  anchors.bottom: !root.atTop
+  margins.top: Core.Style.islandGap - Core.Style.spaceXXS
+  margins.bottom: Core.Style.islandGap - Core.Style.spaceXXS
 
   mask: Region {
     item: place
@@ -569,13 +576,13 @@ PanelWindow {
     printErrors: false
   }
 
-  // Where the frame stands once it is open, for the input region: that one takes in the
-  // frame's scale too, and would stay as small as it was on opening.
+  // Where the frame stands once it is open, for the input region too, which would not follow
+  // it there.
   Item {
     id: place
 
     x: Core.Style.snap((parent.width - width) / 2, root.devicePixelRatio)
-    y: Core.Style.snap(Core.Style.spaceXXS, root.devicePixelRatio)
+    y: Core.Style.snap(root.atTop ? Core.Style.spaceXXS : parent.height - height - Core.Style.spaceXXS, root.devicePixelRatio)
     width: Core.Style.snap(root.frameWidth, root.devicePixelRatio)
     height: Core.Style.snap(column.implicitHeight + Core.Style.spaceM * 2, root.devicePixelRatio)
   }
@@ -583,23 +590,25 @@ PanelWindow {
   Rectangle {
     id: frame
 
-    anchors.fill: place
-    opacity: root.revealed ? 1 : 0
-    scale: root.revealed ? 1 : 0.94
-    transformOrigin: Item.Top
-    radius: Core.Style.radiusL
-    color: Core.Theme.panelBg
+    // From 0, the island, to 1, the launcher.
+    property real grown: root.revealed ? 1 : 0
 
-    Behavior on opacity {
-      NumberAnimation {
-        duration: root.fadeDuration
-        easing.type: Core.Style.easeStandard
-      }
+    function between(from, to) {
+      return from + (to - from) * frame.grown;
     }
 
-    Behavior on scale {
+    x: frame.between(root.from.x - ((root.screen?.width ?? 0) - root.width) / 2, place.x)
+    y: root.atTop ? place.y : place.y + place.height - height
+    width: frame.between(root.from.width, place.width)
+    height: frame.between(Core.Style.islandHeight, place.height)
+    opacity: Math.min(1, frame.grown * 3)
+    clip: true
+    radius: frame.between(Core.Style.pill(Core.Style.islandHeight), Core.Style.radiusL)
+    color: Core.Theme.panelBg
+
+    Behavior on grown {
       NumberAnimation {
-        duration: root.fadeDuration
+        duration: root.growDuration
         easing.type: Core.Style.easeStandard
       }
     }
@@ -617,13 +626,11 @@ PanelWindow {
     ColumnLayout {
       id: column
 
-      anchors {
-        left: parent.left
-        right: parent.right
-        top: parent.top
-        margins: Core.Style.spaceM
-      }
-
+      // It stays where it will be while the frame grows over it.
+      x: place.x - frame.x + Core.Style.spaceM
+      y: place.y - frame.y + Core.Style.spaceM
+      width: place.width - Core.Style.spaceM * 2
+      opacity: Math.max(0, frame.grown * 1.6 - 0.6)
       spacing: Core.Style.spaceS
 
       RowLayout {

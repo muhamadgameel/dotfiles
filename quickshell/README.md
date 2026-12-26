@@ -317,7 +317,8 @@ From three letters on it adds up to five files at the end. `249*1.15` or
 `~` files and folders, `:` emoji and `;` the clipboard history, pictures with a
 preview; the history shows up in no other search, because a copied password is
 in it like any copy. `remind 10 call Ahmed` sets a reminder. SUPER+D opens it
-empty, and SUPER+V, semicolon and R open it with the first characters typed.
+empty, and SUPER+V, semicolon and R open it with the first characters typed. It
+grows out of the clock and stands over it until it closes.
 Windows in a scratchpad are left out.
 
 The card at the right is about the row that is picked, with what else can be done
@@ -327,8 +328,8 @@ A project opens in Zed, in a terminal (T), in lazygit (G) or in the file manager
 servers started in it. A picture or a PDF shows itself; the PDF is read in a
 sandbox that sees nothing else. The pointer picks the row it rests on.
 
-A project is a folder in `~/Projects` (`projectsDirectory` in `settings.json`), or
-a repository up to three folders further down. Files are looked for as you type,
+A project is a folder in `~/Projects`, or in the one set under Launcher in the
+settings, or a repository up to three folders further down. Files are looked for as you type,
 with `services/scripts/find-files.sh` and no index: hidden files, what a
 repository ignores, `node_modules` and `~/Android` are left out. `~` alone lists
 what changed in the last 30 days outside the projects, and `~docs invoice` finds
@@ -356,12 +357,12 @@ and move it to the trash. One that went to the clipboard says "Copied". The next
 picture waits until the island has closed, so it is never in one.
 
 The settings have a window of their own, with their sections at the side: Look,
-Wallpaper, Bar and pop-ups, Windows, Display, Mouse and touchpad, Weather and
-calendar, and Network. Typing finds a setting in any of them, by its name or a
-word for it, and shows the control itself. In the box the up and down arrows
-change section, and Enter goes to its first control; Escape empties the box, then
-closes the window. SUPER+comma opens it. Every setting is a line in `entries` in
-`modules/panels/SettingsPanel.qml`.
+Wallpaper, Bar and pop-ups, Launcher, Windows, Display, Mouse and touchpad,
+Weather and calendar, and Network. Typing finds a setting in any of them, by its
+name or a word for it, and shows the control itself. In the box the up and down
+arrows change section, and Enter goes to its first control; Escape empties the
+box, then closes the window. SUPER+comma opens it. Every setting is a line in
+`entries` in `modules/panels/SettingsPanel.qml`.
 
 Corners and Motion in Look go for the windows and the lock screen's field as well
 (motion for the windows only), through `services/ThemeSync.qml`. "Less" halves

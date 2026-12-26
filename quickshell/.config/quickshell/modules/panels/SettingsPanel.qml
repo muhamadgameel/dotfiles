@@ -30,6 +30,7 @@ PanelWindow {
       look: ["Look", "palette"],
       wallpaper: ["Wallpaper", "image"],
       bar: ["Bar and pop-ups", "layers"],
+      launcher: ["Launcher", "search"],
       windows: ["Windows", "window"],
       display: ["Display", "monitor"],
       mouse: ["Mouse and touchpad", "mouse"],
@@ -58,6 +59,7 @@ PanelWindow {
       clock24: ["bar", "24-hour clock", "time 12 am pm lock screen"],
       osdEnabled: ["bar", "Volume and brightness as they change", "level pop-up osd"],
       popupStay: ["bar", "Messages stay", "notifications pop-ups how long seconds time", [[0.6, "Short", "3 seconds, 6 for urgent ones"], [1, "Normal", "5 seconds, 10 for urgent ones"], [2, "Long", "10 seconds, 20 for urgent ones"]]],
+      projectsDirectory: ["launcher", "Projects folder", "code repositories directory", folder],
       windowGaps: ["windows", "Gaps between windows", "space tiling", [[0, "None"], [2, "Small"], [4, "Normal"], [8, "Large"]]],
       windowDim: ["windows", "Dim windows behind", "inactive unfocused dark", [[0, "No"], [0.15, "A little"], [0.3, "More"]]],
       pointerSpeed: ["mouse", "Pointer speed", "cursor sensitivity", [[0, "Slower"], [0.2, "Slow"], [0.4, "Normal"], [0.6, "Fast"], [0.8, "Faster"]]],
@@ -90,6 +92,8 @@ PanelWindow {
       return `dims after ${Config.Config.lockAfter / 2} min`;
     case "nightLightAuto":
       return Services.NightLight.available ? "" : "hyprsunset is not running";
+    case "projectsDirectory":
+      return root.projectsMissing ? "there is no such folder" : "";
     case "wallpaperMode":
       if (!Services.Wallpaper.shuffling)
         return "";
@@ -103,6 +107,8 @@ PanelWindow {
     }
     return "";
   }
+
+  property bool projectsMissing: false
 
   function step(by) {
     const names = Object.keys(root.sections);
@@ -412,8 +418,11 @@ PanelWindow {
     Components.Text {
       Layout.fillWidth: true
       Layout.leftMargin: Core.Style.spaceL
-      visible: entry.modelData === "weatherCity"
-      text: "Enter sends the name to open-meteo.com once, to find the place. Empty turns the weather off."
+      visible: text !== ""
+      text: ({
+          weatherCity: "Enter sends the name to open-meteo.com once, to find the place. Empty turns the weather off.",
+          projectsDirectory: "Each folder in it is a project in the launcher, and so is a repository up to three folders further down. Enter saves it, and empty goes back to ~/Projects."
+        })[entry.modelData] ?? ""
       size: Core.Style.fontXS
       color: Core.Theme.textMuted
       wrapMode: Text.Wrap
@@ -521,6 +530,36 @@ PanelWindow {
       text: Config.Config.weatherCity
       onAccepted: Services.Weather.setCity(cityField.text)
       onCancelled: cityField.text = Config.Config.weatherCity
+    }
+  }
+
+  Component {
+    id: folder
+
+    Components.TextField {
+      id: folderField
+
+      readonly property string saved: Config.Config.projectsDirectory.replace(Quickshell.env("HOME"), "~")
+
+      implicitWidth: Core.Style.px(320)
+      implicitHeight: Core.Style.controlHeightS
+      placeholder: "~/Projects"
+      text: folderField.saved
+      onAccepted: {
+        const typed = folderField.text.trim().replace(/\/+$/, "");
+        Config.Settings.set("projectsDirectory", typed === "" ? "~/Projects" : /^[~\/]/.test(typed) ? typed : `~/${typed}`);
+        folderField.text = folderField.saved;
+      }
+      onCancelled: folderField.text = folderField.saved
+      onSavedChanged: look.running = true
+
+      Core.Command {
+        id: look
+
+        running: true
+        command: ["test", "-d", Config.Config.projectsDirectory]
+        onDone: code => root.projectsMissing = code !== 0
+      }
     }
   }
 
