@@ -80,6 +80,8 @@ class Keyboard(Client):
 
 
 class Nested:
+    RATE = 60
+
     def __enter__(self):
         # `timeout` ends a test with this signal: leave through __exit__, not with the screen still there.
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
@@ -92,7 +94,7 @@ class Nested:
         open(f"{self.dir}/bus.conf", "w").write('<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd"><busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>')
         open(f"{self.dir}/hyprland.lua", "w").write('hl.monitor({ output = "", mode = "preferred", position = "0x0", scale = 1 })\nhl.config({ misc = { disable_hyprland_logo = true, disable_splash_rendering = true, background_color = "0xff8a7f95" }, animations = { enabled = false }, xwayland = { enabled = false }, ecosystem = { no_update_news = true, no_donation_nag = true } })\nhl.layer_rule({ match = { namespace = "^(selection|quickshell-.*)$" }, no_anim = true })\n')
         try:
-            sh(f"""hyprctl eval 'hl.monitor({{ output = "{OUT}", mode = "2560x1600@60", position = "20000x0", scale = 4 / 3 }})'; hyprctl output create headless {OUT}"""); time.sleep(0.8)
+            sh(f"""hyprctl eval 'hl.monitor({{ output = "{OUT}", mode = "2560x1600@{self.RATE}", position = "20000x0", scale = 4 / 3 }})'; hyprctl output create headless {OUT}"""); time.sleep(0.8)
             space = sh(f"hyprctl monitors -j | jq -r '.[] | select(.name == \"{OUT}\").activeWorkspace.id'")
             if not space or sh(f"""hyprctl eval 'hl.window_rule({{ match = {{ class = "^aquamarine$" }}, workspace = "{space} silent", no_focus = true, no_initial_focus = true }})'""") != "ok": raise SystemExit("nested: no hidden screen for it")
             self.main = subprocess.Popen(["dbus-run-session", f"--config-file={self.dir}/bus.conf", "--", "Hyprland", "-c", f"{self.dir}/hyprland.lua"], env=env, stdout=open(f"{self.dir}/log", "w"), stderr=subprocess.STDOUT, start_new_session=True)

@@ -141,8 +141,9 @@ hl.layer_rule({ match = { namespace = "^quickshell-password-panel$" }, no_screen
 -- slurp and hyprpicker: grim captures the moment they exit, and a fading overlay would be in the shot.
 hl.layer_rule({ match = { namespace = "^(selection|hyprpicker)$" }, no_anim = true })
 
--- quickshell's bar: only behind its islands, not in the clear window around them
-hl.layer_rule({ match = { namespace = "^quickshell-bar$" }, blur = true, ignore_alpha = 0.3 })
+-- quickshell's bar: only behind its islands, not in the clear window around them. Only the
+-- wallpaper is there, and xray takes its blur from the one kept for tiled windows.
+hl.layer_rule({ match = { namespace = "^quickshell-bar$" }, blur = true, xray = true, ignore_alpha = 0.3 })
 
 -- The panels and the OSD run their own animation; a compositor one on top of it
 -- animates them twice.

@@ -61,10 +61,6 @@ hl.config({
 			offset = { 0, 4 },
 		},
 
-		motion_blur = {
-			enabled = true,
-		},
-
 		dim_special = 0.6,
 	},
 })

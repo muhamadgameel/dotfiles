@@ -189,8 +189,14 @@ the account for two minutes. Run a test's hyprlock under
   `tearingBlockedBy`, `solitary` / `solitaryBlockedBy`. Read them from a background watcher
   while the game is in front: once the owner switches away, every path reads blocked.
 - A window's `content` reaches a game only when it starts.
-- What an effect costs shows in `nvidia-smi pmon -s u -c 20`, in Hyprland's own row. It
-  swings with whatever else redraws, so alternate the two settings several times.
+- What an effect or an animation costs: `scripts/frametime` times every frame a hidden
+  Hyprland draws, for the processor and for the card, at 240 a second. It draws 1920×1155,
+  just over half the pixels of the real screen. Nothing is drawn while nothing changes, so an
+  effect costs only during a change; count the frames of an animation too, since a spring
+  goes on drawing long after the window seems to have arrived.
+- A blurred layer that has only the wallpaper behind it gets `xray = true` in its rule: the
+  blur is then the one already kept for tiled windows. Without it, each frame of the bar
+  cost four times as much.
 
 ## Real key presses without the owner's hands
 
