@@ -222,7 +222,12 @@ the open scratchpad hides it. `settings/keybinds.lua` keeps the order and the
 pick; the shell only draws the row.
 
 SUPER+L goes from dwindle to master to the scrolling layout, for every workspace.
-In the last one each window is a column half the screen wide on a strip: a new
+In dwindle each window halves the one before it, and SUPER+J turns the split from
+side by side to one above the other. In master the newest window takes 60% of the
+screen and the others share the rest; SUPER+J makes the focused window the main
+one, and pressed there it trades with the next.
+
+In the scrolling layout each window is a column half the screen wide on a strip: a new
 one opens to the right, none shrinks, and the strip slides to keep the focused
 column in view. SUPER+arrows moves along the
 strip, SUPER+SHIFT+left and right move the column, and SUPER+J steps its width
@@ -268,7 +273,7 @@ under the pointer still zooms along.
 | `SUPER + Escape` | Lock screen |
 | `SUPER + F` | Fullscreen |
 | `SUPER + G` | Toggle group |
-| `SUPER + J` | Toggle split, or the column width when scrolling |
+| `SUPER + J` | Change the split, the main window or the column width |
 | `SUPER + KP_Enter` | Terminal |
 | `SUPER + L` | Cycle layout |
 | `SUPER + Print` | Record the screen, or stop recording |

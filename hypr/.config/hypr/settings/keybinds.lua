@@ -60,13 +60,13 @@ local function tiledLayout()
 	end
 end
 
-local splitMessage = { dwindle = "togglesplit", scrolling = "colresize +conf" }
+local splitMessage = { dwindle = "togglesplit", master = "swapwithmaster", scrolling = "colresize +conf" }
 bind(mod .. " + J", function()
 	local message = splitMessage[tiledLayout()]
 	if message then
 		hl.dispatch(hl.dsp.layout(message))
 	end
-end, { description = "Toggle split, or the column width when scrolling" })
+end, { description = "Change the split, the main window or the column width" })
 
 -- Window groups: one tile, a tab per window.
 bind(mod .. " + G", hl.dsp.group.toggle(), { description = "Toggle group" })
