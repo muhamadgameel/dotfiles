@@ -37,13 +37,10 @@ local leaves = {
 	{ leaf = "__internal_fadeCTM", speed = 10, bezier = "linear" },
 }
 
--- "none", "less", which is half as long, without the bounce and the motion blur, or "full". The
--- shell's ThemeSync calls it through hyprctl eval when the setting changes.
+-- "none", "less", which is half as long and without the bounce, or "full". The shell's ThemeSync
+-- calls it through hyprctl eval when the setting changes.
 local function move(motion)
-	hl.config({
-		animations = { enabled = motion ~= "none" },
-		decoration = { motion_blur = { enabled = motion == "full" } },
-	})
+	hl.config({ animations = { enabled = motion ~= "none" } })
 	for _, leaf in ipairs(leaves) do
 		local less = motion == "less"
 		hl.animation({

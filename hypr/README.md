@@ -349,12 +349,12 @@ which sets the borders and the groupbar together.
 The corners and the amount of motion come the same way, from Look in the shell's
 settings: `rounding` through `paint()`, and `motion` through `move()` in
 `settings/animations.lua`. "Less" halves every speed there and takes the bounce
-and the motion blur out of windows; "none" turns animations off. So do `glass`,
-which has `paint()` blur what is behind the panels while they are see-through,
-and `$clock`, the lock screen's 12 or 24 hours. The gaps and the dimming of
-windows behind go through `paint()` too, and the pointer's speed, the scrolling
-and its direction through `point()` in `settings/input.lua`. Their defaults are
-in `settings/theme.lua`.
+out of windows; "none" turns animations off. So do `glass`, which has `paint()`
+blur what is behind the panels while they are see-through, and `$clock`, the
+lock screen's 12 or 24 hours. The gaps and the dimming of windows behind go
+through `paint()` too, and the pointer's speed, the scrolling and its direction
+through `point()` in `settings/input.lua`. Their defaults are in
+`settings/theme.lua`.
 
 ## Wallpapers
 
