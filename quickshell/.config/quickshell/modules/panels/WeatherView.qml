@@ -44,16 +44,16 @@ ColumnLayout {
     if (weather === null)
       return "";
     if (root._stale)
-      return `Checked ${Qt.formatTime(new Date(Services.Weather.fetchedAt), "h:mm AP")}`;
+      return `Checked ${Services.Time.clock(Services.Weather.fetchedAt)}`;
     if (!root._pickedIsNow)
       return `Rain chance ${Math.round(weather.rain)}%`;
     const now = Services.Weather.placeNow.time;
     if (now < weather.sunrise)
-      return `Sunrise ${Services.Weather.clock(weather.sunrise)}`;
+      return `Sunrise ${Services.Time.clock(weather.sunrise)}`;
     if (now < weather.sunset)
-      return `Sunset ${Services.Weather.clock(weather.sunset)}`;
+      return `Sunset ${Services.Time.clock(weather.sunset)}`;
     const next = Services.Weather.days[root._pickedIndex + 1];
-    return next ? `Sunrise ${Services.Weather.clock(next.sunrise)}` : "";
+    return next ? `Sunrise ${Services.Time.clock(next.sunrise)}` : "";
   }
 
   RowLayout {
@@ -177,7 +177,7 @@ ColumnLayout {
         Components.Text {
           anchors.horizontalCenter: parent.horizontalCenter
           anchors.bottom: parent.bottom
-          text: hourStep.index === 0 && root._pickedIsNow ? "Now" : Services.Weather.clock(`${hourStep.at.hour}:00`, "h AP")
+          text: hourStep.index === 0 && root._pickedIsNow ? "Now" : Services.Time.clock(`${hourStep.at.hour}:00`, true)
           size: Core.Style.fontXS
           color: Core.Theme.textMuted
         }

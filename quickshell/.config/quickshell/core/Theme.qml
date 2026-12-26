@@ -80,10 +80,8 @@ Singleton {
   // - barBg is only ever over the wallpaper, so it can be more see-through.
   //   Config.Config.barOpacity, 0.85.
   //
-  // Do not count on the compositor's blur for legibility. Measured over a tiled
-  // window, text behind a panel came through exactly as sharp as the original,
-  // only dimmed - so at the old 0.90 it was plainly readable. At 0.96 the
-  // background stops being legible whether or not blur is applied.
+  // At 0.96 a window behind a panel can't be read. Below 0.95 it can, so ThemeSync then
+  // has Hyprland blur it (`glass` in hypr's settings/look.lua).
   //
   // Used to be three values derived by +/-0.05 from one setting, one of which
   // (popupBg) nothing read.

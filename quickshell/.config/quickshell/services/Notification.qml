@@ -32,7 +32,7 @@ Singleton {
   // When the saved Do Not Disturb ends by itself, in ms since the epoch; 0 while
   // it is off or has no end.
   readonly property real quietUntil: Config.Config.doNotDisturb ? Config.Config.doNotDisturbUntil : 0
-  readonly property string quietUntilText: root.quietUntil > 0 ? Qt.formatTime(new Date(root.quietUntil), "h:mm AP") : ""
+  readonly property string quietUntilText: root.quietUntil > 0 ? Services.Time.clock(root.quietUntil) : ""
   readonly property int morningHour: 7
 
   // "off", "hour", "morning" or "on": the saved choice, whatever game mode adds.
@@ -250,7 +250,7 @@ Singleton {
             identifier: action.identifier
           })),
       // In ms, or -1 to stay until it is dismissed.
-      duration: n.expireTimeout === 0 ? -1 : n.expireTimeout > 0 ? n.expireTimeout : [3000, 5000, 10000][n.urgency] ?? 5000
+      duration: n.expireTimeout === 0 ? -1 : (n.expireTimeout > 0 ? n.expireTimeout : [3000, 5000, 10000][n.urgency] ?? 5000) * Config.Config.popupStay
     };
   }
 

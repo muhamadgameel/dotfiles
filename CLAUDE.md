@@ -160,8 +160,9 @@ loads a panel only while it is open.
   `alacritty.toml` and zsh's `core/fzf.zsh` read them. fzf won't start while its
   file is missing, so zsh names the file only when it exists. A theme switch
   recolours Hyprland live through `paint()` in `settings/look.lua`, so a new
-  colour option goes in that function. The corners and the amount of motion go
-  with them, the second to `move()` in `settings/animations.lua`.
+  colour option goes in that function. The corners, the blur behind see-through
+  panels, the lock screen's clock format and the amount of motion go with them,
+  the last to `move()` in `settings/animations.lua`.
 - Theme names: `schemes` in Neovim's `lua/plugins/colorscheme.lua` repeats the
   themes of `core/Themes.qml` and gives each a colour scheme. It reads the name
   from `theme-name`, which `services/ThemeSync.qml` writes.

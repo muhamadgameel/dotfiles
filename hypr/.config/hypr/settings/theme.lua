@@ -7,6 +7,7 @@ local colors = {
 	surface = "rgb(1a1b26)",
 	text = "rgb(c0caf5)",
 	rounding = 12,
+	glass = false, -- whether panels are see-through enough to need a blur
 	motion = "full", -- "less" or "none"; animations.lua
 }
 

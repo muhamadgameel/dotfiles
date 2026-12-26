@@ -1,6 +1,14 @@
 local theme = require("settings.theme")
 
--- Every colour option, and the corners. The shell's ThemeSync calls it through hyprctl eval when they change.
+-- Blurs what is behind a panel, while the shell draws panels clear enough to read through.
+local panelBlur = hl.layer_rule({
+	match = { namespace = "^quickshell-(.*panel|osd-.*)$" },
+	blur = true,
+	ignore_alpha = 0.7,
+	enabled = false,
+})
+
+-- Every colour option, the corners and the panels' blur. The shell's ThemeSync calls it through hyprctl eval when they change.
 local function paint(colors)
 	local active = { colors = { colors.accent, colors.accentAlt }, angle = 45 }
 	hl.config({
@@ -19,6 +27,7 @@ local function paint(colors)
 		},
 		decoration = { rounding = colors.rounding },
 	})
+	panelBlur:set_enabled(colors.glass)
 end
 
 hl.config({

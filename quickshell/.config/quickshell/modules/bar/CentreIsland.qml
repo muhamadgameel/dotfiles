@@ -374,7 +374,7 @@ Item {
         icon: "bell"
         iconColor: Core.Theme.warning
         text: (reminder.text.length > 42 ? `${reminder.text.slice(0, 40).trim()}…` : reminder.text) + (reminder.more > 0 ? `  +${reminder.more}` : "")
-        tooltipText: `${Services.Reminders.due.map(row => `${Qt.formatTime(new Date(row.time), "h:mm AP")}  ${row.summary}`).join("\n")}\n\nClick: open the notifications`
+        tooltipText: `${Services.Reminders.due.map(row => `${Services.Time.clock(row.time)}  ${row.summary}`).join("\n")}\n\nClick: open the notifications`
         onClicked: root.panelRequested("notifications")
       }
 

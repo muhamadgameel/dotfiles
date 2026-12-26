@@ -31,16 +31,14 @@ Singleton {
   id: root
 
   // === Formatted Strings (reactive) ===
-  // timeShort is 12-hour to match timeLong. It used to be 24-hour, so the
-  // calendar showed "18:05" in its header over "06:05:12 PM" in its body.
-  readonly property string timeShort: Qt.formatTime(minuteClock.date, "h:mm AP")
+  readonly property string timeShort: root.clock(minuteClock.date)
   readonly property string dateLong: Qt.formatDate(minuteClock.date, "dddd, MMMM d, yyyy")
   readonly property string dateShort: Qt.formatDate(minuteClock.date, "ddd, MMMM d")
   readonly property string dateBrief: Qt.formatDate(minuteClock.date, "ddd d MMM")
 
   // Current only while secondsWanted. Read it only from something that is
   // itself counted in secondsWanted, or it shows a frozen time.
-  readonly property string timeLong: Qt.formatTime(secondClock.date, "h:mm:ss AP")
+  readonly property string timeLong: Qt.formatTime(secondClock.date, Config.Config.clock24 ? "HH:mm:ss" : "h:mm:ss AP")
 
   // Minutes since midnight, for anything that acts at a time of day rather
   // than displaying one.
@@ -62,6 +60,14 @@ Singleton {
 
     precision: SystemClock.Seconds
     enabled: root.secondsWanted
+  }
+
+  // A time of day as the owner reads it, from a Date, from ms since the epoch or from "17:01".
+  // `hour` leaves the minutes out of a 12-hour one: "5 PM".
+  function clock(time, hour) {
+    const parts = typeof time === "string" ? time.split(":") : null;
+    const date = parts ? new Date(2000, 0, 1, parts[0], parts[1]) : new Date(time);
+    return Qt.formatTime(date, Config.Config.clock24 ? "HH:mm" : hour ? "h AP" : "h:mm AP");
   }
 
   // How long ago, short enough to stand under an icon. In ms since the epoch.

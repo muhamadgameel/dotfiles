@@ -340,7 +340,7 @@ and move it to the trash. One that went to the clipboard says "Copied". The next
 picture waits until the island has closed, so it is never in one.
 
 The settings have a window of their own, with their sections at the side: Look,
-Wallpaper, Bar, Display, Weather and calendar, and Network. Typing finds a
+Wallpaper, Bar and pop-ups, Display, Weather and calendar, and Network. Typing finds a
 setting in any of them, by its name or a word for it, and shows the control
 itself. In the box the up and down arrows change section, and Enter goes to its
 first control; Escape empties the box, then closes the window. SUPER+comma
@@ -352,10 +352,20 @@ Corners and Motion in Look go for the windows and the lock screen's field as wel
 the shell's durations and stops what pulses. GTK apps and browsers are asked not
 to animate while motion is off.
 
+"See-through panels" and "See-through bar" are how much of what is behind them
+shows. On "More", Hyprland blurs what is behind a panel, so that its text stays
+readable; on the other two nothing is blurred but the bar.
+
+The 24-hour clock is for every time the shell writes and for the lock screen;
+code writes one with `Services.Time.clock()`. The login screen keeps 24 hours,
+since its user can't read the settings. "Messages stay" makes every pop-up
+shorter or longer, those with a time of their own too. One that an app keeps up
+until it is closed still stays.
+
 Wallpaper shows the pictures of the folder and names the one on screen. A click
 shows and keeps one, "Every hour" changes it by itself, and "Next" is another
 one now. The arrows move over the pictures, Enter shows one and N is Next. In
-Bar the widgets are tiles in bar order: a click hides or shows one, and the
+Bar and pop-ups the widgets are tiles in bar order: a click hides or shows one, and the
 line over them says when a widget that is on still stays hidden.
 
 The calendar opens under the clock: the day and the weather now at the top, a

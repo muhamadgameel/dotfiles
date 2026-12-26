@@ -78,8 +78,7 @@ Components.Page {
       icon: "moon"
       label: "Night light"
       subtitle: {
-        const at = time => Qt.formatTime(new Date(`2000-01-01T${time}`), "h:mm AP");
-        const light = Services.NightLight;
+        const light = Services.NightLight, at = Services.Time.clock;
         if (light.enabled && light.suspended)
           return "Held by game mode";
         if (light.scheduled)

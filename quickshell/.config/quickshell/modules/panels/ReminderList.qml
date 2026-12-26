@@ -28,7 +28,7 @@ ColumnLayout {
   function _when(reminder) {
     const at = new Date(reminder.at);
     const today = Qt.formatDate(at, "yyyyMMdd") === Qt.formatDate(new Date(Services.Reminders.now), "yyyyMMdd");
-    return `${Qt.formatDateTime(at, today ? "h:mm AP" : "ddd h:mm AP")}, in ${Core.Utils.formatDuration(Math.max(60, Math.ceil((reminder.at - Services.Reminders.now) / 60000) * 60))}`;
+    return `${today ? "" : Qt.formatDate(at, "ddd") + " "}${Services.Time.clock(at)}, in ${Core.Utils.formatDuration(Math.max(60, Math.ceil((reminder.at - Services.Reminders.now) / 60000) * 60))}`;
   }
 
   Core.Confirm {

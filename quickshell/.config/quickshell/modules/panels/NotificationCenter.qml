@@ -113,7 +113,7 @@ Components.Page {
     if (root._seenAt <= 0)
       return "";
     if (root._seenAt >= root._today)
-      return ` since ${Qt.formatTime(new Date(root._seenAt), "h:mm AP")}`;
+      return ` since ${Services.Time.clock(root._seenAt)}`;
     return root._seenAt >= root._today - 86400000 ? " since yesterday" : ` since ${Qt.formatDate(new Date(root._seenAt), "MMM d")}`;
   }
 

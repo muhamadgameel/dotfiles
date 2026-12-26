@@ -29,7 +29,7 @@ PanelWindow {
   readonly property var sections: ({
       look: ["Look", "palette"],
       wallpaper: ["Wallpaper", "image"],
-      bar: ["Bar", "layers"],
+      bar: ["Bar and pop-ups", "layers"],
       display: ["Display", "monitor"],
       calendar: ["Weather and calendar", "cloud-sun"],
       network: ["Network", "network"]
@@ -45,13 +45,17 @@ PanelWindow {
       corners: ["look", "Corners", "round square windows", [["square", "Square"], ["soft", "Soft"], ["rounded", "Rounded"]]],
       motion: ["look", "Motion", "animations effects move speed", [["none", "None"], ["less", "Less"], ["full", "Full"]]],
       shadowsEnabled: ["look", "Shadows", ""],
+      barOpacity: ["look", "See-through bar", "transparent opacity glass solid", [[1, "No"], [0.85, "A little"], [0.6, "More"]]],
+      surfaceOpacity: ["look", "See-through panels", "transparent opacity glass solid", [[1, "No"], [0.96, "A little"], [0.88, "More"]]],
       wallpaperMode: ["wallpaper", "Change it", "picture background keep hour shuffle", wallpaperMode],
       wallpaperTransition: ["wallpaper", "How it changes", "picture background transition animation", ["none", "fade", "wipe", "wave", "grow", "random"].map(type => [type, type.charAt(0).toUpperCase() + type.slice(1)])],
       pictures: ["wallpaper", "", "pictures background photo folder", pictures],
       barPosition: ["bar", "Position", "top bottom", [["top", "Top"], ["bottom", "Bottom"]]],
       widgets: ["bar", "", "widgets icons hide show clock tray battery volume", widgets],
       barClockShowSeconds: ["bar", "Seconds on the clock", "time"],
+      clock24: ["bar", "24-hour clock", "time 12 am pm lock screen"],
       osdEnabled: ["bar", "Volume and brightness as they change", "level pop-up osd"],
+      popupStay: ["bar", "Messages stay", "notifications pop-ups how long seconds time", [[0.6, "Short", "3 seconds, 6 for urgent ones"], [1, "Normal", "5 seconds, 10 for urgent ones"], [2, "Long", "10 seconds, 20 for urgent ones"]]],
       nightLightAuto: ["display", "Night light on a schedule", "warm orange blue screen time hours evening"],
       nightLightHours: ["display", "From and until", "night light schedule time hours", hours],
       lowRefreshOnBattery: ["display", `${Config.Config.batteryRefreshRate} Hz on battery`, "refresh rate power screen"],
@@ -88,12 +92,6 @@ PanelWindow {
       return weather.problem || (weather.ready ? `${Math.round(weather.temperature)}° and ${weather.describe(weather.code).toLowerCase()}` : "asking");
     }
     return "";
-  }
-
-  // "20:00" as the clock writes it: "8:00 PM".
-  function clock(time) {
-    const parts = time.split(":");
-    return Qt.formatTime(new Date(2000, 0, 1, parts[0], parts[1]), "h:mm AP");
   }
 
   function step(by) {
@@ -550,7 +548,7 @@ PanelWindow {
       Components.Text {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignHCenter
-        text: root.clock(stepper.time)
+        text: Services.Time.clock(stepper.time)
       }
 
       Components.Button {

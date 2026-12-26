@@ -55,6 +55,9 @@ Singleton {
   readonly property string corners: Settings.get("corners", "rounded")
   readonly property string motion: Settings.get("motion", "full")
 
+  // Every time of day the shell writes, and the lock screen's: "18:05", or "6:05 PM".
+  readonly property bool clock24: Settings.get("clock24", false)
+
   // Opacity of surfaces drawn over windows: the panels and the OSD. Kept high
   // because they carry text over whatever is open - at 0.90, white text in a
   // window behind a panel stayed readable straight through it. See Theme.qml.
@@ -105,6 +108,8 @@ Singleton {
   readonly property bool doNotDisturb: Settings.get("doNotDisturb", false)
   // When Do Not Disturb turns itself off, in ms since the epoch; 0 for never.
   readonly property real doNotDisturbUntil: Settings.get("doNotDisturbUntil", 0)
+  // How long a pop-up stays, as a factor of what services/Notification.qml gives it.
+  readonly property real popupStay: Settings.get("popupStay", 1)
   readonly property int notificationHistoryLimit: Settings.get("notificationHistoryLimit", 100)
 
   // === Tooltip Configuration ===

@@ -49,6 +49,7 @@ Singleton {
 	surface = "rgb(${_hex(Core.Theme.bg)})",
 	text = "rgb(${_hex(Core.Theme.text)})",
 	rounding = ${Math.round(12 * Core.Style.cornerShare)},
+	glass = ${Config.Config.surfaceOpacity < 0.95},
 	motion = "${Core.Style.motionEnabled ? Config.Config.motion : "none"}",
 }`
 
@@ -70,6 +71,7 @@ $error = rgb(${_hex(Core.Theme.error)})
 $success = rgb(${_hex(Core.Theme.success)})
 $warning = rgba(${_hex(Core.Theme.warning)}e6)
 $rounding = ${Math.round(15 * Core.Style.cornerShare)}
+$clock = ${Config.Config.clock24 ? "$TIME" : "$TIME12"}
 `,
       "hyprland-colors.lua": `-- Written by quickshell (services/ThemeSync.qml) from the active theme.
 return ${_hyprlandColors}

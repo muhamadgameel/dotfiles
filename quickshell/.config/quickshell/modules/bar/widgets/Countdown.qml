@@ -24,7 +24,7 @@ MouseArea {
     restoreMode: Binding.RestoreNone
   }
 
-  readonly property string tooltipText: [...Services.Reminders.pending.map(reminder => `${Qt.formatTime(new Date(reminder.at), "h:mm AP")}  ${reminder.text}`), "", "Click: set another reminder"].join("\n")
+  readonly property string tooltipText: [...Services.Reminders.pending.map(reminder => `${Services.Time.clock(reminder.at)}  ${reminder.text}`), "", "Click: set another reminder"].join("\n")
 
   implicitWidth: Core.Style.islandHeight
   implicitHeight: Core.Style.islandHeight

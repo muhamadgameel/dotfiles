@@ -64,7 +64,7 @@ Singleton {
     const from = h.time.indexOf(`${placeNow.date}T${String(placeNow.hour).padStart(2, "0")}:00`);
     for (let i = Math.max(from, 0); i < h.time.length && h.time[i].startsWith(placeNow.date); i++) {
       if (h.weather_code[i] >= root._wet)
-        return `${describe(h.weather_code[i]).toLowerCase()} from ${clock(h.time[i].slice(11), "h AP")}`;
+        return `${describe(h.weather_code[i]).toLowerCase()} from ${Services.Time.clock(h.time[i].slice(11), true)}`;
     }
     const today = days.findIndex(d => d.date === placeNow.date);
     const next = days.findIndex(d => d.date > placeNow.date && d.code >= root._wet);
@@ -107,12 +107,6 @@ Singleton {
         rain: Math.max(...h.precipitation_probability.slice(i, i + 3))
       });
     return steps;
-  }
-
-  // "17:01" as the clock writes it: "5:01 PM".
-  function clock(time, format) {
-    const p = time.split(":");
-    return Qt.formatTime(new Date(2000, 0, 1, p[0], p[1]), format ?? "h:mm AP");
   }
 
   function describe(code) {
