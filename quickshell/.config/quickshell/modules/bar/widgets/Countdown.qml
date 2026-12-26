@@ -8,7 +8,7 @@ import "../../../services" as Services
 /**
 * Countdown - the time left until the next reminder, in a ring that runs down
 *
-* The tooltip names them all. A click asks for another one.
+* The tooltip names them all.
 */
 MouseArea {
   id: root
@@ -24,13 +24,13 @@ MouseArea {
     restoreMode: Binding.RestoreNone
   }
 
-  readonly property string tooltipText: [...Services.Reminders.pending.map(reminder => `${Services.Time.clock(reminder.at)}  ${reminder.text}`), "", "Click: set another reminder"].join("\n")
+  readonly property string tooltipText: Services.Reminders.pending.map(reminder => `${Services.Time.clock(reminder.at)}  ${reminder.text}`).join("\n")
 
   implicitWidth: Core.Style.islandHeight
   implicitHeight: Core.Style.islandHeight
 
   hoverEnabled: true
-  cursorShape: Qt.PointingHandCursor
+  acceptedButtons: Qt.NoButton
 
   onEntered: Services.Tooltip.show(root, root.tooltipText, "auto")
   onExited: Services.Tooltip.hide(root)

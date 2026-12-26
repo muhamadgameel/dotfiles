@@ -3,6 +3,7 @@ import Quickshell.Services.UPower
 
 import "../../../components" as Components
 import "../../../core" as Core
+import "../../../services" as Services
 
 /**
 * Battery - Bar widget showing battery status
@@ -19,65 +20,50 @@ BarButton {
 
   signal panelRequested
 
-  // === Configuration ===
-  readonly property real lowThreshold: 30
-  readonly property real criticalThreshold: 15
-
-  // === UPower State ===
-  readonly property var battery: UPower.displayDevice
-  readonly property bool hasBattery: battery?.type === UPowerDeviceType.Battery && (battery.isPresent ?? battery.ready)
-  readonly property bool isReady: hasBattery && battery.ready && battery.percentage !== undefined
-  readonly property real percent: isReady ? battery.percentage * 100 : 0
-
-  // Battery states
-  readonly property bool isOnBattery: UPower.onBattery
-  readonly property bool isCharging: isReady && battery.state === UPowerDeviceState.Charging
-  readonly property bool isDischarging: isReady && battery.state === UPowerDeviceState.Discharging
-  readonly property bool isLow: isReady && !isCharging && percent <= lowThreshold
-  readonly property bool isCritical: isReady && !isCharging && percent <= criticalThreshold
+  readonly property var battery: Services.Battery.device
 
   // === Display ===
   icon: {
-    if (!isReady)
+    if (!Services.Battery.ready)
       return "battery-unknown";
-    if (isCharging)
+    if (Services.Battery.charging)
       return "battery-charging";
-    if (percent >= 90)
+    if (Services.Battery.percent >= 90)
       return "battery-full";
-    if (percent >= 60)
+    if (Services.Battery.percent >= 60)
       return "battery-high";
-    if (percent >= 30)
+    if (Services.Battery.percent >= 30)
       return "battery-medium";
-    if (percent >= 10)
+    if (Services.Battery.percent >= 10)
       return "battery-low";
     return "battery-critical";
   }
 
   iconColor: {
-    if (!isReady)
+    if (!Services.Battery.ready)
       return Core.Theme.textMuted;
-    if (isCharging)
+    if (Services.Battery.charging)
       return Core.Theme.success;
-    if (isCritical)
+    if (Services.Battery.critical)
       return Core.Theme.error;
-    if (isLow)
+    if (Services.Battery.low)
       return Core.Theme.warning;
     return Core.Theme.text;
   }
 
-  text: isReady ? Math.round(percent) + "%" : "--"
+  text: Services.Battery.ready ? Math.round(Services.Battery.percent) + "%" : "--"
   textColor: iconColor
-  dot: root.isCharging ? Core.Theme.success : Core.Theme.transparent
+  dot: Services.Battery.charging ? Core.Theme.success : Core.Theme.transparent
 
   // === Tooltip ===
   tooltipText: {
-    if (!isReady)
+    if (!Services.Battery.ready)
       return "Battery status unavailable";
 
-    let state = `${isCharging ? "Charging" : "On battery"}, ${Math.round(percent)}%`;
-    if (isDischarging && battery.timeToEmpty > 0)
+    let state = `${Services.Battery.charging ? "Charging" : "On battery"}, ${Math.round(Services.Battery.percent)}%`;
+    if (battery.state === UPowerDeviceState.Discharging && battery.timeToEmpty > 0)
       state += ` · ${Core.Utils.formatDuration(battery.timeToEmpty)} left`;
-    else if (isCharging && battery.timeToFull > 0)
+    else if (Services.Battery.charging && battery.timeToFull > 0)
       state += ` · ${Core.Utils.formatDuration(battery.timeToFull)} until full`;
 
     const details = [];
@@ -95,7 +81,7 @@ BarButton {
 
   // Critical battery warning overlay
   Components.WarningOverlay {
-    active: root.isCritical
+    active: Services.Battery.critical
     severity: "critical"
   }
 }

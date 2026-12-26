@@ -83,7 +83,6 @@ Item {
     onPanelRequested: panelId => root.panelRequested(panelId)
     // The launcher takes its place, and would let it shine through.
     opacity: Services.Panels.isOpen("launcher", root.screen) ? 0 : 1
-    onReminderRequested: Services.Panels.toggle("launcher", root.screen, "remind ")
 
     Behavior on opacity {
       Components.AnimFast {}
@@ -163,7 +162,7 @@ Item {
 
     // Not while it sits on mains with nothing to report.
     Widgets.Battery {
-      shown: Config.Config.barShowBattery && (isOnBattery || isCharging)
+      shown: Config.Config.barShowBattery && (Services.Battery.onBattery || Services.Battery.charging)
       onPanelRequested: root.panelRequested("systemstats")
     }
 

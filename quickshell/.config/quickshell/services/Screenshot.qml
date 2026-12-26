@@ -219,6 +219,8 @@ Singleton {
 
     onDone: (code, out, err) => {
       const path = out.trim();
+      if (path !== "")
+        Services.Sounds.play("screen-capture");
       if (path === "CLIPBOARD") {
         root._tell("Copied", false);
       } else if (path !== "") {

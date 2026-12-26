@@ -56,6 +56,7 @@ ShellRoot {
     Services.Wallpaper.apply();
     Services.LockScreen.start();
     Services.Brightness.ready;
+    Services.Sounds.start();
   }
 
   // === Bar (one per screen), which owns the panels ===

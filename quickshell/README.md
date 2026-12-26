@@ -11,7 +11,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `shell.qml` | The entry point: the bar (one window per screen, which owns the panels), the OSD, the notification popups, the window switcher, the password prompt, the shared tooltip, and the IPC and shortcut surfaces. |
 | `config/` | `Config.qml` declares every setting with its default inline; `Settings.qml` is the JSON file behind it. |
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
-| `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, the lock screen, game mode, idle, privacy, power, recording, reminders, screenshots and system stats. Two are not singletons: the System panel makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
+| `services/` | One singleton per system concern: audio, sounds, network, Bluetooth, brightness, the battery and its charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, the lock screen, game mode, idle, privacy, power, recording, reminders, screenshots and system stats. Two are not singletons: the System panel makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
 | `services/scripts/` | The awk programs behind the System panel's app and dev server lists, the Python one behind the launcher's emoji, and the shell script that finds its files. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
@@ -272,8 +272,8 @@ button, and shows the track in the clock's place, with previous and next where
 the player has them. It opens no panel: the player's place is the media panel.
 
 A reminder (SUPER+R) is a dot there too, with the minutes, hours or days left
-in a ring that runs down. Its tooltip names all that are waiting, and a click
-sets another. When one is due it has the island until the check mark, or its x
+in a ring that runs down. Its tooltip names all that are waiting. When one is
+due it has the island until the check mark, or its x
 in the notification panel, puts it away; in full screen it is a pop-up at the
 right as well. An alarm rings with it, for six seconds or until it is put away,
 also under Do Not Disturb. `services/Reminders.qml` reads them from systemd,
@@ -285,6 +285,14 @@ are icons until they have news: a figure past 100% volume, "No internet",
 "CPU 92%". Each tooltip opens with the sentence its panel's header shows
 (`verdict` in `services/Network.qml` and `services/SystemStats.qml`), then says
 what the other clicks do.
+
+At 15% on battery a message says so, with three beeps, and once until the charger
+is back (`services/Battery.qml`). `services/Sounds.qml` plays the sounds of
+sound-theme-freedesktop for what else happens: a picture taken, the charger in or
+out, a Bluetooth or USB device that comes or goes, and the login. In that theme
+the charger and a device sound the same. Do Not Disturb and a screen recording
+silence them, and Settings has a switch for them; a due reminder and the low
+battery always sound.
 
 The System panel says how the machine is doing in a sentence, over one figure
 per resource and the last two minutes of them on a chart; the pointer on the

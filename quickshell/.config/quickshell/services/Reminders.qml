@@ -69,10 +69,9 @@ Singleton {
 
   Component.onCompleted: _list.running = true
 
-  // With this role its volume is remembered apart from the music's.
   Process {
     id: _alarm
-    command: ["pw-play", "--media-role", "Notification", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"]
+    command: Services.Sounds.command("alarm-clock-elapsed")
   }
 
   Core.Command {

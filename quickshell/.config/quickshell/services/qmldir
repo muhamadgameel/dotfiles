@@ -2,6 +2,7 @@ module services
 
 singleton Audio 1.0 Audio.qml
 AudioDevice 1.0 AudioDevice.qml
+singleton Battery 1.0 Battery.qml
 singleton Bluetooth 1.0 Bluetooth.qml
 singleton Brightness 1.0 Brightness.qml
 singleton ChargeLimit 1.0 ChargeLimit.qml
@@ -21,6 +22,7 @@ singleton Privacy 1.0 Privacy.qml
 singleton Recorder 1.0 Recorder.qml
 singleton Reminders 1.0 Reminders.qml
 singleton Screenshot 1.0 Screenshot.qml
+singleton Sounds 1.0 Sounds.qml
 SystemDetails 1.0 SystemDetails.qml
 singleton SystemStats 1.0 SystemStats.qml
 singleton Time 1.0 Time.qml

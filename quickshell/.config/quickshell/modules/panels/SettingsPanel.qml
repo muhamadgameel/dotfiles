@@ -59,6 +59,7 @@ PanelWindow {
       clock24: ["bar", "24-hour clock", "time 12 am pm lock screen"],
       osdEnabled: ["bar", "Volume and brightness as they change", "level pop-up osd"],
       popupStay: ["bar", "Messages stay", "notifications pop-ups how long seconds time", [[0.6, "Short", "3 seconds, 6 for urgent ones"], [1, "Normal", "5 seconds, 10 for urgent ones"], [2, "Long", "10 seconds, 20 for urgent ones"]]],
+      eventSounds: ["bar", "Sounds for pictures, the charger and devices", "beep screenshot power plug usb bluetooth login mute quiet"],
       projectsDirectory: ["launcher", "Projects folder", "code repositories directory", folder],
       windowGaps: ["windows", "Gaps between windows", "space tiling", [[0, "None"], [2, "Small"], [4, "Normal"], [8, "Large"]]],
       windowDim: ["windows", "Dim windows behind", "inactive unfocused dark", [[0, "No"], [0.15, "A little"], [0.3, "More"]]],

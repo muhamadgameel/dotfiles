@@ -126,6 +126,8 @@ Singleton {
   readonly property real doNotDisturbUntil: Settings.get("doNotDisturbUntil", 0)
   // How long a pop-up stays, as a factor of what services/Notification.qml gives it.
   readonly property real popupStay: Settings.get("popupStay", 1)
+  // For a picture, the charger, a device and the login; see services/Sounds.qml.
+  readonly property bool eventSounds: Settings.get("eventSounds", true)
   readonly property int notificationHistoryLimit: Settings.get("notificationHistoryLimit", 100)
 
   // === Tooltip Configuration ===

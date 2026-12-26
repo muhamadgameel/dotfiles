@@ -25,7 +25,6 @@ Item {
   id: root
 
   signal panelRequested(string panelId)
-  signal reminderRequested
 
   readonly property string lasting: Services.Reminders.due.length > 0 ? "reminder" : Services.Recorder.recording ? "recording" : "clock"
   readonly property string showing: Services.OSD.showing ? "level" : Services.Screenshot.news !== "" ? "shot" : root.peeking && Services.Media.hasPlayer ? "music" : root.lasting
@@ -105,9 +104,7 @@ Item {
       Components.AnimFast {}
     }
 
-    Widgets.Countdown {
-      onClicked: root.reminderRequested()
-    }
+    Widgets.Countdown {}
   }
 
   Island {
