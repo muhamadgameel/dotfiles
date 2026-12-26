@@ -52,9 +52,7 @@ PanelWindow {
       widgets: ["bar", "", "widgets icons hide show clock tray battery volume", widgets],
       barClockShowSeconds: ["bar", "Seconds on the clock", "time"],
       osdEnabled: ["bar", "Volume and brightness as they change", "level pop-up osd"],
-      nightLight: ["display", "Night light", "warm orange blue screen"],
-      nightLightTemperature: ["display", "Warmth", "night light temperature orange", warmth],
-      nightLightAuto: ["display", "Night light on a schedule", "time hours evening"],
+      nightLightAuto: ["display", "Night light on a schedule", "warm orange blue screen time hours evening"],
       nightLightHours: ["display", "From and until", "night light schedule time hours", hours],
       lowRefreshOnBattery: ["display", `${Config.Config.batteryRefreshRate} Hz on battery`, "refresh rate power screen"],
       weatherCity: ["calendar", "City", "weather place temperature", city],
@@ -74,14 +72,10 @@ PanelWindow {
 
   // How a setting stands, beside its name.
   function standing(id) {
-    const light = Services.NightLight, weather = Services.Weather;
+    const weather = Services.Weather;
     switch (id) {
-    case "nightLight":
-      if (!light.available)
-        return "hyprsunset is not running";
-      if (light.enabled && light.suspended)
-        return "held off by game mode";
-      return !light.enabled && light.scheduled ? `on from ${root.clock(Config.Config.nightLightStart)}` : "";
+    case "nightLightAuto":
+      return Services.NightLight.available ? "" : "hyprsunset is not running";
     case "wallpaperMode":
       if (!Services.Wallpaper.shuffling)
         return "";
@@ -486,23 +480,6 @@ PanelWindow {
       ]
       current: Services.Wallpaper.shuffling ? "hour" : "keep"
       onChosen: value => value === "keep" ? Services.Wallpaper.keep() : Services.Wallpaper.shuffle()
-    }
-  }
-
-  // Warmer to the right, so the bar fills as the screen goes orange.
-  Component {
-    id: warmth
-
-    Components.BarSlider {
-      implicitWidth: Core.Style.px(320)
-      icon: "thermometer"
-      tint: Core.Theme.warning
-      minValue: Services.NightLight.temperatureMin
-      maxValue: Services.NightLight.temperatureMax
-      step: 200
-      value: Services.NightLight.temperatureMin + Services.NightLight.temperatureMax - Services.NightLight.temperature
-      valueText: `${Services.NightLight.temperature} K`
-      onValueUpdated: newValue => Services.NightLight.setTemperature(Math.round((Services.NightLight.temperatureMin + Services.NightLight.temperatureMax - newValue) / 100) * 100)
     }
   }
 

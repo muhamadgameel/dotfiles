@@ -107,9 +107,9 @@ terminal.
 ## Keybinds
 
 SUPER is for apps and windows, SUPER+SHIFT for the shell's panels and toggles,
-Print for captures, and Escape for the lock, the System panel and the power menu.
-The quick settings and the settings are on SUPER+A and SUPER+comma. These are global
-shortcuts the shell registers
+Print for captures, and Escape for the lock and the power menu. The panels used most
+have a key without SHIFT: the quick settings on SUPER+A, the settings on SUPER+comma
+and System on SUPER+Z. These are global shortcuts the shell registers
 ([`modules/ipc/Shortcuts.qml`](../quickshell/.config/quickshell/modules/ipc/Shortcuts.qml)):
 `hl.dsp.global` reaches the running shell without starting a process, and the
 shell answers from its own state, so the same key closes the panel again. When
@@ -136,8 +136,8 @@ still open a terminal, the browser and the files.
 
 The commands are every bind made with the local `bind()` in
 `settings/keybinds.lua`, and a few actions that have no key: the update check,
-clearing the notifications, a wallpaper shuffle, game mode, the color picker, and
-restarting the shell or the audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
+clearing the notifications, a wallpaper shuffle, game mode, the night light, the
+color picker, and restarting the shell or the audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
 the config loads, and the pick runs through `hyprctl eval`, in the config's own
 Lua state, so it does exactly what the key does. A bind made with `hl.bind`
 stays off the list, as the mouse binds do. Log out, restart and shut down stay
@@ -266,11 +266,9 @@ under the pointer still zooms along.
 | `SUPER + SHIFT + B` | Bluetooth panel |
 | `SUPER + SHIFT + C` | Calendar panel |
 | `SUPER + SHIFT + D` | Toggle do not disturb |
-| `SUPER + SHIFT + Escape` | System panel |
 | `SUPER + SHIFT + F` | Maximize |
 | `SUPER + SHIFT + I` | Toggle stay awake |
 | `SUPER + SHIFT + KP_Enter` | Terminal on the last tmux session |
-| `SUPER + SHIFT + L` | Toggle night light |
 | `SUPER + SHIFT + M` | Media panel |
 | `SUPER + SHIFT + N` | Notifications panel |
 | `SUPER + SHIFT + Return` | Terminal on the last tmux session |
@@ -286,6 +284,7 @@ under the pointer still zooms along.
 | `SUPER + XF86AudioNext` | Seek forward 5 s |
 | `SUPER + XF86AudioPrev` | Seek back 5 s |
 | `SUPER + X` | Picture-in-picture |
+| `SUPER + Z` | System panel |
 | `SUPER + arrows` | Move focus |
 | `SUPER + bracketleft` | Previous workspace |
 | `SUPER + bracketright` | Next workspace |

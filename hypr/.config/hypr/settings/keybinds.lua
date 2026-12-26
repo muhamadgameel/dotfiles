@@ -292,9 +292,7 @@ local panels = {
 	B = { "panelBluetooth", "Bluetooth panel" },
 	C = { "panelCalendar", "Calendar panel" },
 	D = { "toggleDnd", "Toggle do not disturb" },
-	Escape = { "panelSystemStats", "System panel" },
 	I = { "toggleIdleInhibit", "Toggle stay awake" },
-	L = { "toggleNightLight", "Toggle night light" },
 	M = { "panelMedia", "Media panel" },
 	N = { "panelNotifications", "Notifications panel" },
 	W = { "panelNetwork", "Network panel" },
@@ -307,6 +305,7 @@ end
 -- Away from SUPER+Q, which closes a window.
 bind(mod .. " + A", hl.dsp.global("quickshell:panelQuickSettings"), { description = "Quick settings panel" })
 bind(mod .. " + comma", hl.dsp.global("quickshell:panelSettings"), { description = "Settings panel" })
+bind(mod .. " + Z", hl.dsp.global("quickshell:panelSystemStats"), { description = "System panel" })
 
 -- ── System ───────────────────────────────────────────────────────────
 
@@ -423,6 +422,7 @@ keyless("Check for updates", "updates check")
 keyless("Clear notifications", "notifications clear")
 keyless("Shuffle the wallpaper", "wallpaper shuffle")
 keyless("Toggle game mode", "gamemode toggle")
+keyless("Toggle night light", "nightlight toggle")
 command("Color picker", "hyprpicker -a")
 command("Restart the shell", "systemctl --user restart quickshell")
 command("Restart audio", "systemctl --user restart pipewire pipewire-pulse wireplumber")

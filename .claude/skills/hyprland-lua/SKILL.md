@@ -154,7 +154,7 @@ and see that `hyprctl workspacerules -j` is not empty.
   prints every `hl.bind` call, so a `diff` of two versions shows what a change touched, and
   it fails when a palette line would run another entry's action. Under the Lua config
   `hyprctl binds -j` shows no command.
-- SUPER is for apps and windows, Print for captures, Escape for lock, system and power.
+- SUPER is for apps and windows, Print for captures, Escape for lock and power.
   SUPER+SHIFT+letter opens a shell panel or flips a shell toggle through
   `hl.dsp.global("quickshell:<name>")`, where `<name>` is a key of `shortcuts` in
   `quickshell/.config/quickshell/modules/ipc/Shortcuts.qml`. What can end the session sits

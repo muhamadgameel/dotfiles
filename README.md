@@ -136,11 +136,11 @@ table. The ones to know first:
 | SUPER+Space | Switch keyboard layout (English, Arabic) |
 | SUPER+A | Quick settings |
 | SUPER+comma | Settings |
+| SUPER+Z | System: processor, memory, apps and games |
 | Print | Screenshot the screen |
 | SUPER+Print | Record the screen; again to stop |
 | SHIFT+Print | Capture bar: a region, a window, the screen, text or a recording |
 | SUPER+Escape | Lock |
-| SUPER+SHIFT+Escape | System: processor, memory, apps and games |
 | SUPER+CTRL+SHIFT+Escape | Power menu |
 
 ## System changes
