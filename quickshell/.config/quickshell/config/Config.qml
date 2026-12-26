@@ -67,6 +67,9 @@ Singleton {
   // it can stay more translucent without costing legibility.
   readonly property real barOpacity: Settings.get("barOpacity", 0.85)
 
+  // Each folder in it is a project in the launcher, and so is a repository further down.
+  readonly property string projectsDirectory: Settings.get("projectsDirectory", `${Quickshell.env("HOME")}/Projects`)
+
   // === OSD Configuration ===
   readonly property int osdDuration: Settings.get("osdDuration", 2000)
   readonly property bool osdEnabled: Settings.get("osdEnabled", true)

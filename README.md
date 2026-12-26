@@ -127,7 +127,7 @@ table. The ones to know first:
 | Keys | Does |
 |---|---|
 | SUPER+Return | Terminal |
-| SUPER+D | Launcher: apps, windows and commands |
+| SUPER+D | Launcher: apps, projects, files, windows and commands |
 | SUPER+E | Files |
 | SUPER+B | Browser |
 | SUPER+Q | Close window |

@@ -27,10 +27,12 @@ aur/wayland-pipewire-idle-inhibit  # no dimming while audio plays
 
 # input, clipboard, screenshots
 brightnessctl
+bubblewrap              # the sandbox the launcher reads a PDF in
 cliphist
 gpu-screen-recorder     # the shell's screen recording
 grim
 playerctl               # media keys
+poppler                 # a PDF's first page in the launcher
 python                  # names for the emoji picker (SUPER+semicolon)
 slurp
 swappy

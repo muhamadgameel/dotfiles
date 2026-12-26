@@ -88,6 +88,11 @@ Singleton {
     };
   }
 
+  // A space or a # in a name makes a bare "file://" + path load nothing.
+  function fileUrl(path) {
+    return `file://${String(path).split("/").map(encodeURIComponent).join("/")}`;
+  }
+
   // === Value Utilities ===
 
   function clamp(value, min, max) {

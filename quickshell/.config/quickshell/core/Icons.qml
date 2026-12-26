@@ -37,6 +37,12 @@ Singleton {
       "pencil": "󰏫",
       "folder": "󰉋",
       "external-link": "󰏌",
+      "search": "󰍉",
+      "file": "󰈔",
+      "terminal": "󰆍",
+      "code": "󰅩",
+      "git": "󰊢",
+      "calculator": "󰃬",
 
       // === System ===
       "settings": "󰒓",

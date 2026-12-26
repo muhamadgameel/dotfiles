@@ -33,12 +33,6 @@ Singleton {
 
   property bool busy: false
 
-  // A space or a # in a name makes a bare "file://" + path load nothing, and
-  // RoundedImage only shows itself once the image is Ready, so it fails silently.
-  function url(path) {
-    return `file://${String(path).split("/").map(encodeURIComponent).join("/")}`;
-  }
-
   function name(path) {
     const file = String(path).split("/").pop();
     return file.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");

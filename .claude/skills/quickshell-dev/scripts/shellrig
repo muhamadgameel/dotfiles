@@ -92,7 +92,7 @@ class Shell:
         x, y, w, h = self.box(test, panel); self.n.move(x + w * fx, y + h * fy, 2); self.n.click(); time.sleep(0.1)
 
     def said(self): text = open(self.log).read(); open(self.log, "w"); return [line for line in text.split("\n") if line]
-    def cpu(self): return sum(int(open(f"/proc/{self.proc.pid}/task/{t}/schedstat").read().split()[0]) for t in os.listdir(f"/proc/{self.proc.pid}/task")) / 1e6
+    def cpu(self): return time.clock_gettime(~self.proc.pid << 3 | 2) * 1000  # the process's own clock, with the threads that ended
     def memory(self): return int(re.search(r"^Pss:\s+(\d+)", open(f"/proc/{self.proc.pid}/smaps_rollup").read(), re.M)[1]) / 1024
     def warnings(self): return sorted({line[:190] for line in re.sub(r"\x1b\[[0-9;]*m", "", open(f"{self.out}/log").read()).split("\n") if re.search("WARN|ERROR|TypeError", line) and not re.search("Qt 6.12|D-Bus|DBus|portal|JSON.parse", line)})[:8]
     def stop(self): os.killpg(self.proc.pid, 15); self.proc.wait(); self.n.kids.remove(self.proc)

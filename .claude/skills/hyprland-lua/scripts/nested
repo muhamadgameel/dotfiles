@@ -15,7 +15,7 @@ window. Nothing in it reaches the owner's session.
 
 `nested <out.png> <command>` starts one program in it and takes a picture after two seconds.
 """
-import array, ctypes, os, re, shutil, socket, struct, subprocess, sys, time
+import array, ctypes, os, re, shutil, signal, socket, struct, subprocess, sys, time
 
 OUT, SIZE = "hnested", (1920, 1155)
 
@@ -81,6 +81,8 @@ class Keyboard(Client):
 
 class Nested:
     def __enter__(self):
+        # `timeout` ends a test with this signal: leave through __exit__, not with the screen still there.
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
         # Short: a Wayland socket's path has a limit.
         self.dir = f"/run/user/{os.getuid()}/nested"; shutil.rmtree(self.dir, ignore_errors=True); os.makedirs(self.dir, mode=0o700); self.kids = []; self.main = None
         self.before = self._owner(); base = {k: v for k, v in os.environ.items() if k != "HYPRLAND_INSTANCE_SIGNATURE"}

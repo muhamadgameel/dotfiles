@@ -16,10 +16,12 @@ import "../../services" as Services
 /**
 * LauncherPanel - one box that finds and starts things
 *
-* Text finds apps, open windows, commands and themes, and works out sums. ">"
-* lists the commands of Hyprland's palette alone, ":" emoji and ";" the clipboard
-* history, which shows up nowhere else: it can hold passwords. "remind 10 call
-* Ahmed" sets a reminder. Panels.argument is what the box starts with.
+* Text finds apps, projects, open windows, commands, themes and, from three letters on,
+* files, and works out sums. ">" lists the commands of Hyprland's palette alone, "~"
+* files, ":" emoji and ";" the clipboard history, which shows up nowhere else: it can
+* hold passwords. "remind 10 call Ahmed" sets a reminder. Panels.argument is what the box
+* starts with. The card beside the list is about the row that is picked, with what else
+* can be done with it.
 */
 PanelWindow {
   id: root
@@ -27,6 +29,8 @@ PanelWindow {
   readonly property bool isOpen: Services.Panels.isOpen("launcher", Services.Panels.targetScreen)
   readonly property int rowHeight: Core.Style.px(52)
   readonly property int rows: 8
+  readonly property int frameWidth: Core.Style.px(760)
+  readonly property string home: Quickshell.env("HOME")
 
   // Follows isOpen from the window's first frame on: before that nobody would see it fade in.
   property bool revealed: false
@@ -34,13 +38,14 @@ PanelWindow {
   property var after: null
   property int fadeDuration: 0
 
-  readonly property string mode: [">", ":", ";"].includes(input.text.charAt(0)) ? input.text.charAt(0) : ""
+  readonly property string mode: [">", ":", ";", "~"].includes(input.text.charAt(0)) ? input.text.charAt(0) : ""
   readonly property alias inputText: input.text
   readonly property string query: input.text.slice(root.mode.length).trim().toLowerCase()
+  readonly property bool reminding: /^remind\s/i.test(input.text)
 
   // === What there is to find ===
 
-  // desktop id → launches
+  // desktop id, or a project's path → launches
   readonly property var counts: {
     const counts = {};
     for (const line of launches.text().split("\n")) {
@@ -62,8 +67,38 @@ PanelWindow {
   property var others: []
 
   onInputTextChanged: {
-    if (["", ">"].includes(root.mode) && input.text !== "" && root.others.length === 0)
+    if (["", ">"].includes(root.mode) && input.text !== "" && root.others.length === 0) {
       root.others = [...root.windows(), ...root.commands(), ...root.themes()];
+      projectList.running = true;
+    }
+  }
+
+  property var projects: []
+  // What the last search found, or what changed lately before the first one.
+  property var files: []
+
+  // What to look for among the files; null while they aren't wanted.
+  readonly property var wanted: root.mode === "~" ? (root.query.length > 1 ? root.query : "") : root.mode === "" && root.query.length > 2 && !root.reminding ? root.query : null
+  property var searched: null
+
+  onWantedChanged: searchDelay.restart()
+
+  function search() {
+    if (fileList.running || root.wanted === null || root.wanted === root.searched)
+      return;
+    root.searched = root.wanted;
+    fileList.command = ["bash", Quickshell.shellPath("services/scripts/find-files.sh"), root.home, Config.Config.projectsDirectory, ...root.parts(root.wanted)];
+    fileList.running = true;
+  }
+
+  // "docs/invoice 12" is three words to look for.
+  function parts(text) {
+    return text.split(/[\s/]+/).filter(part => part !== "");
+  }
+
+  // "~/Documents" for the folder a path is in.
+  function folder(path) {
+    return path.slice(0, path.lastIndexOf("/")).replace(root.home, "~");
   }
 
   property var emoji: []
@@ -131,27 +166,31 @@ PanelWindow {
     }, rest);
   }
 
+  // Split at ASCII's spaces and signs but the plus: this engine's \p{L} matches no letter.
   function words(text) {
-    return text.toLowerCase().split(/[^\p{L}\p{N}+]+/u);
+    return text.toLowerCase().split(/[\s!-*,-\/:-@\[-`{-~]+/);
   }
 
   // === Finding ===
 
   readonly property var results: {
-    const parts = root.query.split(/\s+/);
+    const parts = root.mode === "~" ? root.parts(root.query) : root.query.split(/\s+/);
     if (root.mode === ";")
       return root.clips.filter(clip => parts.every(part => clip.lower.includes(part)));
     if (root.mode === ":")
       return root.query === "" ? root.emoji : root.find(root.emoji, parts);
+    if (root.mode === "~")
+      return parts.length === 0 ? root.files : root.find(root.files, parts);
     if (root.mode === ">") {
       const commands = root.others.filter(item => ["command", "theme"].includes(item.kind));
       return root.query === "" ? commands : root.find(commands, parts);
     }
-    if (/^remind\s/i.test(input.text))
+    if (root.reminding)
       return [root.reminder(input.text)];
     if (root.query === "")
       return root.apps;
-    return root.sum(root.query).concat(root.find(root.apps.concat(root.others), parts));
+    // The files last, whatever they match: they arrive late, and must not move what is picked.
+    return [...root.sum(root.query), ...root.find([...root.apps, ...root.projects, ...root.others], parts), ...(root.wanted === null ? [] : root.find(root.files.filter(file => !root.projects.some(project => project.path === file.path)), root.parts(root.query)).slice(0, 5))];
   }
 
   // What matches equally well keeps its order, apps by their launches first. The place
@@ -200,7 +239,7 @@ PanelWindow {
       // Twelve digits hide what binary fractions leave behind: 249 * 1.15 is 286.34999999999997.
       const shown = String(Number(value.toPrecision(12)));
       return Number.isFinite(value) ? [root.item("sum", shown, "Enter copies the result", "", {
-          glyph: "chart",
+          glyph: "calculator",
           copy: shown
         })] : [];
     } catch (error) {
@@ -222,14 +261,84 @@ PanelWindow {
     });
   }
 
+  // === Picking with the pointer ===
+  // The pointer picks the row it rests on, but only once it has really moved: one that was
+  // there when the launcher opened, or is nudged while typing, must not change the pick.
+  readonly property var picked: root.results[list.currentIndex]
+  property var pointerAt: null
+  property bool pointing: false
+
+  function point(index, at) {
+    root.pointerAt = root.pointerAt ?? at;
+    root.pointing = root.pointing || Math.hypot(at.x - root.pointerAt.x, at.y - root.pointerAt.y) > Core.Style.px(12);
+    if (!root.pointing || index === list.currentIndex)
+      return;
+    if (pointDelay.running && pointDelay.index === index)
+      return;
+    pointDelay.index = index;
+    pointDelay.restart();
+  }
+
+  function unpoint() {
+    root.pointing = false;
+    root.pointerAt = null;
+    pointDelay.stop();
+  }
+
+  // Shorter than a rest, longer than crossing a row on the way to the card.
+  Timer {
+    id: pointDelay
+
+    property int index: 0
+
+    interval: 90
+    onTriggered: list.currentIndex = index
+  }
+
   // === Doing ===
 
-  function act(item) {
-    if (!item || item.kind === "hint")
+  // What can be done with an item, each { label, icon, key, task }. Enter does the first,
+  // Control and the letter another one. Without a task it is task(item).
+  function actions(item) {
+    const action = (label, icon, key, task) => ({
+          label: label,
+          icon: icon,
+          key: key,
+          task: task
+        });
+    const terminal = (folder, ...command) => Core.Utils.app(["alacritty", "--working-directory", folder, ...command]);
+    const show = folder => action("Show the folder", "folder", "O", Core.Utils.app(["xdg-open", folder]));
+    switch (item.kind) {
+    case "app":
+      return [action("Open", "external-link", "")];
+    case "window":
+      return [action("Go to it", "window", "")];
+    case "command":
+      return [action("Run it", "chevron-right", "")];
+    case "theme":
+      return [action("Use it", "check", "")];
+    case "reminder":
+      return [action("Set it", "check", "")];
+    case "project":
+      return [action("Open in Zed", "code", "", Core.Utils.app(["zeditor", item.path])), action("Open a terminal there", "terminal", "T", terminal(item.path)), ...(item.isGit ? [action("Open lazygit", "git", "G", terminal(item.path, "-e", "lazygit"))] : []), show(item.path)];
+    case "file":
+      return item.isFolder ? [action("Open", "folder", "", Core.Utils.app(["xdg-open", item.path])), action("Open a terminal there", "terminal", "T", terminal(item.path))] : [action("Open", "external-link", "", Core.Utils.app(["xdg-open", item.path])), show(item.path.slice(0, item.path.lastIndexOf("/")))];
+    case "clip":
+    case "emoji":
+    case "sum":
+      return [action("Copy it", "copy", "")];
+    }
+    return [];
+  }
+
+  function act(item, key) {
+    const action = item ? root.actions(item).find(action => action.key === (key ?? "")) : undefined;
+    if (!action)
       return;
-    if (item.kind === "app") {
+    const id = item.entry?.id ?? (item.kind === "project" ? item.path : "");
+    if (id !== "") {
       const counts = Object.assign({}, root.counts, {
-        [item.entry.id]: item.count + 1
+        [id]: (root.counts[id] ?? 0) + 1
       });
       launches.setText(Object.entries(counts).map(([id, count]) => `${id}|${count}\n`).join(""));
     }
@@ -237,7 +346,7 @@ PanelWindow {
       Config.Settings.set("theme", item.theme);
     if (item.kind === "reminder")
       Services.Reminders.set(item.when, item.name);
-    const task = root.task(item);
+    const task = action.task ?? root.task(item);
     if (["window", "command"].includes(item.kind))
       root.after = task;
     else if (task)
@@ -270,6 +379,75 @@ PanelWindow {
       emojiList.running = true;
     if (root.mode === ";" && root.clips.length === 0)
       clipList.running = true;
+  }
+
+  Core.Command {
+    id: projectList
+
+    command: ["sh", "-c", 'cd -- "$1" && fd --type directory --max-depth 1 && fd --threads 1 --hidden --max-depth 4 --prune "^\\.git$"', "projects", Config.Config.projectsDirectory]
+    onDone: (code, out) => {
+      const found = {};
+      for (const line of out.split("\n").filter(line => line !== "")) {
+        const name = line.replace(/^\.\//, "").replace(/\/$/, "");
+        const isGit = name.endsWith("/.git");
+        const folder = isGit ? name.slice(0, -5) : name;
+        found[folder] = found[folder] || isGit;
+      }
+      root.projects = Object.keys(found).map(name => {
+        const path = `${Config.Config.projectsDirectory}/${name}`;
+        return root.item("project", name.slice(name.lastIndexOf("/") + 1), `Project in ${root.folder(path)}`, `project ${name}`, {
+          glyph: "rocket",
+          path: path,
+          isGit: found[name],
+          count: root.counts[path] ?? 0
+        });
+      }).sort((a, b) => b.count - a.count || a.lower.localeCompare(b.lower));
+    }
+  }
+
+  // A pause in the typing, so that a word is looked for once and not letter by letter.
+  Timer {
+    id: searchDelay
+    interval: 80
+    onTriggered: root.search()
+  }
+
+  Core.Command {
+    id: fileList
+
+    tag: "Launcher"
+    onDone: (code, out) => {
+      const picked = list.currentIndex;
+      root.files = out.split("\n").filter(line => line !== "").map(line => {
+        const [type, size, changed, ...rest] = line.split("\t");
+        const path = rest.join("\t");
+        const isFolder = type === "directory";
+        const extension = isFolder ? "" : path.slice(path.lastIndexOf(".") + 1).toLowerCase();
+        const age = Services.Time.age(changed * 1000);
+        return root.item("file", path.slice(path.lastIndexOf("/") + 1), `${root.folder(path)}, ${/ [mhd]$/.test(age) ? `${age} ago` : age}`, root.folder(path), {
+          glyph: isFolder ? "folder" : ({
+              image: "image",
+              video: "video",
+              audio: "music"
+            })[root.kindOf(extension)] ?? "file",
+          path: path,
+          isFolder: isFolder,
+          extension: extension,
+          size: Number(size)
+        });
+      });
+      list.currentIndex = Core.Utils.clamp(picked, 0, Math.max(0, list.count - 1));
+      // What was typed meanwhile, once this one has ended.
+      Qt.callLater(root.search);
+    }
+  }
+
+  function kindOf(extension) {
+    return Object.entries({
+      image: ["png", "jpg", "jpeg", "webp", "gif", "avif", "svg", "bmp", "heic"],
+      video: ["mp4", "mkv", "webm", "mov", "avi"],
+      audio: ["mp3", "flac", "ogg", "opus", "wav", "m4a"]
+    }).find(([, extensions]) => extensions.includes(extension))?.[0] ?? "";
   }
 
   Core.Command {
@@ -357,7 +535,7 @@ PanelWindow {
 
   // As tall as it gets, and hung from the top: a shorter list neither resizes the
   // window nor moves the search box.
-  implicitWidth: Core.Style.windowLength(Core.Style.px(520))
+  implicitWidth: Core.Style.windowLength(root.frameWidth)
   implicitHeight: Core.Style.windowLength(Core.Style.spaceM * 2 + Core.Style.spaceS * 3 + Core.Style.controlHeightM + 1 + root.rows * root.rowHeight + hints.implicitHeight)
 
   anchors.top: true
@@ -398,7 +576,7 @@ PanelWindow {
 
     x: Core.Style.snap((parent.width - width) / 2, root.devicePixelRatio)
     y: Core.Style.snap(Core.Style.spaceXXS, root.devicePixelRatio)
-    width: Core.Style.snap(Core.Style.px(520), root.devicePixelRatio)
+    width: Core.Style.snap(root.frameWidth, root.devicePixelRatio)
     height: Core.Style.snap(column.implicitHeight + Core.Style.spaceM * 2, root.devicePixelRatio)
   }
 
@@ -458,8 +636,9 @@ PanelWindow {
           icon: ({
               ">": "chevron-right",
               ":": "heart",
-              ";": "copy"
-            })[root.mode] ?? "apps"
+              ";": "copy",
+              "~": "folder"
+            })[root.mode] ?? (root.results[0]?.kind === "sum" ? "calculator" : "search")
           size: Core.Style.fontXL
           color: Core.Theme.accent
         }
@@ -478,9 +657,13 @@ PanelWindow {
           font.family: Core.Style.fontFamily
           font.pixelSize: Core.Style.fontXL
 
-          onTextChanged: list.currentIndex = 0
+          onTextChanged: {
+            list.currentIndex = 0;
+            root.unpoint();
+          }
 
           Keys.onPressed: event => {
+            root.unpoint();
             const page = event.key === Qt.Key_PageDown ? root.rows : event.key === Qt.Key_PageUp ? -root.rows : 0;
             if (page !== 0)
               list.currentIndex = Core.Utils.clamp(list.currentIndex + page, 0, list.count - 1);
@@ -490,6 +673,8 @@ PanelWindow {
               list.decrementCurrentIndex();
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
               root.act(root.results[list.currentIndex]);
+            else if (event.modifiers === Qt.ControlModifier && root.picked && root.actions(root.picked).some(action => action.key !== "" && action.key.charCodeAt(0) === event.key))
+              root.act(root.picked, String.fromCharCode(event.key));
             else if (event.key === Qt.Key_Escape)
               Services.Panels.close();
             else
@@ -500,7 +685,7 @@ PanelWindow {
           Components.Text {
             anchors.verticalCenter: parent.verticalCenter
             visible: input.text === ""
-            text: "Search apps, windows and commands"
+            text: "Search apps, projects, files and commands"
             size: Core.Style.fontXL
             color: Core.Theme.textMuted
           }
@@ -517,145 +702,205 @@ PanelWindow {
         Layout.fillWidth: true
       }
 
-      ListView {
-        id: list
-
+      RowLayout {
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.max(1, Math.min(root.rows, count)) * root.rowHeight
-        clip: true
-        keyNavigationWraps: true
-        highlightMoveDuration: 0
-        model: root.results
+        Layout.preferredHeight: root.rows * root.rowHeight
+        spacing: Core.Style.spaceM
 
-        delegate: Rectangle {
-          id: row
+        ListView {
+          id: list
 
-          required property var modelData
-          required property int index
+          Layout.fillWidth: true
+          Layout.fillHeight: true
+          clip: true
+          keyNavigationWraps: true
+          highlightMoveDuration: 0
+          model: root.results
 
-          readonly property bool current: ListView.isCurrentItem
+          delegate: Rectangle {
+            id: row
 
-          width: ListView.view.width
-          height: root.rowHeight
-          radius: Core.Style.radiusM
-          color: row.current ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong) : rowHover.hovered ? Core.Theme.cardBg : Core.Theme.transparent
+            required property var modelData
+            required property int index
 
-          RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Core.Style.spaceS
-            anchors.rightMargin: Core.Style.spaceM
-            spacing: Core.Style.spaceM
+            readonly property bool current: ListView.isCurrentItem
 
-            Rectangle {
-              id: badge
+            width: ListView.view.width
+            height: root.rowHeight
+            radius: Core.Style.radiusM
+            color: row.current ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong) : rowHover.hovered ? Core.Theme.cardBg : Core.Theme.transparent
 
-              readonly property var colors: row.modelData.theme ? Core.Themes.get(row.modelData.theme) : null
+            RowLayout {
+              anchors.fill: parent
+              anchors.leftMargin: Core.Style.spaceS
+              anchors.rightMargin: Core.Style.spaceM
+              spacing: Core.Style.spaceM
 
-              implicitWidth: Core.Style.px(row.modelData.picture ? 61 : 30)
-              implicitHeight: Core.Style.px(row.modelData.picture ? 38 : 30)
-              radius: Core.Style.radiusS
-              color: badge.colors ? badge.colors.bg : row.modelData.glyph ? Core.Theme.surface : Core.Theme.transparent
+              Rectangle {
+                id: badge
 
-              IconImage {
-                anchors.fill: parent
-                visible: row.modelData.icon !== undefined
-                source: visible ? Core.Icons.app(row.modelData.icon) : ""
-              }
+                readonly property var colors: row.modelData.theme ? Core.Themes.get(row.modelData.theme) : null
 
-              Components.Text {
-                anchors.centerIn: parent
-                visible: row.modelData.kind !== "app" && row.modelData.kind !== "window"
-                text: row.modelData.kind === "emoji" ? row.modelData.copy : Core.Icons.get(row.modelData.glyph ?? "")
-                size: row.modelData.kind === "emoji" ? Core.Style.px(22) : Core.Style.fontL
-                font.family: row.modelData.kind === "emoji" ? Core.Style.fontFamily : Core.Icons.fontFamily
-                color: badge.colors ? badge.colors.accent : row.current ? Core.Theme.accent : Core.Theme.textDim
-              }
+                implicitWidth: Core.Style.px(row.modelData.picture ? 61 : 30)
+                implicitHeight: Core.Style.px(row.modelData.picture ? 38 : 30)
+                radius: Core.Style.radiusS
+                color: badge.colors ? badge.colors.bg : row.modelData.glyph ? Core.Theme.surface : Core.Theme.transparent
 
-              Loader {
-                anchors.fill: parent
-                active: row.modelData.picture === true
+                IconImage {
+                  anchors.fill: parent
+                  visible: row.modelData.icon !== undefined
+                  source: visible ? Core.Icons.app(row.modelData.icon) : ""
+                }
 
-                sourceComponent: Image {
-                  id: picture
+                Components.Text {
+                  anchors.centerIn: parent
+                  visible: row.modelData.kind !== "app" && row.modelData.kind !== "window"
+                  text: row.modelData.kind === "emoji" ? row.modelData.copy : Core.Icons.get(row.modelData.glyph ?? "")
+                  size: row.modelData.kind === "emoji" ? Core.Style.px(22) : Core.Style.fontL
+                  font.family: row.modelData.kind === "emoji" ? Core.Style.fontFamily : Core.Icons.fontFamily
+                  color: badge.colors ? badge.colors.accent : row.current ? Core.Theme.accent : Core.Theme.textDim
+                }
 
-                  fillMode: Image.PreserveAspectCrop
-                  asynchronous: true
-                  sourceSize: Qt.size(width * 2, height * 2)
+                Loader {
+                  anchors.fill: parent
+                  active: row.modelData.picture === true
 
-                  // From memory: what was copied is not written to a file.
-                  Core.Command {
-                    running: true
-                    command: ["sh", "-c", 'cliphist decode "$1" | base64 -w0', "clip", row.modelData.id]
-                    onDone: (code, out) => picture.source = `data:image/png;base64,${out}`
+                  sourceComponent: Image {
+                    id: picture
+
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    sourceSize: Qt.size(width * 2, height * 2)
+
+                    // From memory: what was copied is not written to a file.
+                    Core.Command {
+                      running: true
+                      command: ["sh", "-c", 'cliphist decode "$1" | base64 -w0', "clip", row.modelData.id]
+                      onDone: (code, out) => picture.source = `data:image/png;base64,${out}`
+                    }
                   }
+                }
+              }
+
+              ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+
+                Components.Text {
+                  Layout.fillWidth: true
+                  text: row.modelData.name
+                  color: row.current ? Core.Theme.accent : Core.Theme.text
+                }
+
+                Components.Text {
+                  Layout.fillWidth: true
+                  visible: text !== ""
+                  text: row.modelData.detail
+                  size: Core.Style.fontXS
+                  color: Core.Theme.textDim
+                }
+              }
+
+              Rectangle {
+                visible: (row.modelData.keys ?? "") !== ""
+                implicitWidth: keyLabel.implicitWidth + Core.Style.spaceS * 2
+                implicitHeight: keyLabel.implicitHeight + Core.Style.spaceXS
+                radius: Core.Style.radiusS
+                color: Core.Theme.surface
+
+                Components.Text {
+                  id: keyLabel
+
+                  anchors.centerIn: parent
+                  text: row.modelData.keys ?? ""
+                  size: Core.Style.fontXS
+                  color: Core.Theme.textDim
                 }
               }
             }
 
-            ColumnLayout {
-              Layout.fillWidth: true
-              spacing: 0
+            HoverHandler {
+              id: rowHover
 
-              Components.Text {
-                Layout.fillWidth: true
-                text: row.modelData.name
-                color: row.current ? Core.Theme.accent : Core.Theme.text
-              }
-
-              Components.Text {
-                Layout.fillWidth: true
-                visible: text !== ""
-                text: row.modelData.detail
-                size: Core.Style.fontXS
-                color: Core.Theme.textDim
+              cursorShape: Qt.PointingHandCursor
+              onPointChanged: root.point(row.index, point.scenePosition)
+              onHoveredChanged: {
+                if (!hovered)
+                  pointDelay.stop();
               }
             }
 
-            Rectangle {
-              visible: (row.modelData.keys ?? "") !== ""
-              implicitWidth: keyLabel.implicitWidth + Core.Style.spaceS * 2
-              implicitHeight: keyLabel.implicitHeight + Core.Style.spaceXS
-              radius: Core.Style.radiusS
-              color: Core.Theme.surface
-
-              Components.Text {
-                id: keyLabel
-
-                anchors.centerIn: parent
-                text: row.modelData.keys ?? ""
-                size: Core.Style.fontXS
-                color: Core.Theme.textDim
-              }
+            TapHandler {
+              onTapped: root.act(row.modelData)
             }
           }
 
-          HoverHandler {
-            id: rowHover
-
-            cursorShape: Qt.PointingHandCursor
-          }
-
-          TapHandler {
-            onTapped: root.act(row.modelData)
+          Components.Text {
+            anchors.centerIn: parent
+            visible: list.count === 0
+            text: emojiList.running || clipList.running ? "" : "Nothing matches"
+            color: Core.Theme.textMuted
           }
         }
 
-        Components.Text {
-          anchors.centerIn: parent
-          visible: list.count === 0
-          text: emojiList.running || clipList.running ? "" : "Nothing matches"
-          color: Core.Theme.textMuted
+        // A new one for each item, so that nothing of the last one can show in it.
+        Repeater {
+          model: ScriptModel {
+            values: root.picked ? [root.picked] : []
+          }
+
+          LauncherCard {
+            required property var modelData
+
+            Layout.preferredWidth: Core.Style.px(280)
+            Layout.fillHeight: true
+            item: modelData
+            actions: root.actions(modelData)
+            onChosen: key => root.act(modelData, key)
+          }
         }
       }
 
-      Components.Text {
+      RowLayout {
         id: hints
 
-        Layout.fillWidth: true
         Layout.leftMargin: Core.Style.spaceS
-        text: [":", ";"].includes(root.mode) ? "Enter copies it" : "Enter opens  ·  > commands  ·  : emoji  ·  ; clipboard  ·  249*1.15  ·  remind 10 tea"
-        size: Core.Style.fontXS
-        color: Core.Theme.textMuted
+        spacing: Core.Style.spaceXS
+
+        Repeater {
+          model: [[">", "commands"], ["~", "files"], [";", "clipboard"], [":", "emoji"], ["249*1.15", "a sum"], ["remind 10 tea", "a reminder"]]
+
+          RowLayout {
+            id: hint
+
+            required property var modelData
+
+            Layout.rightMargin: Core.Style.spaceM
+            spacing: Core.Style.spaceXS
+
+            Rectangle {
+              implicitWidth: Math.max(implicitHeight, starts.implicitWidth + Core.Style.spaceS)
+              implicitHeight: starts.implicitHeight + Core.Style.spaceXS
+              radius: Core.Style.radiusS / 2
+              color: hint.modelData[0] === root.mode ? Core.Theme.alpha(Core.Theme.accent, Core.Style.opacityTintStrong) : Core.Theme.cardBg
+
+              Components.Text {
+                id: starts
+
+                anchors.centerIn: parent
+                text: hint.modelData[0]
+                size: Core.Style.fontXS
+                color: Core.Theme.accent
+              }
+            }
+
+            Components.Text {
+              text: hint.modelData[1]
+              size: Core.Style.fontXS
+              color: Core.Theme.textMuted
+            }
+          }
+        }
       }
     }
   }

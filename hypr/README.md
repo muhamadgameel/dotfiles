@@ -132,8 +132,8 @@ SUPER+S shows the scratchpad. When it is empty, a terminal drops down over the
 top of the screen; other windows there tile as on any workspace, and switching
 workspace hides the scratchpad again.
 
-SUPER+D opens the shell's launcher, which finds apps, windows, commands, themes
-and sums ([quickshell/README.md](../quickshell/README.md#controlling-it)).
+SUPER+D opens the shell's launcher, which finds apps, projects, files, windows,
+commands and themes, and works out sums ([quickshell/README.md](../quickshell/README.md#controlling-it)).
 SUPER+V, SUPER+semicolon and SUPER+R open it on the clipboard history, the emoji
 and a reminder. It is part of the shell, so while
 that is down none of them does anything; SUPER+Return, SUPER+B and SUPER+E

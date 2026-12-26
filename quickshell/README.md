@@ -12,7 +12,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `config/` | `Config.qml` declares every setting with its default inline; `Settings.qml` is the JSON file behind it. |
 | `core/` | Singletons that don't touch the system: the active theme and its palettes, design tokens (`Style`), icons, logging and helpers. Also `Command`, which the services run one-shot programs through. |
 | `services/` | One singleton per system concern: audio, network, Bluetooth, brightness, the battery charge limit, display, media, notifications, night light, wallpaper, weather, updates, the keyboard layout, theme sync, game mode, idle, privacy, power, recording, reminders, screenshots and system stats. Two are not singletons: the System panel makes a `SystemDetails` while it is open, and `Audio` has an `AudioDevice` for the output and one for the microphone. |
-| `services/scripts/` | The awk programs behind the System panel's app and dev server lists, and the Python one behind the launcher's emoji. |
+| `services/scripts/` | The awk programs behind the System panel's app and dev server lists, the Python one behind the launcher's emoji, and the shell script that finds its files. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
 | `modules/panels/` | The panels, the frame they open in, and four with a window of their own: the launcher, the settings, the capture bar, and the power menu, a row in the middle of the screen with one key per action. |
@@ -133,7 +133,7 @@ fixing and 2 when the Qt 6 tools are missing.
   `FZF_DEFAULT_OPTS_FILE` at it, and fzf reads it each time it starts.
 - `theme-name`: the active theme's name. Neovim watches it and switches to
   the matching colour scheme, in every open instance.
-- `launches`: how often the launcher started each app.
+- `launches`: how often the launcher started each app and opened each project.
 
 GTK apps and browsers only follow dark or light. The shell sets GTK's colour
 scheme, theme and icon theme to match the active theme, at start and on a
@@ -310,18 +310,33 @@ through MangoHud's settings file, so they reach only games started with
 `mangohud`; the page copies the launch options for that. The graphics driver of
 this laptop takes no power limit, so there is none to set.
 
-The launcher finds apps, open windows, the commands of Hyprland's palette with
-their keys, and themes, by name first and by description after. `249*1.15` or
+The launcher finds apps, projects, open windows, the commands of Hyprland's
+palette with their keys, and themes, by name first and by description after.
+From three letters on it adds up to five files at the end. `249*1.15` or
 `sqrt(2)/3` gives the result, which Enter copies. `>` lists the commands alone,
-`:` emoji and `;` the clipboard history, pictures with a preview; the history
-shows up in no other search, because a copied password is in it like any copy.
-`remind 10 call Ahmed` sets a reminder. SUPER+D opens it empty, and SUPER+V,
-semicolon and R open it with the first characters typed. Windows in a
-scratchpad are left out.
+`~` files and folders, `:` emoji and `;` the clipboard history, pictures with a
+preview; the history shows up in no other search, because a copied password is
+in it like any copy. `remind 10 call Ahmed` sets a reminder. SUPER+D opens it
+empty, and SUPER+V, semicolon and R open it with the first characters typed.
+Windows in a scratchpad are left out.
+
+The card at the right is about the row that is picked, with what else can be done
+with it: Enter does the first, and Control with the letter beside it another one.
+A project opens in Zed, in a terminal (T), in lazygit (G) or in the file manager
+(O); its card shows the branch, what is changed, the last commit and the dev
+servers started in it. A picture or a PDF shows itself; the PDF is read in a
+sandbox that sees nothing else. The pointer picks the row it rests on.
+
+A project is a folder in `~/Projects` (`projectsDirectory` in `settings.json`), or
+a repository up to three folders further down. Files are looked for as you type,
+with `services/scripts/find-files.sh` and no index: hidden files, what a
+repository ignores, `node_modules` and `~/Android` are left out. `~` alone lists
+what changed in the last 30 days outside the projects, and `~docs invoice` finds
+an invoice in a folder that has "docs" in its path.
 
 With nothing typed it lists the apps by how often it started them, which it
-counts in `~/.local/state/quickshell/launches`. An app starts through
-`uwsm-app`, so each gets a scope of its own.
+counts in `~/.local/state/quickshell/launches`, with the projects. An app starts
+through `uwsm-app`, so each gets a scope of its own.
 
 The capture bar opens at the bottom of the screen, on SHIFT+Print or from
 Control, and one press takes a picture, a text or a recording: R a region, W a

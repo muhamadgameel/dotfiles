@@ -167,7 +167,7 @@ ColumnLayout {
             anchors.margins: Math.ceil(Core.Style.radiusS / 2)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            source: Services.Wallpaper.url(cell.modelData)
+            source: Core.Utils.fileUrl(cell.modelData)
             sourceSize: Qt.size(root._cellWidth, root._cellHeight)
           }
 

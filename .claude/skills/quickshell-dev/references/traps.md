@@ -105,6 +105,8 @@ Each of these passed the lint and looked right in the code.
 
 - **Missing in QML's engine:** `Array.flatMap`, `flat` and `at`, `String.replaceAll` and
   `Object.fromEntries`. The lint does not say so.
+- **`\p{L}` in a regular expression matches no letter,** with the `u` flag too, and raises
+  no error. Name the ASCII signs to split at instead.
 - **`Array.sort` is not stable:** equal elements come out shuffled. Where their order
   matters, compare their places last.
 - **A signal's parameter hides an id of the same name:** in the `onClicked` of a
