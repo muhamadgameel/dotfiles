@@ -174,9 +174,9 @@ or Space clicks it, the left and right arrows move a bar such as the volume by
 A panel grows out of the widget it belongs to: the calendar under the clock, and
 one without a widget under the quick settings button. What Control, the quick
 settings panel, opens takes its place in the same window, and the arrow in its
-header or Backspace goes back. Wi-Fi, Bluetooth and Sound are always pages of
-Control (`pageOf` in `services/Panels.qml`): opened from the bar or with a key,
-the arrow leads there too. The first two have their switch in the header.
+header or Backspace goes back. Wi-Fi, Bluetooth and Media open there, and on
+their own from the bar or with a key, with no arrow then. The first two have
+their switch in the header.
 
 Control has a tile for Wi-Fi, Bluetooth, the night light and Do Not Disturb,
 where a chevron opens the full panel, and small ones for the microphone, Stay

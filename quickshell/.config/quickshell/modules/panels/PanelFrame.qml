@@ -291,14 +291,6 @@ PanelWindow {
           // Tab and the pointer stay on the page in view.
           enabled: slot.index === root.current
 
-          // A page under the one it opened on is made on the way back to it.
-          property bool seen: false
-          readonly property bool near: slot.enabled || Math.abs(slot.offset) < 1
-
-          onNearChanged: slot.seen = slot.seen || slot.near
-          Component.onCompleted: slot.seen = slot.seen || slot.near
-          active: slot.seen
-
           source: Qt.resolvedUrl(`${Services.Panels.files[slot.modelData]}.qml`)
 
           Binding {

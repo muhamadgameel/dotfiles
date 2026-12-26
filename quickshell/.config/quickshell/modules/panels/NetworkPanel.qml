@@ -47,8 +47,10 @@ Components.Page {
         return "This network wants you to log in";
       if (root._cutOff)
         return "Connected, but the internet does not answer";
-      const speed = `${Core.Icons.get("arrow-down")} ${Core.Utils.formatSpeed(Services.SystemStats.netDownSpeed)}  ${Core.Icons.get("arrow-up")} ${Core.Utils.formatSpeed(Services.SystemStats.netUpSpeed)}`;
-      return root._wired ? speed : `Signal ${Services.Network.wifiSignal}%  ${speed}`;
+      // Short enough to fit beside the icon at any speed.
+      const at = speed => Core.Utils.formatSpeed(speed, speed < 1048576 ? 0 : 1);
+      const speed = `${Core.Icons.get("arrow-down")} ${at(Services.SystemStats.netDownSpeed)}  ${Core.Icons.get("arrow-up")} ${at(Services.SystemStats.netUpSpeed)}`;
+      return root._wired ? speed : `${Services.Network.wifiSignal}%  ${speed}`;
     }
     if (!Services.Network.wifiEnabled)
       return "Turn it on to see networks";

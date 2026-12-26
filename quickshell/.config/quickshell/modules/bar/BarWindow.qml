@@ -100,7 +100,7 @@ Variants {
         Panels.PanelFrame {
           screen: barWindow.modelData
           first: loader.modelData
-          place: bar.place(Services.Panels.origin)
+          place: bar.place(loader.modelData)
         }
       }
     }

@@ -39,13 +39,6 @@ Singleton {
   // These have a window of their own. The others are pages of a PanelFrame.
   readonly property var ownWindow: ["power", "launcher", "screenshot", "settings"]
 
-  // These are pages of another one, which is a step back from them however they opened.
-  readonly property var pageOf: ({
-      media: "quicksettings",
-      network: "quicksettings",
-      bluetooth: "quicksettings"
-    })
-
   // The open panels: the one the frame opened with, and what was opened over it.
   property var path: []
   readonly property string rootPanel: root.path[0] ?? ""
@@ -55,9 +48,6 @@ Singleton {
 
   // The screen the open panel belongs to.
   property var targetScreen: null
-
-  // The one that was asked for, for the place in the bar it grows out of.
-  property string origin: ""
 
   // What the open panel starts with. Only the launcher takes one: its first characters.
   property string argument: ""
@@ -104,12 +94,11 @@ Singleton {
       return false;
     }
 
-    root.origin = id;
     if (screen !== undefined && screen !== null)
       targetScreen = screen;
 
     root.argument = argument ?? "";
-    path = root.pageOf[id] ? [root.pageOf[id], id] : [id];
+    path = [id];
     return true;
   }
 
