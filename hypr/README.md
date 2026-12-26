@@ -74,8 +74,8 @@ only the text.
 
 Bitwarden doesn't mark a copied password as secret, so the history keeps it
 like any other copy, even after Bitwarden clears the clipboard. After pasting
-one, "Forget the last clipboard entry" in the palette deletes the newest entry
-and empties the clipboard.
+one, "Forget the last clipboard entry" in the launcher deletes the newest entry
+and empties the clipboard, and "Clear the clipboard history" does it for all.
 
 `autostart.lua` starts only the Thunar daemon, which is what mounts drives as
 they're plugged in. Thunar's own unit can't be enabled, only started over
@@ -149,7 +149,8 @@ still open a terminal, the browser and the files.
 The commands are every bind made with the local `bind()` in
 `settings/keybinds.lua`, and a few actions that have no key: the update check,
 clearing the notifications, a wallpaper shuffle, game mode, the night light, stay
-awake, the color picker, and restarting the shell or the audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
+awake, the color picker, the clipboard history's two, and restarting the shell or
+the audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
 the config loads, and the pick runs through `hyprctl eval`, in the config's own
 Lua state, so it does exactly what the key does. A bind made with `hl.bind`
 stays off the list, as the mouse binds do. Log out, restart and shut down stay
@@ -220,14 +221,14 @@ ALT focuses the pick, and Escape leaves without switching. Switching away from
 the open scratchpad hides it. `settings/keybinds.lua` keeps the order and the
 pick; the shell only draws the row.
 
-Workspace 10 uses the scrolling layout, on trial. Each window is a column half
-the screen wide on a strip: a new one opens to the right, none shrinks, and the
-strip slides to keep the focused column in view. SUPER+arrows moves along the
+SUPER+L goes from dwindle to master to the scrolling layout, for every workspace.
+In the last one each window is a column half the screen wide on a strip: a new
+one opens to the right, none shrinks, and the strip slides to keep the focused
+column in view. SUPER+arrows moves along the
 strip, SUPER+SHIFT+left and right move the column, and SUPER+J steps its width
 through two thirds, the whole screen, a third and back to half.
 SUPER+ALT+left and right put the window into the neighbouring column, under the
 window there, and SUPER+T pressed twice gives it a column of its own again.
-SUPER+L leaves this workspace alone. The rule is in `settings/rules.lua`.
 
 With a second screen, SUPER+arrows and SUPER+SHIFT+arrows go on to it from the edge
 of the first. In the scrolling layout SUPER+SHIFT+arrows stay on the strip, and

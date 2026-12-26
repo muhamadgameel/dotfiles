@@ -313,7 +313,9 @@ this laptop takes no power limit, so there is none to set.
 
 The launcher finds apps, projects, open windows, the commands of Hyprland's
 palette with their keys, and themes, by name first and by description after.
-From three letters on it adds up to five files at the end. `249*1.15` or
+Beginnings of words (`vsc`, `nightl`), a few letters in order (`btwrdn`) and one
+wrong letter (`andriod`) find them too, below what matches better. From three
+letters on it adds up to five files at the end. `249*1.15` or
 `sqrt(2)/3` gives the result, which Enter copies. `>` lists the commands alone,
 `~` files and folders, `:` emoji and `;` the clipboard history, pictures with a
 preview; the history shows up in no other search, because a copied password is
@@ -327,7 +329,9 @@ with it: Enter does the first, and Control with the letter beside it another one
 A project opens in Zed, in a terminal (T), in lazygit (G) or in the file manager
 (O); its card shows the branch, what is changed, the last commit and the dev
 servers started in it. A picture or a PDF shows itself; the PDF is read in a
-sandbox that sees nothing else. The pointer picks the row it rests on.
+sandbox that sees nothing else. In the clipboard history Control and D deletes an
+entry, and Control and X, pressed twice, all of them and what is on the clipboard.
+The pointer picks the row it rests on.
 
 A project is a folder in `~/Projects`, or in the one set under Launcher in the
 settings, or a repository up to three folders further down. Files are looked for as you type,

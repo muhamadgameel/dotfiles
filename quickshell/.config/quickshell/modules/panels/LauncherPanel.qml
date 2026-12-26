@@ -166,7 +166,7 @@ PanelWindow {
       kind: kind,
       name: name,
       detail: detail,
-      lower: name.toLowerCase(),
+      lower: root.plain(name),
       words: root.words(name),
       more: root.words(more)
     }, rest);
@@ -174,7 +174,7 @@ PanelWindow {
 
   // Split at ASCII's spaces and signs but the plus: this engine's \p{L} matches no letter.
   function words(text) {
-    return text.toLowerCase().split(/[\s!-*,-\/:-@\[-`{-~]+/);
+    return root.plain(text).split(/[\s!-*,-\/:-@\[-`{-~]+/);
   }
 
   // === Finding ===
@@ -201,17 +201,19 @@ PanelWindow {
 
   // What matches equally well keeps its order, apps by their launches first. The place
   // decides it by hand: this engine's sort shuffles equals.
-  function find(items, parts) {
+  function find(items, words) {
+    const parts = words.map(root.plain);
     return items.map((item, place) => ({
           item: item,
           place: place,
           rank: Math.max(...parts.map(part => root.rank(item, part)))
-        })).filter(hit => hit.rank < 6).sort((a, b) => a.rank - b.rank || a.place - b.place).map(hit => hit.item);
+        })).filter(hit => hit.rank < 8).sort((a, b) => a.rank - b.rank || a.place - b.place).map(hit => hit.item);
   }
 
-  // How well an item matches, best first: its name is the text, starts with it, has a
-  // word that does, holds it, a word of its description starts with it, or an app's
-  // name holds the letters in order. 6 is no match.
+  // How well an item matches, best first: its name is the text, starts with it, has a word
+  // that does, holds it, has words that begin with its pieces ("vsc", "nightl"), a word of
+  // its description starts with it, its name holds the letters in order and close together,
+  // or a word has one letter wrong. 8 is no match.
   function rank(item, text) {
     if (item.lower === text)
       return 0;
@@ -221,17 +223,61 @@ PanelWindow {
       return 2;
     if (item.lower.includes(text))
       return 3;
-    if (item.more.some(word => word.startsWith(text)))
+    if (text.length > 1 && item.words.some(word => word[0] === text[0]) && root.initials(item.words, text, 0))
       return 4;
-    if (item.kind !== "app")
-      return 6;
-    let at = -1;
-    for (const letter of text) {
-      at = item.lower.indexOf(letter, at + 1);
-      if (at < 0)
-        return 6;
+    if (item.more.some(word => word.startsWith(text)))
+      return 5;
+    const spread = text.length > 1 ? root.spread(item.lower, text) : Infinity;
+    // Up to twice as long as what was typed: further apart it is chance.
+    if (spread <= text.length)
+      return 6 + spread / (text.length + 1);
+    if (text.length > 3 && (item.words.some(word => root.almost(word, text)) || item.more.some(word => root.almost(word, text))))
+      return 7;
+    return 8;
+  }
+
+  // Whether the text is the beginnings of some of the words, in their order.
+  function initials(words, text, from) {
+    if (text === "")
+      return true;
+    for (let i = from; i < words.length; i++) {
+      for (let length = Math.min(words[i].length, text.length); length > 0; length--) {
+        if (words[i].startsWith(text.slice(0, length)) && root.initials(words, text.slice(length), i + 1))
+          return true;
+      }
     }
-    return 5;
+    return false;
+  }
+
+  // How many other letters stand between those of the text, where they are closest.
+  function spread(name, text) {
+    let best = Infinity;
+    for (let start = name.indexOf(text[0]); start >= 0; start = name.indexOf(text[0], start + 1)) {
+      let at = start;
+      for (let i = 1; i < text.length && at >= 0; i++)
+        at = name.indexOf(text[i], at + 1);
+      if (at < 0)
+        break;
+      best = Math.min(best, at - start + 1 - text.length);
+    }
+    return best;
+  }
+
+  // Whether the word starts with the text but for one letter: wrong, missing, too many, or
+  // two in the wrong order.
+  function almost(word, text) {
+    if (word[0] !== text[0])
+      return false;
+    let i = 1;
+    while (i < text.length && word[i] === text[i])
+      i++;
+    const rest = (from, at) => word.startsWith(text.slice(from), at);
+    return rest(i + 1, i + 1) || rest(i, i + 1) || rest(i + 1, i) || (word[i] === text[i + 1] && word[i + 1] === text[i] && rest(i + 2, i + 2));
+  }
+
+  // Without accents: "cafe" finds "Café".
+  function plain(text) {
+    return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
 
   // "249*1.15", "2^10" or "sqrt(2)/3" as a list of its one result, else an empty one.
@@ -304,7 +350,8 @@ PanelWindow {
   // === Doing ===
 
   // What can be done with an item, each { label, icon, key, task }. Enter does the first,
-  // Control and the letter another one. Without a task it is task(item).
+  // Control and the letter another one. Without a task it is task(item), and one with `run`
+  // instead leaves the launcher open.
   function actions(item) {
     const action = (label, icon, key, task) => ({
           label: label,
@@ -330,6 +377,19 @@ PanelWindow {
     case "file":
       return item.isFolder ? [action("Open", "folder", "", Core.Utils.app(["xdg-open", item.path])), action("Open a terminal there", "terminal", "T", terminal(item.path))] : [action("Open", "external-link", "", Core.Utils.app(["xdg-open", item.path])), show(item.path.slice(0, item.path.lastIndexOf("/")))];
     case "clip":
+      return [action("Copy it", "copy", ""), Object.assign(action("Delete it", "trash", "D"), {
+          run: () => {
+            Quickshell.execDetached(["sh", "-c", 'printf "%s\\t" "$1" | cliphist delete', "clip", item.id]);
+            root.clips = root.clips.filter(clip => clip.id !== item.id);
+          }
+        }), Object.assign(action(wipe.pending ? "Press again to clear all" : "Clear the history", "trash", "X"), {
+          run: () => {
+            if (!wipe.ask("clips"))
+              return;
+            Quickshell.execDetached(["sh", "-c", "cliphist wipe; wl-copy --clear"]);
+            root.clips = [];
+          }
+        })];
     case "emoji":
     case "sum":
       return [action("Copy it", "copy", "")];
@@ -337,10 +397,20 @@ PanelWindow {
     return [];
   }
 
+  Core.Confirm {
+    id: wipe
+  }
+
   function act(item, key) {
     const action = item ? root.actions(item).find(action => action.key === (key ?? "")) : undefined;
     if (!action)
       return;
+    if (action.run) {
+      const at = list.currentIndex;
+      action.run();
+      list.currentIndex = Core.Utils.clamp(at, 0, Math.max(0, list.count - 1));
+      return;
+    }
     const id = item.entry?.id ?? (item.kind === "project" ? item.path : "");
     if (id !== "") {
       const counts = Object.assign({}, root.counts, {
@@ -845,7 +915,7 @@ PanelWindow {
           Components.Text {
             anchors.centerIn: parent
             visible: list.count === 0
-            text: emojiList.running || clipList.running ? "" : "Nothing matches"
+            text: emojiList.running || clipList.running ? "" : root.mode === ";" && root.clips.length === 0 ? "The history is empty" : "Nothing matches"
             color: Core.Theme.textMuted
           }
         }

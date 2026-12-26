@@ -214,9 +214,9 @@ the package and rots across updates.
 - `default.clock.allowed-rates = [ 48000 44100 ]` lets PipeWire follow 44.1 kHz
   music instead of resampling it, for Bluetooth AAC and USB DACs. It doesn't
   help the laptop's speakers, which only run at 48 kHz.
-- When headphones disappear mid-playback (out of range, flat battery, jack
-  pulled), the fallback device is muted instead of playing on the speakers.
-  Unmute when you want them.
+- When wired headphones are pulled out mid-playback, the speakers are muted
+  instead of taking over. Unmute when you want them. For Bluetooth ones the
+  shell pauses what plays instead, and mutes nothing (`services/Media.qml`).
 
 Left at WirePlumber's defaults on purpose:
 

@@ -147,6 +147,28 @@ Singleton {
     active.togglePlaying();
   }
 
+  function pauseAll() {
+    root.players.filter(player => player.isPlaying && player.canPause).forEach(player => player.pause());
+  }
+
+  // Bluetooth headphones that go, put away or out of range, take the output with them: what
+  // plays would go on out loud on the speakers. Choosing another output pauses nothing.
+  property string _worn: ""
+
+  Connections {
+    target: Services.Audio
+
+    function onSinkChanged() {
+      const sink = Services.Audio.sink;
+      if (root._worn !== "" && !Services.Audio.sinkDevices.some(node => node.name === root._worn)) {
+        root._worn = "";
+        root.pauseAll();
+      }
+      if (sink)
+        root._worn = sink.name.startsWith("bluez_output.") ? sink.name : "";
+    }
+  }
+
   function next() {
     if (active?.canGoNext)
       active.next();
