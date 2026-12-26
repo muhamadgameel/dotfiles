@@ -383,7 +383,7 @@ shows. On "More", Hyprland blurs what is behind a panel, so that its text stays
 readable; on the other two nothing is blurred but the bar.
 
 The 24-hour clock is for every time the shell writes and for the lock screen;
-code writes one with `Services.Time.clock()`. The login screen keeps 24 hours,
+code writes one with `Services.Time.clock()`. The login screen keeps 12 hours,
 since its user can't read the settings. "Messages stay" makes every pop-up
 shorter or longer, those with a time of their own too. One that an app keeps up
 until it is closed still stays.
