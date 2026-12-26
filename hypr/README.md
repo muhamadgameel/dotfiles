@@ -74,8 +74,8 @@ only the text.
 
 Bitwarden doesn't mark a copied password as secret, so the history keeps it
 like any other copy, even after Bitwarden clears the clipboard. After pasting
-one, "Forget the last clipboard entry" in the launcher deletes the newest entry
-and empties the clipboard, and "Clear the clipboard history" does it for all.
+one, press SUPER+V, then Control and D: deleting the newest entry empties the
+clipboard too. "Clear the clipboard history" in the launcher does it for all.
 
 `autostart.lua` starts only the Thunar daemon, which is what mounts drives as
 they're plugged in. Thunar's own unit can't be enabled, only started over
@@ -149,9 +149,9 @@ still open a terminal, the browser and the files.
 The commands are every bind made with the local `bind()` in
 `settings/keybinds.lua`, and a few actions that have no key: the update check,
 clearing the notifications, a wallpaper shuffle, game mode, the night light, stay
-awake, the color picker, the clipboard history's two, and restarting the shell or
-the audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
-the config loads, and the pick runs through `hyprctl eval`, in the config's own
+awake, the color picker, clearing the clipboard history, and restarting the shell
+or the audio. The launcher adds the themes itself. The list is written to
+`$XDG_RUNTIME_DIR/hypr-palette` when the config loads, and the pick runs through `hyprctl eval`, in the config's own
 Lua state, so it does exactly what the key does. A bind made with `hl.bind`
 stays off the list, as the mouse binds do. Log out, restart and shut down stay
 behind the power menu, which asks for a second press. The power button opens it

@@ -203,11 +203,19 @@ PanelWindow {
   // decides it by hand: this engine's sort shuffles equals.
   function find(items, words) {
     const parts = words.map(root.plain);
-    return items.map((item, place) => ({
+    const hits = [];
+    items.forEach((item, place) => {
+      let rank = 0;
+      for (let i = 0; i < parts.length && rank < 8; i++)
+        rank = Math.max(rank, root.rank(item, parts[i]));
+      if (rank < 8)
+        hits.push({
           item: item,
           place: place,
-          rank: Math.max(...parts.map(part => root.rank(item, part)))
-        })).filter(hit => hit.rank < 8).sort((a, b) => a.rank - b.rank || a.place - b.place).map(hit => hit.item);
+          rank: rank
+        });
+    });
+    return hits.sort((a, b) => a.rank - b.rank || a.place - b.place).map(hit => hit.item);
   }
 
   // How well an item matches, best first: its name is the text, starts with it, has a word
@@ -215,15 +223,12 @@ PanelWindow {
   // its description starts with it, its name holds the letters in order and close together,
   // or a word has one letter wrong. 8 is no match.
   function rank(item, text) {
-    if (item.lower === text)
-      return 0;
-    if (item.lower.startsWith(text))
-      return 1;
-    if (item.words.some(word => word.startsWith(text)))
-      return 2;
-    if (item.lower.includes(text))
-      return 3;
-    if (text.length > 1 && item.words.some(word => word[0] === text[0]) && root.initials(item.words, text, 0))
+    const at = item.lower.indexOf(text);
+    if (at === 0)
+      return item.lower.length === text.length ? 0 : 1;
+    if (at > 0)
+      return item.words.some(word => word.startsWith(text)) ? 2 : 3;
+    if (text.length > 1 && root.initials(item.words, text, 0))
       return 4;
     if (item.more.some(word => word.startsWith(text)))
       return 5;
@@ -238,11 +243,15 @@ PanelWindow {
 
   // Whether the text is the beginnings of some of the words, in their order.
   function initials(words, text, from) {
-    if (text === "")
-      return true;
     for (let i = from; i < words.length; i++) {
-      for (let length = Math.min(words[i].length, text.length); length > 0; length--) {
-        if (words[i].startsWith(text.slice(0, length)) && root.initials(words, text.slice(length), i + 1))
+      const word = words[i];
+      let same = 0;
+      while (same < text.length && word[same] === text[same])
+        same++;
+      if (same === text.length)
+        return true;
+      for (; same > 0; same--) {
+        if (root.initials(words, text.slice(same), i + 1))
           return true;
       }
     }
@@ -258,7 +267,9 @@ PanelWindow {
         at = name.indexOf(text[i], at + 1);
       if (at < 0)
         break;
-      best = Math.min(best, at - start + 1 - text.length);
+      // One that starts inside a word is worth less: "stm" is Steam before System.
+      const inside = /[a-z\d]/.test(name[start - 1] ?? "") ? 2 : 0;
+      best = Math.min(best, at - start + 1 - text.length + inside);
     }
     return best;
   }
@@ -379,7 +390,9 @@ PanelWindow {
     case "clip":
       return [action("Copy it", "copy", ""), Object.assign(action("Delete it", "trash", "D"), {
           run: () => {
-            Quickshell.execDetached(["sh", "-c", 'printf "%s\\t" "$1" | cliphist delete', "clip", item.id]);
+            // The newest is what a paste would still give.
+            const paste = item.id === root.clips[0].id ? "; wl-copy --clear" : "";
+            Quickshell.execDetached(["sh", "-c", `printf "%s\\t" "$1" | cliphist delete${paste}`, "clip", item.id]);
             root.clips = root.clips.filter(clip => clip.id !== item.id);
           }
         }), Object.assign(action(wipe.pending ? "Press again to clear all" : "Clear the history", "trash", "X"), {

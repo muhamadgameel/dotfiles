@@ -330,7 +330,8 @@ A project opens in Zed, in a terminal (T), in lazygit (G) or in the file manager
 (O); its card shows the branch, what is changed, the last commit and the dev
 servers started in it. A picture or a PDF shows itself; the PDF is read in a
 sandbox that sees nothing else. In the clipboard history Control and D deletes an
-entry, and Control and X, pressed twice, all of them and what is on the clipboard.
+entry, the newest from the clipboard too, and Control and X, pressed twice, all of
+them and what is on the clipboard.
 The pointer picks the row it rests on.
 
 A project is a folder in `~/Projects`, or in the one set under Launcher in the

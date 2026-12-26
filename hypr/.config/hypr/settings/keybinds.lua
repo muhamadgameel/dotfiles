@@ -429,8 +429,6 @@ keyless("Toggle stay awake", "idle toggle")
 command("Color picker", "hyprpicker -a")
 command("Restart the shell", "systemctl --user restart quickshell")
 command("Restart audio", "systemctl --user restart pipewire pipewire-pulse wireplumber")
--- Bitwarden doesn't mark a copied password as secret, so cliphist keeps it like any copy.
-command("Forget the last clipboard entry", "cliphist list | head -n1 | cliphist delete; wl-copy --clear")
 command("Clear the clipboard history", "cliphist wipe; wl-copy --clear")
 
 -- Sorted, so the list keeps its order from one reload to the next; pairs() above does not.
