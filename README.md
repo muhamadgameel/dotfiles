@@ -214,9 +214,11 @@ the package and rots across updates.
 - `default.clock.allowed-rates = [ 48000 44100 ]` lets PipeWire follow 44.1 kHz
   music instead of resampling it, for Bluetooth AAC and USB DACs. It doesn't
   help the laptop's speakers, which only run at 48 kHz.
-- When wired headphones are pulled out mid-playback, the speakers are muted
-  instead of taking over. Unmute when you want them. For Bluetooth ones the
-  shell pauses what plays instead, and mutes nothing (`services/Media.qml`).
+- When headphones go mid-playback, what plays is paused and nothing is muted.
+  WirePlumber does it for Bluetooth and USB ones (`linking.pause-playback`, on by
+  default). A pulled plug leaves the sound card where it is, so
+  `device/pause-on-unplug.lua`, a script of this package, does it for those. A
+  program that takes no pause, such as a game, plays on over the speakers.
 
 Left at WirePlumber's defaults on purpose:
 
