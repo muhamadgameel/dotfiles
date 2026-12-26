@@ -6,7 +6,7 @@ local apps = theme.apps
 
 local mod = "SUPER"
 
--- A bind made with bind() is also listed in the command palette (SUPER+P); hl.bind makes one that is not.
+-- A bind made with bind() is also a command in the launcher (SUPER+D); hl.bind makes one that is not.
 local palette = {}
 
 local function bind(keys, action, opts)
@@ -201,6 +201,7 @@ bind(mod .. " + X", function()
 end, { description = "Picture-in-picture" })
 
 -- ── Focus / move ─────────────────────────────────────────────────────
+-- At the edge of a screen these go on to the next one, except for moving a window in the scrolling layout.
 local resize_step =
 	{ left = { x = -40, y = 0 }, right = { x = 40, y = 0 }, up = { x = 0, y = -40 }, down = { x = 0, y = 40 } }
 local swapcol = { left = "swapcol l", right = "swapcol r" }
@@ -261,23 +262,8 @@ bind(mod .. " + bracketleft", hl.dsp.focus({ workspace = "e-1" }), { description
 bind(mod .. " + S", hl.dsp.workspace.toggle_special("magic"), { description = "Toggle scratchpad" })
 bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }), { description = "Send to scratchpad" })
 
--- ── Monitors ─────────────────────────────────────────────────────────
-bind(mod .. " + comma", hl.dsp.focus({ monitor = "-1" }), { description = "Focus previous monitor" })
-bind(mod .. " + period", hl.dsp.focus({ monitor = "+1" }), { description = "Focus next monitor" })
-bind(
-	mod .. " + SHIFT + comma",
-	hl.dsp.window.move({ monitor = "-1", follow = true }),
-	{ description = "Move window to previous monitor" }
-)
-bind(
-	mod .. " + SHIFT + period",
-	hl.dsp.window.move({ monitor = "+1", follow = true }),
-	{ description = "Move window to next monitor" }
-)
-
 -- ── Screenshots ──────────────────────────────────────────────────────
 
--- The capture bar (SUPER + SHIFT + X) has the rest: a region, a window and text.
 -- The shell's service names the file and shows the shot; plain grim only when the shell is down.
 bind(
 	"Print",
@@ -293,34 +279,34 @@ bind(
 	hl.dsp.exec_cmd("qs ipc call recorder toggle screen || systemctl --user stop quickshell-recorder"),
 	{ description = "Record the screen, or stop recording" }
 )
+bind(
+	"SHIFT + Print",
+	hl.dsp.global("quickshell:panelScreenshot"),
+	{ description = "Capture bar: picture, text or recording" }
+)
 
 -- ── Shell panels ─────────────────────────────────────────────────────
--- Global shortcuts the running shell registers (hypr/README.md); SUPER+letter stays with apps.
+-- Global shortcuts the running shell registers (hypr/README.md).
 
 local panels = {
 	B = { "panelBluetooth", "Bluetooth panel" },
+	C = { "panelCalendar", "Calendar panel" },
 	D = { "toggleDnd", "Toggle do not disturb" },
-	E = { "panelSettings", "Settings panel" },
-	G = { "panelSystemStats", "System panel" },
+	Escape = { "panelSystemStats", "System panel" },
 	I = { "toggleIdleInhibit", "Toggle stay awake" },
-	K = { "panelCalendar", "Calendar panel" },
 	L = { "toggleNightLight", "Toggle night light" },
 	M = { "panelMedia", "Media panel" },
 	N = { "panelNotifications", "Notifications panel" },
-	Q = { "panelQuickSettings", "Quick settings panel" },
 	W = { "panelNetwork", "Network panel" },
-	X = { "panelScreenshot", "Capture bar: picture, text or recording" },
 }
 
 for key, panel in pairs(panels) do
 	bind(mod .. " + SHIFT + " .. key, hl.dsp.global("quickshell:" .. panel[1]), { description = panel[2] })
 end
 
--- G is the System panel, so game mode sits on ALT.
-bind(mod .. " + ALT + G", hl.dsp.global("quickshell:toggleGameMode"), { description = "Toggle game mode" })
-
--- Dismiss whatever is open.
-bind(mod .. " + grave", hl.dsp.global("quickshell:panelClose"), { description = "Close any shell panel" })
+-- Away from SUPER+Q, which closes a window.
+bind(mod .. " + A", hl.dsp.global("quickshell:panelQuickSettings"), { description = "Quick settings panel" })
+bind(mod .. " + comma", hl.dsp.global("quickshell:panelSettings"), { description = "Settings panel" })
 
 -- ── System ───────────────────────────────────────────────────────────
 
@@ -331,9 +317,8 @@ bind(
 	hl.dsp.exec_cmd("hyprctl switchxkblayout all next"),
 	{ locked = true, description = "Switch keyboard layout" }
 )
--- uwsm stop, not hl.dsp.exit(), so the session shuts down in order. Three modifiers and no palette entry, so it
--- isn't hit by accident.
-hl.bind(mod .. " + CTRL + SHIFT + Escape", hl.dsp.exec_cmd("uwsm stop"), { description = "Log out" })
+-- Three modifiers, so it isn't hit by accident; the menu then asks twice for what ends the session.
+bind(mod .. " + CTRL + SHIFT + Escape", hl.dsp.global("quickshell:panelPowerOpen"), { description = "Power menu" })
 
 -- ── Brightness ───────────────────────────────────────────────────────
 -- Linear (no -e4), to match the shell's slider (hypr/README.md).
@@ -383,16 +368,14 @@ bind("XF86AudioPrev", media("previous", "previous"), { locked = true, descriptio
 bind("XF86AudioStop", media("stop", "stop"), { locked = true, description = "Stop playback" })
 
 -- ── Power ────────────────────────────────────────────────────────────
--- logind ignores a short press (setup/system/etc/systemd/logind.conf.d). No other key opens the menu, so that none does by accident.
+-- logind ignores a short press (setup/system/etc/systemd/logind.conf.d).
 -- Two input devices report the button, so it opens the panel: a toggle would open and close it at once.
-hl.bind("XF86PowerOff", hl.dsp.global("quickshell:panelPowerOpen"), { description = "Power panel" })
+hl.bind("XF86PowerOff", hl.dsp.global("quickshell:panelPowerOpen"), { description = "Power menu" })
 
 bind(mod .. " + XF86AudioNext", media("seekBy 5", "position 5+"), { locked = true, description = "Seek forward 5 s" })
 bind(mod .. " + XF86AudioPrev", media("seekBy -5", "position 5-"), { locked = true, description = "Seek back 5 s" })
 
 -- ── Utility ──────────────────────────────────────────────────────────
-
-bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"), { description = "Color picker" })
 
 -- Python as a calculator: sqrt(2), sin(pi / 4), and _ for the last answer. rules.lua floats the window.
 bind(
@@ -426,7 +409,7 @@ bind(mod .. " + CTRL + ALT + Z", function()
 	hl.config({ cursor = { zoom_factor = 1 } })
 end, { description = "Reset zoom" })
 
--- ── Command palette ──────────────────────────────────────────────────
+-- ── Commands in the launcher ─────────────────────────────────────────
 
 local function keyless(description, call)
 	palette[#palette + 1] = { description, "", hl.dsp.exec_cmd("qs ipc call " .. call) }
@@ -438,8 +421,9 @@ end
 
 keyless("Check for updates", "updates check")
 keyless("Clear notifications", "notifications clear")
-keyless("Power menu", "panel open power")
 keyless("Shuffle the wallpaper", "wallpaper shuffle")
+keyless("Toggle game mode", "gamemode toggle")
+command("Color picker", "hyprpicker -a")
 command("Restart the shell", "systemctl --user restart quickshell")
 command("Restart audio", "systemctl --user restart pipewire pipewire-pulse wireplumber")
 -- Bitwarden doesn't mark a copied password as secret, so cliphist keeps it like any copy.
@@ -456,8 +440,6 @@ for _, entry in ipairs(palette) do
 	file:write(entry[1], "\t", entry[2], "\n")
 end
 file:close()
-
-hl.bind(mod .. " + P", hl.dsp.global("quickshell:launcherCommands"), { description = "Command palette" })
 
 -- The launcher shows the file's lines and asks for one by its number, counted from 0.
 return {

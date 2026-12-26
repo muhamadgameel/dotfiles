@@ -36,13 +36,10 @@ Scope {
       panelScreenshot: ["Toggle the screenshot menu", () => root.togglePanel("screenshot")],
       panelSettings: ["Toggle the settings panel", () => root.togglePanel("settings")],
       panelLauncher: ["Toggle the launcher", () => root.togglePanel("launcher")],
-      launcherCommands: ["Toggle the launcher on its commands", () => root.togglePanel("launcher", ">")],
       launcherClipboard: ["Toggle the launcher on the clipboard history", () => root.togglePanel("launcher", ";")],
       launcherEmoji: ["Toggle the launcher on emoji", () => root.togglePanel("launcher", ":")],
       launcherReminder: ["Toggle the launcher on a reminder", () => root.togglePanel("launcher", "remind ")],
-      panelClose: ["Close any open panel", () => Services.Panels.close()],
       panelDismiss: ["Close an open panel when clicking away from it", () => Services.Panels.dismiss()],
-      toggleGameMode: ["Toggle game mode by hand", () => Services.GameMode.toggle()],
       toggleIdleInhibit: ["Toggle the idle inhibitor", () => Services.Idle.toggle()],
       toggleDnd: ["Toggle do not disturb", () => Config.Config.toggleDoNotDisturb()],
       toggleNightLight: ["Toggle the night light", () => Services.NightLight.toggle()]

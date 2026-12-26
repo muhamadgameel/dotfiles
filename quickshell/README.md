@@ -164,7 +164,7 @@ qs ipc call notifications toggleDnd     # critical ones still pop up
 
 Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 (`modules/ipc/Shortcuts.qml`; see [hypr/README.md](../hypr/README.md#keybinds)).
-`hyprctl globalshortcuts` lists the 21 the shell registers.
+`hyprctl globalshortcuts` lists the 18 the shell registers.
 
 Every panel works from the keyboard: Tab goes from one control to the next, Enter
 or Space clicks it, the left and right arrows move a bar such as the volume by
@@ -314,7 +314,7 @@ their keys, and themes, by name first and by description after. `249*1.15` or
 `sqrt(2)/3` gives the result, which Enter copies. `>` lists the commands alone,
 `:` emoji and `;` the clipboard history, pictures with a preview; the history
 shows up in no other search, because a copied password is in it like any copy.
-`remind 10 call Ahmed` sets a reminder. SUPER+D opens it empty, and SUPER+P, V,
+`remind 10 call Ahmed` sets a reminder. SUPER+D opens it empty, and SUPER+V,
 semicolon and R open it with the first characters typed. Windows in a
 scratchpad are left out.
 
@@ -322,7 +322,7 @@ With nothing typed it lists the apps by how often it started them, which it
 counts in `~/.local/state/quickshell/launches`. An app starts through
 `uwsm-app`, so each gets a scope of its own.
 
-The capture bar opens at the bottom of the screen, on SUPER+SHIFT+X or from
+The capture bar opens at the bottom of the screen, on SHIFT+Print or from
 Control, and one press takes a picture, a text or a recording: R a region, W a
 window, S the screen, A every display when there are several, T the words in a
 region. V changes between photo and video, C between saving and copying, D the
@@ -343,7 +343,7 @@ The settings have a window of their own, with their sections at the side: Look,
 Wallpaper, Bar, Display, Weather and calendar, and Network. Typing finds a
 setting in any of them, by its name or a word for it, and shows the control
 itself. In the box the up and down arrows change section, and Enter goes to its
-first control; Escape empties the box, then closes the window. SUPER+SHIFT+E
+first control; Escape empties the box, then closes the window. SUPER+comma
 opens it. Every setting is a line in `entries` in
 `modules/panels/SettingsPanel.qml`.
 

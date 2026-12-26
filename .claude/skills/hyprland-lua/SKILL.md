@@ -107,9 +107,10 @@ The live shell draws a bar on it, and it takes the first free workspace number w
 exists. `Hyprland --verify-config -c <file>` checks a whole config without starting it,
 with `XDG_RUNTIME_DIR` set to a scratch directory.
 
-**A pointer nobody owns.** slurp, drag and drop, and hovering a real window need a pointer,
-and the owner has only one. `scripts/nested` starts a second Hyprland on a hidden screen,
-with its own pointer, clipboard and session bus, and ends all of it:
+**A pointer and a keyboard nobody owns.** slurp, drag and drop, hovering a real window and
+pressing a bind need them, and the owner has only one of each. `scripts/nested` starts a
+second Hyprland on a hidden screen, with its own pointer, keyboard, clipboard and session
+bus, and ends all of it:
 
 ```python
 nested = SourceFileLoader("nested", ".claude/skills/hyprland-lua/scripts/nested").load_module()
@@ -119,6 +120,9 @@ with nested.Nested() as n:
 
 - `n.env` is its environment: a shell under test starts with it, and `n.sh("hyprctl …")`
   and `grim` act on it alone.
+- It has none of the owner's binds. To try them, `n.sh` a `hyprctl eval` that puts
+  `hypr/.config/hypr/?.lua` on `package.path` and runs `dofile` on the keybinds file; then
+  `n.press("SUPER+SHIFT+c")`.
 - There is no portal in it, and Qt apps pass dropped files through one: read a dropped
   address in a GTK window.
 - `gio trash` refuses files under `/tmp` and `/run`. Use a folder in `/var/tmp`, with
@@ -141,7 +145,7 @@ and see that `hyprctl workspacerules -j` is not empty.
 
 ## Keybinds and the session
 
-- Every bind has a `description`. The command palette (SUPER+P) and the table in
+- Every bind has a `description`. The launcher's commands (SUPER+D) and the table in
   `hypr/README.md` are built from them; regenerate the table with the command printed under
   it. In `settings/keybinds.lua` the local `bind()` also lists the bind in the palette;
   `hl.bind` does not.
@@ -150,10 +154,12 @@ and see that `hyprctl workspacerules -j` is not empty.
   prints every `hl.bind` call, so a `diff` of two versions shows what a change touched, and
   it fails when a palette line would run another entry's action. Under the Lua config
   `hyprctl binds -j` shows no command.
-- SUPER+letter starts an app. SUPER+SHIFT+letter opens a shell panel or flips a shell
-  toggle through `hl.dsp.global("quickshell:<name>")`, where `<name>` is a key of
-  `shortcuts` in `quickshell/.config/quickshell/modules/ipc/Shortcuts.qml`. A bind that can
-  end the session carries three modifiers. Find free keys in `hyprctl binds -j`, not by eye.
+- SUPER is for apps and windows, Print for captures, Escape for lock, system and power.
+  SUPER+SHIFT+letter opens a shell panel or flips a shell toggle through
+  `hl.dsp.global("quickshell:<name>")`, where `<name>` is a key of `shortcuts` in
+  `quickshell/.config/quickshell/modules/ipc/Shortcuts.qml`. What can end the session sits
+  behind the power menu, on three modifiers. Find free keys in `hyprctl binds -j`, not by
+  eye.
 - Session variables go in `uwsm/.config/uwsm/env`, not `hl.env()`, and take effect at the
   next login. Daemons are systemd user units, not autostart entries.
 

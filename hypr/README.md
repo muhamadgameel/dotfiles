@@ -27,8 +27,7 @@ systemd user units.
 
 - Saving a file reloads Hyprland. `hyprctl reload` forces a reload, and
   `hyprctl configerrors` should print nothing.
-- SUPER+P is the command palette: every keybind, searchable, and Enter runs
-  the one you pick.
+- SUPER+D finds every keybind by what it does, and Enter runs the one you pick.
 - `./setup.sh lint`, run from the repo root, checks these files with stylua.
 - The Lua API is in `/usr/share/hypr/stubs/hl.meta.lua`, which
   lua-language-server reads through `.luarc.json`, and on the
@@ -100,12 +99,16 @@ them: it turns off after a minute without input, and a key or the mouse
 brings it back. If the screen never dims, look for a stream still marked
 `[active]` in `wpctl status`, or for Stay Awake in `systemd-inhibit --list`.
 
-SUPER+CTRL+SHIFT+Escape logs out with `uwsm stop`. `hl.dsp.exit()` would pull
-the compositor out from under its clients and skip the orderly shutdown.
+SUPER+CTRL+SHIFT+Escape opens the power menu, as the power button does. Its Log
+out runs `uwsm stop`: `hl.dsp.exit()` would pull the compositor out from under
+its clients and skip the orderly shutdown. With the shell down, type that in a
+terminal.
 
 ## Keybinds
 
-SUPER+SHIFT+letter opens a shell panel or flips a toggle. These are global
+SUPER is for apps and windows, SUPER+SHIFT for the shell's panels and toggles,
+Print for captures, and Escape for the lock, the System panel and the power menu.
+The quick settings and the settings are on SUPER+A and SUPER+comma. These are global
 shortcuts the shell registers
 ([`modules/ipc/Shortcuts.qml`](../quickshell/.config/quickshell/modules/ipc/Shortcuts.qml)):
 `hl.dsp.global` reaches the running shell without starting a process, and the
@@ -113,9 +116,9 @@ shell answers from its own state, so the same key closes the panel again. When
 the shell isn't running the shortcuts aren't registered and the keys do
 nothing; `hyprctl globalshortcuts` lists what is registered.
 
-SUPER+grave closes whatever panel is open, and so does a click anywhere outside
-it. That left-click bind is non-consuming, so the click still reaches whatever
-it was aimed at.
+Escape closes whatever panel is open, and so does a click anywhere outside it.
+That left-click bind is non-consuming, so the click still reaches whatever it was
+aimed at.
 
 SUPER+Return opens a terminal in the focused terminal's directory, or in your
 home directory from any other window.
@@ -126,21 +129,20 @@ workspace hides the scratchpad again.
 
 SUPER+D opens the shell's launcher, which finds apps, windows, commands, themes
 and sums ([quickshell/README.md](../quickshell/README.md#controlling-it)).
-SUPER+P, SUPER+V, SUPER+semicolon and SUPER+R open it on the commands, the
-clipboard history, the emoji and a reminder. It is part of the shell, so while
+SUPER+V, SUPER+semicolon and SUPER+R open it on the clipboard history, the emoji
+and a reminder. It is part of the shell, so while
 that is down none of them does anything; SUPER+Return, SUPER+B and SUPER+E
 still open a terminal, the browser and the files.
 
 The commands are every bind made with the local `bind()` in
 `settings/keybinds.lua`, and a few actions that have no key: the update check,
-clearing the notifications, a wallpaper shuffle, and restarting the shell or the
-audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
+clearing the notifications, a wallpaper shuffle, game mode, the color picker, and
+restarting the shell or the audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
 the config loads, and the pick runs through `hyprctl eval`, in the config's own
 Lua state, so it does exactly what the key does. A bind made with `hl.bind`
-stays off the list: the mouse binds, and Log out, which one Enter should not
-reach. Restart and shut down stay
-behind the Power panel, which the power button opens too: logind only acts on a
-five-second hold.
+stays off the list, as the mouse binds do. Log out, restart and shut down stay
+behind the power menu, which asks for a second press. The power button opens it
+too: logind only acts on a five-second hold.
 
 SUPER+R asks for a reminder: a time, then the text, as in `10 call Ahmed`. A
 bare number is minutes; `90s`, `2h` and `1h30m` work too, and the text may be
@@ -172,7 +174,7 @@ a player of its own. Print goes through the shell's screenshot service, which
 names the file and shows the picture in the bar, and falls back to plain grim when
 the shell isn't running. SUPER+Print records the screen, with the desktop's sound,
 into `~/Pictures/Recordings`; the same key stops it, also while the shell is down,
-because the recorder runs in a unit of its own. The capture bar on SUPER+SHIFT+X
+because the recorder runs in a unit of its own. The capture bar on SHIFT+Print
 has the rest: a region, a window, the clipboard, a recording of a region, and
 the text in a region (tesseract reads English and Arabic). The recorder
 captures below the compositor, so the `no_screen_share` rules do not apply:
@@ -215,6 +217,10 @@ SUPER+ALT+left and right put the window into the neighbouring column, under the
 window there, and SUPER+T pressed twice gives it a column of its own again.
 SUPER+L leaves this workspace alone. The rule is in `settings/rules.lua`.
 
+With a second screen, SUPER+arrows and SUPER+SHIFT+arrows go on to it from the edge
+of the first. In the scrolling layout SUPER+SHIFT+arrows stay on the strip, and
+SUPER+SHIFT+number takes the window across.
+
 On the touchpad, a three-finger horizontal swipe switches workspace, a
 three-finger swipe up shows or hides the scratchpad, a three-finger swipe down
 opens or closes the launcher, a four-finger swipe left or right takes the
@@ -231,15 +237,16 @@ under the pointer still zooms along.
 | `ALT + Tab` | Switch windows by last use |
 | `ALT + arrows` | Step left or right in the window switcher |
 | `Print` | Screenshot the screen |
+| `SHIFT + Print` | Capture bar: picture, text or recording |
 | `SUPER + 1-0` | Go to workspace |
 | `SUPER + ALT + 1-0` | Send window to workspace and follow |
-| `SUPER + ALT + G` | Toggle game mode |
 | `SUPER + ALT + SHIFT + Tab` | Move tab back in group |
 | `SUPER + ALT + Tab` | Move tab forward in group |
 | `SUPER + ALT + arrows` | Move window into or out of group |
+| `SUPER + A` | Quick settings panel |
 | `SUPER + B` | Browser |
 | `SUPER + CTRL + ALT + Z` | Reset zoom |
-| `SUPER + CTRL + SHIFT + Escape` | Log out |
+| `SUPER + CTRL + SHIFT + Escape` | Power menu |
 | `SUPER + CTRL + Z` | Zoom in |
 | `SUPER + CTRL + arrows` | Resize window |
 | `SUPER + C` | Center window |
@@ -251,33 +258,26 @@ under the pointer still zooms along.
 | `SUPER + J` | Toggle split, or the column width when scrolling |
 | `SUPER + KP_Enter` | Terminal |
 | `SUPER + L` | Cycle layout |
-| `SUPER + P` | Command palette |
 | `SUPER + Print` | Record the screen, or stop recording |
 | `SUPER + Q` | Close window |
 | `SUPER + R` | Set a reminder |
 | `SUPER + Return` | Terminal |
 | `SUPER + SHIFT + 1-0` | Send window to workspace |
 | `SUPER + SHIFT + B` | Bluetooth panel |
-| `SUPER + SHIFT + C` | Color picker |
+| `SUPER + SHIFT + C` | Calendar panel |
 | `SUPER + SHIFT + D` | Toggle do not disturb |
-| `SUPER + SHIFT + E` | Settings panel |
+| `SUPER + SHIFT + Escape` | System panel |
 | `SUPER + SHIFT + F` | Maximize |
-| `SUPER + SHIFT + G` | System panel |
 | `SUPER + SHIFT + I` | Toggle stay awake |
 | `SUPER + SHIFT + KP_Enter` | Terminal on the last tmux session |
-| `SUPER + SHIFT + K` | Calendar panel |
 | `SUPER + SHIFT + L` | Toggle night light |
 | `SUPER + SHIFT + M` | Media panel |
 | `SUPER + SHIFT + N` | Notifications panel |
-| `SUPER + SHIFT + Q` | Quick settings panel |
 | `SUPER + SHIFT + Return` | Terminal on the last tmux session |
 | `SUPER + SHIFT + S` | Send to scratchpad |
 | `SUPER + SHIFT + Tab` | Previous window in group |
 | `SUPER + SHIFT + W` | Network panel |
-| `SUPER + SHIFT + X` | Capture bar: picture, text or recording |
 | `SUPER + SHIFT + arrows` | Move window |
-| `SUPER + SHIFT + comma` | Move window to previous monitor |
-| `SUPER + SHIFT + period` | Move window to next monitor |
 | `SUPER + S` | Toggle scratchpad |
 | `SUPER + T` | Toggle floating |
 | `SUPER + Tab` | Next window in group |
@@ -289,14 +289,12 @@ under the pointer still zooms along.
 | `SUPER + arrows` | Move focus |
 | `SUPER + bracketleft` | Previous workspace |
 | `SUPER + bracketright` | Next workspace |
-| `SUPER + comma` | Focus previous monitor |
+| `SUPER + comma` | Settings panel |
 | `SUPER + equal` | Calculator |
-| `SUPER + grave` | Close any shell panel |
 | `SUPER + mouse:272` | Drag window |
 | `SUPER + mouse:273` | Resize window |
 | `SUPER + mouse_down` | Next workspace |
 | `SUPER + mouse_up` | Previous workspace |
-| `SUPER + period` | Focus next monitor |
 | `SUPER + semicolon` | Emoji picker |
 | `SUPER + space` | Switch keyboard layout |
 | `XF86AudioLowerVolume` | Volume down |
@@ -310,7 +308,7 @@ under the pointer still zooms along.
 | `XF86AudioStop` | Stop playback |
 | `XF86MonBrightnessDown` | Brightness down |
 | `XF86MonBrightnessUp` | Brightness up |
-| `XF86PowerOff` | Power panel |
+| `XF86PowerOff` | Power menu |
 | `mouse:272` | Dismiss an open shell panel |
 
 Regenerate the table after changing binds:

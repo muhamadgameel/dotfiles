@@ -137,7 +137,7 @@ from memory. `hypridle.conf` and `hyprlock.conf` do use that older syntax.
 Every bind has a `description`, and the keybind table in
 [hypr/README.md](hypr/README.md#keybinds) is generated from them; the command
 is under the table. A bind made with the local `bind()` in
-`settings/keybinds.lua` is also an entry in the command palette on SUPER+P;
+`settings/keybinds.lua` is also a command in the launcher on SUPER+D;
 `hl.bind` makes one that is not.
 
 **Quickshell** (`quickshell/`) is the bar, the panels, the OSD and the

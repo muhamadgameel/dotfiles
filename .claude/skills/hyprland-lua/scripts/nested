@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""nested - a Hyprland of its own on a hidden screen, with a pointer nobody owns
+"""nested - a Hyprland of its own on a hidden screen, with a pointer and a keyboard nobody owns
 
 For what follows the pointer or covers every screen: slurp, drag and drop, hovering a real
 window. Nothing in it reaches the owner's session.
@@ -10,11 +10,12 @@ window. Nothing in it reaches the owner's session.
       n.start("alacritty")            # a program in it; ended with it
       n.sh("hyprctl clients -j")      # hyprctl and grim act on it alone
       n.move(300, 200); n.click(); n.drag((90, 60), (510, 320))
+      n.press("SUPER+SHIFT+c"); n.press("p", times=6)   # the second is a key that bounces
       n.shot("out.png")
 
 `nested <out.png> <command>` starts one program in it and takes a picture after two seconds.
 """
-import os, re, shutil, socket, struct, subprocess, sys, time
+import array, ctypes, os, re, shutil, socket, struct, subprocess, sys, time
 
 OUT, SIZE = "hnested", (1920, 1155)
 
@@ -23,13 +24,13 @@ def sh(command, env=None):
     return subprocess.run(command, shell=True, capture_output=True, text=True, env=env).stdout.strip()
 
 
-class Pointer:
-    """zwlr_virtual_pointer_v1, by hand: no Python binding for Wayland is installed."""
+class Client:
+    """A Wayland client by hand: no Python binding for it is installed."""
 
     def __init__(self, path):
         self.s = socket.socket(socket.AF_UNIX); self.s.connect(path); self.s.settimeout(3); self.t0 = time.time()
         self._send(1, 1, struct.pack("I", 2)); self._send(1, 0, struct.pack("I", 3))
-        data, names = b"", {}
+        data, self.names = b"", {}
         while True:
             data += self.s.recv(65536)
             while len(data) >= 8:
@@ -37,17 +38,45 @@ class Pointer:
                 if len(data) < size: break
                 body, data = data[8:size], data[size:]
                 if who == 2:
-                    n = struct.unpack("I", body[4:8])[0]; names[body[8 : 7 + n].decode()] = struct.unpack("I", body[:4])[0]
+                    n = struct.unpack("I", body[4:8])[0]; self.names[body[8 : 7 + n].decode()] = struct.unpack("I", body[:4])[0]
                 if who == 3: break
             else: continue
             if who == 3: break
-        name = b"zwlr_virtual_pointer_manager_v1\0"
-        self._send(2, 0, struct.pack("II", names[name[:-1].decode()], len(name)) + name + struct.pack("II", 1, 4)); self._send(4, 0, struct.pack("II", 0, 5))
 
     def _send(self, who, op, body): self.s.sendall(struct.pack("II", who, (8 + len(body)) << 16 | op) + body)
     def _now(self): return int((time.time() - self.t0) * 1000) + 1
+    def _bind(self, name, new): raw = name.encode() + b"\0"; self._send(2, 0, struct.pack("II", self.names[name], len(raw)) + raw + b"\0" * (-len(raw) % 4) + struct.pack("II", 1, new))
+
+
+class Pointer(Client):
+    def __init__(self, path): super().__init__(path); self._bind("zwlr_virtual_pointer_manager_v1", 4); self._send(4, 0, struct.pack("II", 0, 5))
     def move(self, x, y): self._send(5, 1, struct.pack("IIIII", self._now(), int(x), int(y), *SIZE)); self._send(5, 4, b"")
     def button(self, down, code=0x110): self._send(5, 2, struct.pack("III", self._now(), code, int(down))); self._send(5, 4, b"")
+
+
+class Keyboard(Client):
+    """Key names are those of linux/input-event-codes.h, as in vkbd.py."""
+    MODS = {"SHIFT": ("LEFTSHIFT", 1), "CTRL": ("LEFTCTRL", 4), "ALT": ("LEFTALT", 8), "SUPER": ("LEFTMETA", 64)}
+    NAMES = {"ESCAPE": "ESC", "RETURN": "ENTER", "PERIOD": "DOT", "PRINT": "SYSRQ"}
+
+    def __init__(self, path):
+        super().__init__(path); x = ctypes.CDLL("libxkbcommon.so.0"); p = ctypes.c_void_p
+        x.xkb_context_new.restype = x.xkb_keymap_new_from_names.restype = p; x.xkb_keymap_get_as_string.restype = ctypes.c_char_p
+        text = x.xkb_keymap_get_as_string(p(x.xkb_keymap_new_from_names(p(x.xkb_context_new(0)), None, 0)), 1) + b"\0"
+        self.codes = {k: int(v) for k, v in re.findall(r"^#define KEY_(\w+)\s+(\d+)", open("/usr/include/linux/input-event-codes.h").read(), re.M)}
+        self._bind("wl_seat", 4); self._bind("zwp_virtual_keyboard_manager_v1", 5); self._send(5, 0, struct.pack("II", 4, 6))
+        fd = os.memfd_create("keymap"); os.write(fd, text)
+        self.s.sendmsg([struct.pack("IIII", 6, 16 << 16, 1, len(text))], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array("i", [fd]))]); os.close(fd); time.sleep(0.4)
+
+    def _key(self, name, down): name = name.upper(); self._send(6, 1, struct.pack("III", self._now(), self.codes[self.NAMES.get(name, name)], int(down)))
+
+    def press(self, combo, times=1, gap=0.009):
+        *mods, key = combo.split("+"); held = 0
+        for m in mods: held |= self.MODS[m][1]; self._key(self.MODS[m][0], 1); self._send(6, 2, struct.pack("IIII", held, 0, 0, 0))
+        time.sleep(0.03)
+        for _ in range(times): self._key(key, 1); time.sleep(0.003); self._key(key, 0); time.sleep(gap)
+        for m in reversed(mods): held &= ~self.MODS[m][1]; self._key(self.MODS[m][0], 0); self._send(6, 2, struct.pack("IIII", held, 0, 0, 0))
+        time.sleep(0.25)
 
 
 class Nested:
@@ -71,7 +100,7 @@ class Nested:
             else: raise SystemExit("nested: it did not start: " + open(f"{self.dir}/log").read()[-600:])
             self.env = env | {"WAYLAND_DISPLAY": displays[0], "HYPRLAND_INSTANCE_SIGNATURE": names[0]}
             bus = next(v for p in sh("pgrep -x Hyprland").split() for v in open(f"/proc/{p}/environ").read().split("\0") if v.startswith("DBUS_SESSION_BUS_ADDRESS=") and self.dir in open(f"/proc/{p}/environ").read())
-            self.env["DBUS_SESSION_BUS_ADDRESS"] = bus.split("=", 1)[1]; time.sleep(0.6); self.pointer = Pointer(f"{self.dir}/{displays[0]}")
+            self.env["DBUS_SESSION_BUS_ADDRESS"] = bus.split("=", 1)[1]; time.sleep(0.6); self.pointer = Pointer(f"{self.dir}/{displays[0]}"); self.keyboard = None
         except BaseException:
             self.__exit__(); raise
         return self
@@ -89,6 +118,8 @@ class Nested:
     def sh(self, command): return sh(command, self.env)
     def start(self, command, env={}, log=None): self.kids.append(subprocess.Popen(command, shell=True, env=self.env | env, stdin=subprocess.DEVNULL, stdout=open(log, "w") if log else subprocess.DEVNULL, stderr=subprocess.STDOUT, start_new_session=True)); return self.kids[-1]
     def shot(self, path): return self.sh(f"grim '{path}'")
+
+    def press(self, combo, times=1, gap=0.009): self.keyboard = self.keyboard or Keyboard(f"{self.dir}/{self.env['WAYLAND_DISPLAY']}"); self.keyboard.press(combo, times, gap)
 
     def move(self, x, y, steps=4):
         for i in range(steps): self.pointer.move(x - steps + i + 1, y); time.sleep(0.02)

@@ -120,26 +120,28 @@ over on a USB stick.
 
 ## Keys
 
-SUPER+P opens the command palette: every keybind, searchable, and Enter runs
-the one you pick. [hypr/README.md](hypr/README.md#keybinds) has the full
+SUPER+D finds every keybind by what it does, and Enter runs the one you pick.
+[hypr/README.md](hypr/README.md#keybinds) has the full
 table. The ones to know first:
 
 | Keys | Does |
 |---|---|
 | SUPER+Return | Terminal |
-| SUPER+D | App launcher |
-| SUPER+P | Command palette |
+| SUPER+D | Launcher: apps, windows and commands |
 | SUPER+E | Files |
 | SUPER+B | Browser |
 | SUPER+Q | Close window |
 | SUPER+1 … 0 | Workspace 1 to 10; with SHIFT, send the window there |
 | SUPER+V | Clipboard history |
 | SUPER+Space | Switch keyboard layout (English, Arabic) |
-| SUPER+SHIFT+Q | Quick settings |
+| SUPER+A | Quick settings |
+| SUPER+comma | Settings |
 | Print | Screenshot the screen |
 | SUPER+Print | Record the screen; again to stop |
-| SUPER+SHIFT+X | Capture bar: a region, a window, the screen, text or a recording |
+| SHIFT+Print | Capture bar: a region, a window, the screen, text or a recording |
 | SUPER+Escape | Lock |
+| SUPER+SHIFT+Escape | System: processor, memory, apps and games |
+| SUPER+CTRL+SHIFT+Escape | Power menu |
 
 ## System changes
 
