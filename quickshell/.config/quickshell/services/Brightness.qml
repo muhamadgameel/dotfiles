@@ -39,7 +39,7 @@ Singleton {
   readonly property real requestedBrightness: isNaN(_queuedBrightness) ? brightness : _queuedBrightness
   property real _lastSelfWrite: 0
 
-  // hypridle dims the backlight with brightnessctl after five idle minutes and
+  // hypridle dims the backlight with brightnessctl after some idle minutes and
   // restores it when you come back. To the watcher that is the same as a key
   // press, so it would flash an OSD while you are away and another as you
   // return. Changes while idle, or in the moment of returning,

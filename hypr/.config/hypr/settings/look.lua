@@ -8,12 +8,14 @@ local panelBlur = hl.layer_rule({
 	enabled = false,
 })
 
--- Every colour option, the corners and the panels' blur. The shell's ThemeSync calls it through hyprctl eval when they change.
+-- Every colour option, the corners, the gaps, the dimming and the panels' blur. The shell's ThemeSync calls it through hyprctl eval when they change.
 local function paint(colors)
 	local active = { colors = { colors.accent, colors.accentAlt }, angle = 45 }
 	hl.config({
 		general = {
 			col = { active_border = active, inactive_border = colors.inactive },
+			gaps_in = colors.gaps,
+			gaps_out = 2 * colors.gaps,
 		},
 		-- The groupbar redraws its tabs only when these border colours are set, so both go in one call.
 		group = {
@@ -25,7 +27,7 @@ local function paint(colors)
 				gradient_rounding = math.floor(colors.rounding / 2),
 			},
 		},
-		decoration = { rounding = colors.rounding },
+		decoration = { rounding = colors.rounding, dim_inactive = colors.dim > 0, dim_strength = colors.dim },
 	})
 	panelBlur:set_enabled(colors.glass)
 end
@@ -33,8 +35,6 @@ end
 hl.config({
 	general = {
 		border_size = theme.layout.border_size,
-		gaps_in = 4,
-		gaps_out = 8,
 
 		-- Drag borders and gaps to resize.
 		resize_on_border = true,
@@ -65,8 +65,6 @@ hl.config({
 			enabled = true,
 		},
 
-		dim_inactive = true,
-		dim_strength = 0.15,
 		dim_special = 0.6,
 	},
 })

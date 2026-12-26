@@ -292,7 +292,6 @@ local panels = {
 	B = { "panelBluetooth", "Bluetooth panel" },
 	C = { "panelCalendar", "Calendar panel" },
 	D = { "toggleDnd", "Toggle do not disturb" },
-	I = { "toggleIdleInhibit", "Toggle stay awake" },
 	M = { "panelMedia", "Media panel" },
 	N = { "panelNotifications", "Notifications panel" },
 	W = { "panelNetwork", "Network panel" },
@@ -423,6 +422,7 @@ keyless("Clear notifications", "notifications clear")
 keyless("Shuffle the wallpaper", "wallpaper shuffle")
 keyless("Toggle game mode", "gamemode toggle")
 keyless("Toggle night light", "nightlight toggle")
+keyless("Toggle stay awake", "idle toggle")
 command("Color picker", "hyprpicker -a")
 command("Restart the shell", "systemctl --user restart quickshell")
 command("Restart audio", "systemctl --user restart pipewire pipewire-pulse wireplumber")

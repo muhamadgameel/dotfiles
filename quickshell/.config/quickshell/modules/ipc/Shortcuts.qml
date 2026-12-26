@@ -40,7 +40,6 @@ Scope {
       launcherEmoji: ["Toggle the launcher on emoji", () => root.togglePanel("launcher", ":")],
       launcherReminder: ["Toggle the launcher on a reminder", () => root.togglePanel("launcher", "remind ")],
       panelDismiss: ["Close an open panel when clicking away from it", () => Services.Panels.dismiss()],
-      toggleIdleInhibit: ["Toggle the idle inhibitor", () => Services.Idle.toggle()],
       toggleDnd: ["Toggle do not disturb", () => Config.Config.toggleDoNotDisturb()]
     })
 

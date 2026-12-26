@@ -18,7 +18,7 @@ systemd user units.
 | `settings/rules.lua` | Window, layer and workspace rules. |
 | `settings/keybinds.lua` | Every keybind, each with a description. |
 | `settings/autostart.lua` | The Thunar daemon, the only program started with the compositor. |
-| `hypridle.conf` | Dim after 5 minutes, lock after 10, screen off a minute into any lock. |
+| `hypridle.conf` | Dim after 5 minutes and lock after 10, unless the shell's settings say otherwise; screen off a minute into any lock. |
 | `hyprlock.conf` | The lock screen. |
 | `.luarc.json` | Points lua-language-server at Hyprland's API stubs. |
 | `../systemd/user/hyprsunset.service`, `awww-daemon.service`, `cliphist@.service` | See [Services](#services). |
@@ -85,12 +85,17 @@ launcher does the same, and so does the terminal keybind, with the faster
 `uwsm-app` client.
 
 SUPER+Escape locks through logind (`loginctl lock-session`). hypridle answers
-the lock request by starting hyprlock, the same way it does after 10 idle
-minutes and before sleep, so hyprlock is only ever started from one place.
+the lock request by starting hyprlock, the same way it does when the session has
+been idle and before sleep, so hyprlock is only ever started from one place.
 Just before, it closes the shell's open panel, which would keep sampling behind
 the lock, and puts every keyboard on the first layout, so the password is typed
 in English. The panel goes with no animation: a lock stops the shell being drawn,
 so one in flight would freeze part-way and finish after unlocking.
+
+"Screen locks after" in the shell's settings is 5, 10, 20 or 30 minutes, and the
+screen dims halfway there. `services/ThemeSync.qml` writes both times to
+`~/.local/state/quickshell/hypridle-times.conf`, which `hypridle.conf` sources, and
+restarts hypridle, which reads its config only at start.
 
 Playing audio holds the dim and the idle lock off
 (wayland-pipewire-idle-inhibit), and so do the shell's Stay Awake toggle and
@@ -136,8 +141,8 @@ still open a terminal, the browser and the files.
 
 The commands are every bind made with the local `bind()` in
 `settings/keybinds.lua`, and a few actions that have no key: the update check,
-clearing the notifications, a wallpaper shuffle, game mode, the night light, the
-color picker, and restarting the shell or the audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
+clearing the notifications, a wallpaper shuffle, game mode, the night light, stay
+awake, the color picker, and restarting the shell or the audio. The launcher adds the themes itself. The list is written to `$XDG_RUNTIME_DIR/hypr-palette` when
 the config loads, and the pick runs through `hyprctl eval`, in the config's own
 Lua state, so it does exactly what the key does. A bind made with `hl.bind`
 stays off the list, as the mouse binds do. Log out, restart and shut down stay
@@ -267,7 +272,6 @@ under the pointer still zooms along.
 | `SUPER + SHIFT + C` | Calendar panel |
 | `SUPER + SHIFT + D` | Toggle do not disturb |
 | `SUPER + SHIFT + F` | Maximize |
-| `SUPER + SHIFT + I` | Toggle stay awake |
 | `SUPER + SHIFT + KP_Enter` | Terminal on the last tmux session |
 | `SUPER + SHIFT + M` | Media panel |
 | `SUPER + SHIFT + N` | Notifications panel |
@@ -337,7 +341,9 @@ settings: `rounding` through `paint()`, and `motion` through `move()` in
 `settings/animations.lua`. "Less" halves every speed there and takes the bounce
 out of windows; "none" turns animations off. So do `glass`, which has `paint()`
 blur what is behind the panels while they are see-through, and `$clock`, the lock
-screen's 12 or 24 hours.
+screen's 12 or 24 hours. The gaps and the dimming of windows behind go through
+`paint()` too, and the pointer's speed, the scrolling and its direction through
+`point()` in `settings/input.lua`. Their defaults are in `settings/theme.lua`.
 
 ## Wallpapers
 

@@ -76,6 +76,19 @@ Singleton {
   readonly property bool lowRefreshOnBattery: Settings.get("lowRefreshOnBattery", true)
   readonly property int batteryRefreshRate: Settings.get("batteryRefreshRate", 60)
 
+  // Minutes without input until the screen locks; it dims halfway there.
+  readonly property int lockAfter: Core.Utils.clamp(Settings.get("lockAfter", 10), 1, 240)
+
+  // === Windows, mouse and touchpad ===
+  // For Hyprland: services/ThemeSync.qml hands them on. The gap between two windows, in
+  // pixels (twice that at the edge of the screen), and how dark the ones behind get.
+  readonly property int windowGaps: Core.Utils.clamp(Settings.get("windowGaps", 4), 0, 40)
+  readonly property real windowDim: Core.Utils.clamp(Settings.get("windowDim", 0.15), 0, 0.9)
+  // -1 to 1, a factor, and "none", "touchpad" or "both".
+  readonly property real pointerSpeed: Core.Utils.clamp(Settings.get("pointerSpeed", 0.4), -1, 1)
+  readonly property real scrollSpeed: Core.Utils.clamp(Settings.get("scrollSpeed", 1), 0.2, 3)
+  readonly property string naturalScroll: Settings.get("naturalScroll", "touchpad")
+
   // === Night Light ===
   // Applied by hyprsunset; see services/NightLight.qml. nightLightAuto keeps it to the
   // hours below. Times are "HH:MM", and a start after the end runs over midnight.

@@ -126,6 +126,7 @@ fixing and 2 when the Qt 6 tools are missing.
 - `hyprland-colors.lua` and `hyprlock-colors.conf`: the active theme's colours,
   written by `services/ThemeSync.qml` for Hyprland and hyprlock (see
   [hypr/README.md](../hypr/README.md#theme-colours)).
+- `hypridle-times.conf`: when the screen dims and locks, for hypridle.
 - `alacritty-colors.toml`: the same colours for the terminal. `alacritty.toml`
   imports it, and open terminals recolour on a theme switch.
 - `fzf-colors`: the same colours as fzf options. zsh points
@@ -164,7 +165,7 @@ qs ipc call notifications toggleDnd     # critical ones still pop up
 
 Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 (`modules/ipc/Shortcuts.qml`; see [hypr/README.md](../hypr/README.md#keybinds)).
-`hyprctl globalshortcuts` lists the 17 the shell registers.
+`hyprctl globalshortcuts` lists the 16 the shell registers.
 
 Every panel works from the keyboard: Tab goes from one control to the next, Enter
 or Space clicks it, the left and right arrows move a bar such as the volume by
@@ -340,11 +341,11 @@ and move it to the trash. One that went to the clipboard says "Copied". The next
 picture waits until the island has closed, so it is never in one.
 
 The settings have a window of their own, with their sections at the side: Look,
-Wallpaper, Bar and pop-ups, Display, Weather and calendar, and Network. Typing finds a
-setting in any of them, by its name or a word for it, and shows the control
-itself. In the box the up and down arrows change section, and Enter goes to its
-first control; Escape empties the box, then closes the window. SUPER+comma
-opens it. Every setting is a line in `entries` in
+Wallpaper, Bar and pop-ups, Windows, Display, Mouse and touchpad, Weather and
+calendar, and Network. Typing finds a setting in any of them, by its name or a
+word for it, and shows the control itself. In the box the up and down arrows
+change section, and Enter goes to its first control; Escape empties the box, then
+closes the window. SUPER+comma opens it. Every setting is a line in `entries` in
 `modules/panels/SettingsPanel.qml`.
 
 Corners and Motion in Look go for the windows and the lock screen's field as well
@@ -361,6 +362,11 @@ code writes one with `Services.Time.clock()`. The login screen keeps 24 hours,
 since its user can't read the settings. "Messages stay" makes every pop-up
 shorter or longer, those with a time of their own too. One that an app keeps up
 until it is closed still stays.
+
+Windows, Mouse and touchpad, and "Screen locks after" in Display are for Hyprland and
+hypridle, and go to them through `services/ThemeSync.qml` (see
+[hypr/README.md](../hypr/README.md#theme-colours)). The mouse and the touchpad
+share one pointer speed and one scrolling speed.
 
 Wallpaper shows the pictures of the folder and names the one on screen. A click
 shows and keeps one, "Every hour" changes it by itself, and "Next" is another

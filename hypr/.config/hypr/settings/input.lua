@@ -7,18 +7,29 @@ hl.config({
 		repeat_rate = 50,
 		repeat_delay = 300,
 
-		-- ── Mouse ────────────────────────────────────────────────────
-		sensitivity = 0.4,
-		scroll_factor = 1.4,
-
 		-- ── Touchpad ─────────────────────────────────────────────────
 		touchpad = {
-			natural_scroll = true,
-			scroll_factor = 0.8,
 			middle_button_emulation = true,
 		},
 	},
 })
+
+-- What the shell's settings choose. ThemeSync calls it through hyprctl eval when they change.
+local function point(chosen)
+	hl.config({
+		input = {
+			sensitivity = chosen.pointer,
+			scroll_factor = 1.4 * chosen.scroll,
+			natural_scroll = chosen.naturalMouse,
+			touchpad = {
+				scroll_factor = 0.8 * chosen.scroll,
+				natural_scroll = chosen.naturalTouchpad,
+			},
+		},
+	})
+end
+
+point(require("settings.theme").colors)
 
 -- ── Gestures ─────────────────────────────────────────────────────────
 -- Three fingers left/right: switch workspaces.
@@ -44,3 +55,5 @@ hl.gesture({ fingers = 4, direction = "right", action = run(hl.dsp.window.move({
 -- SUPER + two-finger pinch, either way, toggles a 3x zoom at the cursor.
 -- Hyprland acts on a gesture without taking it from the app, so the plain pinch stays theirs.
 hl.gesture({ fingers = 2, mods = "SUPER", direction = "pinch", action = "cursor_zoom", zoom_level = 3 })
+
+return { point = point }

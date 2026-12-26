@@ -165,8 +165,11 @@ and see that `hyprctl workspacerules -j` is not empty.
 
 **Locking** goes through `loginctl lock-session`. hypridle's `lock_cmd` is the one place
 that starts hyprlock, and hypridle reads its config only at start
-(`systemctl --user restart hypridle`). A `lock_cmd` that fails leaves the screen unlocked,
-so try a new one without locking:
+(`systemctl --user restart hypridle`). Its times come from the `hypridle-times.conf` the
+shell writes: without that file the defaults hold, but one with an unclosed `{` leaves
+hypridle running with no rules, so nothing locks. After a change to either, look for
+"Registered timeout rule" in `journalctl --user -u hypridle`. A `lock_cmd` that fails
+leaves the screen unlocked, so try a new one without locking:
 
 1. Run it under `/bin/sh -c` with stand-ins for its programs first on PATH.
 2. Give the same text to a second `hypridle -v -c <scratch conf>` as the `on-timeout` of a

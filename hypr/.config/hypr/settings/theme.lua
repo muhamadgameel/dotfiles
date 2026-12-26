@@ -9,6 +9,12 @@ local colors = {
 	rounding = 12,
 	glass = false, -- whether panels are see-through enough to need a blur
 	motion = "full", -- "less" or "none"; animations.lua
+	gaps = 4, -- between two windows; twice that at the edge
+	dim = 0.15, -- windows behind the focused one
+	pointer = 0.4, -- -1 to 1; input.lua
+	scroll = 1, -- factor
+	naturalMouse = false,
+	naturalTouchpad = true,
 }
 
 local ok, generated = pcall(function()

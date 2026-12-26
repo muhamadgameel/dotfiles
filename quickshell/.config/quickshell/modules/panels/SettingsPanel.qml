@@ -30,7 +30,9 @@ PanelWindow {
       look: ["Look", "palette"],
       wallpaper: ["Wallpaper", "image"],
       bar: ["Bar and pop-ups", "layers"],
+      windows: ["Windows", "window"],
       display: ["Display", "monitor"],
+      mouse: ["Mouse and touchpad", "mouse"],
       calendar: ["Weather and calendar", "cloud-sun"],
       network: ["Network", "network"]
     })
@@ -56,6 +58,12 @@ PanelWindow {
       clock24: ["bar", "24-hour clock", "time 12 am pm lock screen"],
       osdEnabled: ["bar", "Volume and brightness as they change", "level pop-up osd"],
       popupStay: ["bar", "Messages stay", "notifications pop-ups how long seconds time", [[0.6, "Short", "3 seconds, 6 for urgent ones"], [1, "Normal", "5 seconds, 10 for urgent ones"], [2, "Long", "10 seconds, 20 for urgent ones"]]],
+      windowGaps: ["windows", "Gaps between windows", "space tiling", [[0, "None"], [2, "Small"], [4, "Normal"], [8, "Large"]]],
+      windowDim: ["windows", "Dim windows behind", "inactive unfocused dark", [[0, "No"], [0.15, "A little"], [0.3, "More"]]],
+      pointerSpeed: ["mouse", "Pointer speed", "cursor sensitivity", [[0, "Slower"], [0.2, "Slow"], [0.4, "Normal"], [0.6, "Fast"], [0.8, "Faster"]]],
+      scrollSpeed: ["mouse", "Scrolling speed", "wheel", [[0.6, "Slow"], [1, "Normal"], [1.4, "Fast"]]],
+      naturalScroll: ["mouse", "Natural scrolling", "direction reverse wheel", [["none", "Off"], ["touchpad", "Touchpad", "The page follows your fingers; the mouse wheel stays as it was"], ["both", "Both", "The mouse wheel turns round too"]]],
+      lockAfter: ["display", "Screen locks after", "dim idle minutes turn off timeout", [5, 10, 20, 30].map(minutes => [minutes, `${minutes} min`])],
       nightLightAuto: ["display", "Night light on a schedule", "warm orange blue screen time hours evening"],
       nightLightHours: ["display", "From and until", "night light schedule time hours", hours],
       lowRefreshOnBattery: ["display", `${Config.Config.batteryRefreshRate} Hz on battery`, "refresh rate power screen"],
@@ -78,6 +86,8 @@ PanelWindow {
   function standing(id) {
     const weather = Services.Weather;
     switch (id) {
+    case "lockAfter":
+      return `dims after ${Config.Config.lockAfter / 2} min`;
     case "nightLightAuto":
       return Services.NightLight.available ? "" : "hyprsunset is not running";
     case "wallpaperMode":

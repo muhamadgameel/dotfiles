@@ -161,8 +161,11 @@ loads a panel only while it is open.
   file is missing, so zsh names the file only when it exists. A theme switch
   recolours Hyprland live through `paint()` in `settings/look.lua`, so a new
   colour option goes in that function. The corners, the blur behind see-through
-  panels, the lock screen's clock format and the amount of motion go with them,
-  the last to `move()` in `settings/animations.lua`.
+  panels, the lock screen's clock format, the gaps and the dimming go with them.
+  The amount of motion goes to `move()` in `settings/animations.lua`, and the
+  pointer and scrolling to `point()` in `settings/input.lua`.
+- Idle times: the same service writes `hypridle-times.conf`, which `hypridle.conf`
+  sources, and restarts hypridle.
 - Theme names: `schemes` in Neovim's `lua/plugins/colorscheme.lua` repeats the
   themes of `core/Themes.qml` and gives each a colour scheme. It reads the name
   from `theme-name`, which `services/ThemeSync.qml` writes.

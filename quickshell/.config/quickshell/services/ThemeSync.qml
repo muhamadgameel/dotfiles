@@ -17,6 +17,7 @@ import "../core" as Core
 *
 *   hyprlock-colors.conf    sourced by hyprlock.conf, read at every lock
 *   hyprland-colors.lua     merged by settings/theme.lua at startup
+*   hypridle-times.conf     sourced by hypridle.conf, read when hypridle starts
 *   alacritty-colors.toml   for alacritty.toml to import; Alacritty reloads it live
 *   fzf-colors              fzf's FZF_DEFAULT_OPTS_FILE, set in zsh; read at every start
 *   theme-name              the theme's name; Neovim watches it and picks a colour scheme
@@ -25,7 +26,8 @@ import "../core" as Core
 * file - a fresh install, the shell not running - changes nothing. A switch
 * also recolours Hyprland's borders and groupbar straight away rather than
 * waiting for its next start, through paint() in settings/look.lua, which sets
-* only the colour options and the corners. The amount of motion goes the same way.
+* only the colour options and the corners. The amount of motion, the gaps, the pointer and
+* the other settings Hyprland acts on go the same way, and hypridle is restarted for its own.
 *
 * GTK apps, browsers and other toolkits only need to know dark or light, and whether to
 * animate. That goes into GTK's own settings, which they read live.
@@ -39,8 +41,8 @@ Singleton {
     return String(color).slice(1);
   }
 
-  // A Lua table: the file returns it, and a change hands it to paint() in settings/look.lua
-  // and move() in settings/animations.lua.
+  // A Lua table: the file returns it, and a change hands it to paint() in settings/look.lua,
+  // move() in settings/animations.lua and point() in settings/input.lua.
   readonly property string _hyprlandColors: `{
 	accent = "rgb(${_hex(Core.Theme.accent)})",
 	accentAlt = "rgb(${_hex(Core.Theme.accentAlt)})",
@@ -50,6 +52,12 @@ Singleton {
 	text = "rgb(${_hex(Core.Theme.text)})",
 	rounding = ${Math.round(12 * Core.Style.cornerShare)},
 	glass = ${Config.Config.surfaceOpacity < 0.95},
+	gaps = ${Config.Config.windowGaps},
+	dim = ${Config.Config.windowDim},
+	pointer = ${Config.Config.pointerSpeed},
+	scroll = ${Config.Config.scrollSpeed},
+	naturalMouse = ${Config.Config.naturalScroll === "both"},
+	naturalTouchpad = ${Config.Config.naturalScroll !== "none"},
 	motion = "${Core.Style.motionEnabled ? Config.Config.motion : "none"}",
 }`
 
@@ -75,6 +83,10 @@ $clock = ${Config.Config.clock24 ? "$TIME" : "$TIME12"}
 `,
       "hyprland-colors.lua": `-- Written by quickshell (services/ThemeSync.qml) from the active theme.
 return ${_hyprlandColors}
+`,
+      "hypridle-times.conf": `# Written by quickshell (services/ThemeSync.qml), in seconds.
+$dimAfter = ${Config.Config.lockAfter * 30}
+$lockAfter = ${Config.Config.lockAfter * 60}
 `,
       "alacritty-colors.toml": `# Written by quickshell (services/ThemeSync.qml) from the active theme.
 [colors.primary]
@@ -137,9 +149,11 @@ color = "${Core.Theme.accent}"
       file.setText(text);
 
       if (file.modelData === "hyprland-colors.lua") {
-        _applyBorders.command = ["hyprctl", "eval", `local theme = ${root._hyprlandColors} package.loaded["settings.look"].paint(theme) package.loaded["settings.animations"].move(theme.motion)`];
+        _applyBorders.command = ["hyprctl", "eval", `local theme = ${root._hyprlandColors} package.loaded["settings.look"].paint(theme) package.loaded["settings.animations"].move(theme.motion) package.loaded["settings.input"].point(theme)`];
         _applyBorders.running = true;
         Core.Logger.i("ThemeSync", `theme colours written for ${Core.Theme.name}`);
+      } else if (file.modelData === "hypridle-times.conf") {
+        restartIdle.restart();
       }
     }
   }
@@ -150,6 +164,21 @@ color = "${Core.Theme.accent}"
     function onDirectoryReadyChanged() {
       root.sync();
     }
+  }
+
+  // Once for several clicks. systemd leaves a unit that starts too often stopped, and
+  // without hypridle nothing locks the screen, so its count is cleared first.
+  Timer {
+    id: restartIdle
+    interval: 500
+    onTriggered: _restartIdle.running = true
+  }
+
+  Core.Command {
+    id: _restartIdle
+    tag: "ThemeSync"
+    label: "hypridle"
+    command: ["sh", "-c", "systemctl --user reset-failed hypridle; systemctl --user try-restart hypridle"]
   }
 
   // Dark or light for everything outside the shell: GTK 4 and browsers read the
