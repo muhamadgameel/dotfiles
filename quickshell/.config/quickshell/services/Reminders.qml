@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 import "../core" as Core
 import "../services" as Services
@@ -43,6 +44,16 @@ Singleton {
     _set.running = true;
   }
 
+  // Until it ends, or nothing is due any more.
+  function ring() {
+    _alarm.running = true;
+  }
+
+  onDueChanged: {
+    if (root.due.length === 0)
+      _alarm.running = false;
+  }
+
   function done(id) {
     Services.Notification.hidePopup(id);
     Services.Notification.remove([id]);
@@ -57,6 +68,12 @@ Singleton {
   }
 
   Component.onCompleted: _list.running = true
+
+  // With this role its volume is remembered apart from the music's.
+  Process {
+    id: _alarm
+    command: ["pw-play", "--media-role", "Notification", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"]
+  }
 
   Core.Command {
     id: _set

@@ -113,7 +113,9 @@ zstyle ':completion:*:manuals' separate-sections true
 zstyle ':completion:*:manuals.(^1*)' insert-sections true
 
 # Media Players
-zstyle ':completion:*:*:mpv:*' file-patterns '*.(wav|mp3|flac|ogg|mp4|avi|mkv|webm):media\ files *(-/):directories'
+zstyle ':completion:*:*:mpv:argument-rest:*' file-patterns \
+  '(#i)*.(aac|aif(f|)|ape|flac|m4[abv]|mka|mp[23]|og[agv]|opus|wav|wma|3gp|avi|flv|mkv|mov|mp4|mpg|mpeg|m2ts|ts|webm|wmv|m3u(8|)|pls|cue):media\ files *(-/):directories' \
+  '*:all\ files'
 
 # Text Editor
 zstyle ':completion:*:(nano|vim|nvim|v):*' ignored-patterns '*.(wav|mp3|flac|ogg|mp4|avi|mkv|webm|iso|dmg|so|o|a|bin|exe|dll|pcap|7z|zip|tar|gz|bz2|rar|deb|pkg|gzip|pdf|mobi|epub|png|jpeg|jpg|gif)'

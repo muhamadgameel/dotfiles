@@ -275,8 +275,9 @@ A reminder (SUPER+R) is a dot there too, with the minutes, hours or days left
 in a ring that runs down. Its tooltip names all that are waiting, and a click
 sets another. When one is due it has the island until the check mark, or its x
 in the notification panel, puts it away; in full screen it is a pop-up at the
-right as well. `services/Reminders.qml` reads them from systemd, once a minute
-while any is waiting.
+right as well. An alarm rings with it, for six seconds or until it is put away,
+also under Do Not Disturb. `services/Reminders.qml` reads them from systemd,
+once a minute while any is waiting.
 
 It is quiet while all is well: the volume, the network and the system monitor
 are icons until they have news: a figure past 100% volume, "No internet",

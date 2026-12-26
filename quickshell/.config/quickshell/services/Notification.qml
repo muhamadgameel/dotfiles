@@ -202,6 +202,8 @@ Singleton {
     root.history = [row, ...root.history].slice(0, Config.Config.notificationHistoryLimit);
     if (shown)
       root.popups = [row, ...root.popups].slice(0, root.maxActive);
+    if (Services.Reminders.isReminder(row))
+      Services.Reminders.ring();
   }
 
   function _keepOpen(n, id) {
