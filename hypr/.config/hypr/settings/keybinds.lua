@@ -252,6 +252,9 @@ for i = 1, 10 do
 	)
 end
 
+-- All of them at once, with their windows.
+bind(mod .. " + W", hl.dsp.global("quickshell:panelOverview"), { description = "Workspace overview" })
+
 -- Cycle through open workspaces.
 hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
 hl.bind(mod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }), { description = "Previous workspace" })

@@ -228,8 +228,9 @@ SUPER+SHIFT+number takes the window across.
 
 On the touchpad, a three-finger horizontal swipe switches workspace, a
 three-finger swipe up shows or hides the scratchpad, a three-finger swipe down
-opens or closes the launcher, a four-finger swipe left or right takes the
-focused window to the next or previous workspace, and SUPER + two-finger
+opens or closes the launcher, a four-finger swipe up the workspace overview, a
+four-finger swipe left or right takes the focused window to the next or previous
+workspace, and SUPER + two-finger
 pinch toggles a 3x zoom at the cursor. Hyprland acts on a
 gesture without taking it from the app under the pointer, so the zoom needs
 SUPER: a plain pinch is the app's own zoom. With SUPER held, a browser page
@@ -287,6 +288,7 @@ under the pointer still zooms along.
 | `SUPER + V` | Clipboard history |
 | `SUPER + XF86AudioNext` | Seek forward 5 s |
 | `SUPER + XF86AudioPrev` | Seek back 5 s |
+| `SUPER + W` | Workspace overview |
 | `SUPER + X` | Picture-in-picture |
 | `SUPER + Z` | System panel |
 | `SUPER + arrows` | Move focus |

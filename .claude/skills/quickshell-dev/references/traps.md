@@ -128,8 +128,8 @@ Each of these passed the lint and looked right in the code.
 - **A session lock stops the shell's windows being drawn,** so an animation freezes and
   finishes after unlocking. What must be gone before a lock is removed with `closeNow()`,
   not slid out.
-- **The power menu, the launcher, the settings and the capture bar have a window of their own** (`ownWindow` in
-  `services/Panels.qml`). The menu's is full-screen, holds the keyboard and takes its keys
+- **The power menu, the launcher, the settings, the capture bar and the overview have a
+  window of their own** (`ownWindow` in `services/Panels.qml`). The menu's is full-screen, holds the keyboard and takes its keys
   through `Shortcut`.
 - **Every other panel is a page of a `PanelFrame`.** `Services.Panels.open(id)` starts a
   frame; `push(id)`, called from inside a panel, opens one over it with a way back.
@@ -138,6 +138,9 @@ Each of these passed the lint and looked right in the code.
 
 ## Hyprland
 
+- **Hyprland focuses no window while a layer holds the keyboard,** and gives it back to the
+  window from before when the layer goes, changing workspace with it. Close first, and send
+  the focus some 40 ms later, as `OverviewPanel` does.
 - **`HyprlandToplevel.lastIpcObject` is a snapshot from the start.** The live class is
   `toplevel.wayland.appId`.
 - **Every special workspace has the id -1.** Tell them apart by `name`.

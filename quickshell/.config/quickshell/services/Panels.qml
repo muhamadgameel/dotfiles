@@ -32,12 +32,13 @@ Singleton {
       screenshot: "ScreenshotPanel",
       quicksettings: "QuickSettingsPanel",
       settings: "SettingsPanel",
-      launcher: "LauncherPanel"
+      launcher: "LauncherPanel",
+      overview: "OverviewPanel"
     })
   readonly property var ids: Object.keys(root.files)
 
   // These have a window of their own. The others are pages of a PanelFrame.
-  readonly property var ownWindow: ["power", "launcher", "screenshot", "settings"]
+  readonly property var ownWindow: ["power", "launcher", "screenshot", "settings", "overview"]
 
   // The open panels: the one the frame opened with, and what was opened over it.
   property var path: []

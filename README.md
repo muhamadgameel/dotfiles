@@ -132,6 +132,7 @@ table. The ones to know first:
 | SUPER+B | Browser |
 | SUPER+Q | Close window |
 | SUPER+1 … 0 | Workspace 1 to 10; with SHIFT, send the window there |
+| SUPER+W | Every workspace at once; drag a window to another |
 | SUPER+V | Clipboard history |
 | SUPER+Space | Switch keyboard layout (English, Arabic) |
 | SUPER+A | Quick settings |

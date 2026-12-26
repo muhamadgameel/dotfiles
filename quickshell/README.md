@@ -15,7 +15,7 @@ Hyprland reaches it through global shortcuts, and scripts through `qs ipc`.
 | `services/scripts/` | The awk programs behind the System panel's app and dev server lists, the Python one behind the launcher's emoji, and the shell script that finds its files. |
 | `components/` | Reusable controls: buttons, toggles, sliders, cards and the page every panel is made of. |
 | `modules/bar/` | `BarWindow`, the three islands of the bar and their widgets. |
-| `modules/panels/` | The panels, the frame they open in, and four with a window of their own: the launcher, the settings, the capture bar, and the power menu, a row in the middle of the screen with one key per action. |
+| `modules/panels/` | The panels, the frame they open in, and five with a window of their own: the launcher, the settings, the capture bar, the workspace overview, and the power menu, a row in the middle of the screen with one key per action. |
 | `modules/popups/` | The OSD for fullscreen windows, the notification popups, the tooltip window, and the row of window previews for ALT+Tab, which Hyprland drives through a `switcher` event. |
 | `modules/ipc/` | The `qs ipc` targets and the Hyprland global shortcuts. |
 | `qs-fmt` | Formatting, parse checks and lint; see [qs-fmt](#qs-fmt). |
@@ -146,7 +146,7 @@ switch. GTK 3 apps take their dark look from the `gnome-themes-extra` package.
 ```bash
 qs ipc call panel toggle media          # media, network, bluetooth, systemstats, notifications,
                                         # calendar, power, screenshot, quicksettings,
-                                        # settings, launcher
+                                        # settings, launcher, overview
 qs ipc call panel closeNow              # no animation; hypridle calls it before locking
 qs ipc call theme set tokyo-night       # catppuccin-mocha, catppuccin-macchiato,
                                         # catppuccin-latte, tokyo-night, tokyo-night-storm,
@@ -165,7 +165,7 @@ qs ipc call notifications toggleDnd     # critical ones still pop up
 
 Hyprland's SUPER+SHIFT keys go through global shortcuts instead
 (`modules/ipc/Shortcuts.qml`; see [hypr/README.md](../hypr/README.md#keybinds)).
-`hyprctl globalshortcuts` lists the 16 the shell registers.
+`hyprctl globalshortcuts` lists the 17 the shell registers.
 
 Every panel works from the keyboard: Tab goes from one control to the next, Enter
 or Space clicks it, the left and right arrows move a bar such as the volume by
@@ -338,6 +338,14 @@ an invoice in a folder that has "docs" in its path.
 With nothing typed it lists the apps by how often it started them, which it
 counts in `~/.local/state/quickshell/launches`, with the projects. An app starts
 through `uwsm-app`, so each gets a scope of its own.
+
+The workspace overview, on SUPER+W or a four-finger swipe up, shows every
+workspace with its windows in their places, each with its title, and an empty one
+at the end. A click on a window goes to it, and dragging one to another workspace
+moves it there. From the keyboard, a number or the arrows and Enter go to a
+workspace, Tab picks one of its windows, and Shift with a number moves that one.
+The pictures are taken once, on opening, so it costs nothing while it stands
+still. Windows in a scratchpad are left out.
 
 The capture bar opens at the bottom of the screen, on SHIFT+Print or from
 Control, and one press takes a picture, a text or a recording: R a region, W a

@@ -36,6 +36,7 @@ Scope {
       panelScreenshot: ["Toggle the screenshot menu", () => root.togglePanel("screenshot")],
       panelSettings: ["Toggle the settings panel", () => root.togglePanel("settings")],
       panelLauncher: ["Toggle the launcher", () => root.togglePanel("launcher")],
+      panelOverview: ["Toggle the workspace overview", () => root.togglePanel("overview")],
       launcherClipboard: ["Toggle the launcher on the clipboard history", () => root.togglePanel("launcher", ";")],
       launcherEmoji: ["Toggle the launcher on emoji", () => root.togglePanel("launcher", ":")],
       launcherReminder: ["Toggle the launcher on a reminder", () => root.togglePanel("launcher", "remind ")],

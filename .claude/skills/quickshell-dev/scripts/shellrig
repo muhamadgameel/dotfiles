@@ -12,7 +12,8 @@ layout, clicks and drags, and nothing of the owner's behind them.
       s.tap("c.text === 'Bottom'"); s.said()                            # a real click; what the shims were told
       s.cpu(), s.memory(), s.warnings(); n.shot("out.png"); s.stop()
 
-`real` are the services to keep as they are; the others are stand-ins. A shim is a program
+`real` are the services to keep as they are; the others are stand-ins. `live` are files, such
+as modules/panels/OverviewPanel.qml, that see this session's Hyprland and not a made-up one. A shim is a program
 that only logs its arguments. In `js`, `find(item, test)` looks through what shows, and
 `windows()` are the shell's: the bar and each open panel.
 """
@@ -53,7 +54,7 @@ ShellRoot {
 
 
 class Shell:
-    def __init__(self, n, out, src, real=(), shims=(), settings={}, wrap=None):
+    def __init__(self, n, out, src, real=(), shims=(), settings={}, wrap=None, live=()):
         self.n, self.out, self.cfg = n, out, f"{out}/cfg"; shutil.rmtree(out, ignore_errors=True); gallery.art(f"{out}/art"); shutil.copytree(src, self.cfg)
         keep, gallery.windowless = gallery.windowless, lambda source: source
         try: gallery.prepare(out, self.cfg, 1.0)
@@ -61,6 +62,7 @@ class Shell:
         for name in ("Panels", "Tooltip", "OSD", *real): shutil.copyfile(f"{src}/services/{name}.qml", f"{self.cfg}/services/{name}.qml")
         shutil.copyfile(f"{src}/components/RoundedImage.qml", f"{self.cfg}/components/RoundedImage.qml")
         fake = f"{self.cfg}/services/Fake.qml"; text = open(fake).read(); i = text.rindex("}"); open(fake, "w").write(text[:i] + "  property var rig: null\n}\n")
+        for name in live: shutil.copyfile(f"{src}/{name}", f"{self.cfg}/{name}")
         # A panel's window says that it is there, so that `windows()` can find it.
         for name in os.listdir(f"{self.cfg}/modules/panels"):
             p = f"{self.cfg}/modules/panels/{name}"; text = open(p).read()
