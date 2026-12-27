@@ -169,16 +169,16 @@ aur_gone() {
   mapfile -t names < <(every_listed | sed -n 's|^aur/||p')
   have=$(curl -fsS -G https://aur.archlinux.org/rpc/v5/info $(printf -- '--data-urlencode arg[]=%s ' "${names[@]}") |
     jq -r '.results[].Name' | sort) || {
-    echo "the AUR did not answer (this needs curl and jq)"
-    return 1
-  }
+      echo "the AUR did not answer (this needs curl and jq)"
+      return 1
+    }
   ! comm -23 <(printf '%s\n' "${names[@]}") <(echo "$have") | grep .
 }
 
 # --- configs ------------------------------------------------------------------
 
 # aerospace and ghostty are the macOS desktop; see mac().
-packages() { for d in */; do case $d in setup/ | aerospace/ | ghostty/) ;; *) echo "${d%/}" ;; esac done }
+packages() { for d in */; do case $d in setup/ | aerospace/ | ghostty/) ;; *) echo "${d%/}" ;; esac; done; }
 stow_pending() { stow -n -v -d "$PWD" -t "$HOME" -S "$@" 2>&1 | grep -v '^WARNING: in simulation mode' || true; }
 # Real directories, so `systemctl --user enable` and apps never write into the repo.
 # ~/.claude holds Claude Code's credentials and history.
