@@ -95,9 +95,9 @@ Singleton {
     onTriggered: root.detected = false
   }
 
-  // Proton titles are steam_app_<id>; gamescope nests anything. Keep in step
-  // with the `games` list in hypr/settings/rules.lua.
-  readonly property var _gameClass: /^(steam_app_[0-9]+|gamescope)$/
+  // Proton titles are steam_app_<id>, or <program>.exe on Wayland; gamescope nests
+  // anything. Keep in step with the `games` list in hypr/settings/rules.lua.
+  readonly property var _gameClass: /^(steam_app_.+|gamescope|ck3|.+[.]exe)$/
 
   // === Public API ===
 

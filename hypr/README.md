@@ -375,8 +375,10 @@ does.
 ## Games
 
 `settings/rules.lua` recognises games by window class: `steam_app_<id>` for
-Proton, and `gamescope` for anything running inside it. Native games need
-their class added, and the list has to match `_gameClass` in
+Proton, `<program>.exe` for Proton on Wayland and plain Wine, and `gamescope`
+for anything running inside it. A native game needs its own class added, as
+Crusader Kings III has (`ck3`); `hyprctl clients` shows it while the game runs.
+The list has to match `_gameClass` in
 [`services/GameMode.qml`](../quickshell/.config/quickshell/services/GameMode.qml).
 
 - **Idle:** games, mpv, Chromium, its web apps and Loupe keep the screen awake

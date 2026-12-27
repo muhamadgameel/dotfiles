@@ -250,7 +250,7 @@ gamemoderun mangohud %command%
 
 - **Game mode** comes on by itself while a game is open: it sets the power you
   picked for games (full power unless you change it) and holds notifications
-  back. The shell knows Proton games by their window; a native one needs the
+  back. The shell knows Windows games by their window; a native one needs the
   launch options.
 - **GameMode**, through `gamemoderun`, also keeps the screen from dimming while
   you play with a controller. The game itself runs at nice -10 and, by
@@ -265,12 +265,15 @@ gamemoderun mangohud %command%
   hidden: Right Shift+F12 shows it, and Left Shift+F1 cycles the cap.
 - 32-bit games need `lib32-gamemode` and `lib32-mangohud`, which are in the
   package lists.
-- **ProtonPlus** installs Proton-GE builds; choose one per game under
-  Properties → Compatibility.
-- **Heroic** runs Epic and GOG games, on GE-Proton through umu, so no system
-  Wine is needed. Turn on GameMode and MangoHud in each game's settings, the
-  same as the launch options above. Its games get Proton's window class too
-  (`steam_app_0`), so the rules below treat them like Steam's.
+- **Proton:** Steam's own Proton Experimental runs everything here. For a game it
+  can't run, or whose videos don't play, **ProtonPlus** installs Proton-GE builds;
+  choose one under the game's Properties → Compatibility.
+- **Heroic** runs Epic and GOG games, on GE-Proton through umu. Its Wine Manager
+  installs and updates GE-Proton; choose it once under Settings → Game Defaults,
+  where a Wine from the system comes first if there is one, and turn on GameMode
+  and MangoHud there too, the same as the launch options above. Its games get
+  Proton's window class (`steam_app_0`), so the rules below treat them like
+  Steam's.
 
 Fullscreen games skip vsync and keep the screen awake; see
 [hypr/README.md](hypr/README.md#games).

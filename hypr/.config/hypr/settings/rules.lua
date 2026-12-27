@@ -118,7 +118,7 @@ hl.window_rule({ match = { class = "Alacritty" }, opacity = "1.0 0.92" })
 
 -- ── Games and idle ───────────────────────────────────────────────────
 -- The same pattern as `_gameClass` in quickshell/services/GameMode.qml (hypr/README.md).
-local games = "^(steam_app_[0-9]+|gamescope)$"
+local games = "^(steam_app_.+|gamescope|ck3|.+[.]exe)$"
 
 -- Fullscreen video and games keep the screen awake even when paused; the apps only ask while playing.
 -- chrome-*-Default are the web apps (desktop/.local/share/applications/web-*.desktop).
