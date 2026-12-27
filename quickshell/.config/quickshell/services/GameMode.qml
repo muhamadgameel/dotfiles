@@ -30,6 +30,7 @@ import "../services" as Services
 *   so they are the one thing this shell would put in front of one.
 * - The power profile goes to the one picked for games, and comes back on exit - unless
 *   it was changed by hand in between, in which case the hand-picked one stays.
+* - The app the game's window belongs to gets ten times the share of a busy processor.
 * - With gameCooling on, a hot GPU gets a lower frame cap until it has cooled.
 *
 * It also writes MangoHud's settings, which hold the frame cap and the overlay.
@@ -150,6 +151,38 @@ Singleton {
         PowerProfiles.profile = _profileBefore;
       _profileBefore = -1;
     }
+  }
+
+  // === Share of the Processor ===
+
+  // The kernel shares the processor out between apps, each in a group of its own, so a nice
+  // value counts only inside the game's. Steam's games have a group each, which goes with
+  // them; Heroic's are in its own, which gets its old share back.
+  property string _favoured: ""
+  onGameWindowChanged: _windowSettles.restart()
+
+  // hyprctl does not list a window in its first moment, and launchers come and go.
+  Timer {
+    id: _windowSettles
+    interval: 1000
+    onTriggered: _favour.running = root.gameWindow !== null || root._favoured !== ""
+  }
+
+  Core.Command {
+    id: _favour
+    tag: "GameMode"
+
+    command: ["sh", "-c", `
+      weigh() { systemctl --user set-property --runtime "$1" CPUWeight="$2"; }
+      if [ -z "$1" ]; then
+        ! systemctl --user -q is-active "$2" || weigh "$2" ""
+        exit
+      fi
+      pid=$(hyprctl -j clients | jq --arg window "0x$1" '.[] | select(.address == $window).pid')
+      group=$(sed -n 's|.*/app.slice/\\([^/]*\\).*|\\1|p' "/proc/$pid/cgroup")
+      [ -z "$group" ] || { weigh "$group" 1000 && echo "$group"; }`, "favour", root.gameWindow?.address ?? "", root._favoured]
+
+    onDone: (code, out) => root._favoured = out.trim()
   }
 
   // A reload keeps both; a restart starts with game mode off.

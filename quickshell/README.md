@@ -313,8 +313,9 @@ the second click.
 
 The panel's other page is Game, which it opens on while a game runs, in front or
 not: one that was started with `gamemoderun`, or whose window has the class of a
-Proton game.
-`services/GameMode.qml` does what is picked there: the power mode a game gets,
+game. The app that window belongs to gets ten times the usual share of a busy
+processor until it closes. `services/GameMode.qml` does what is picked there:
+the power mode a game gets,
 whether pop-ups wait, the frame cap, the overlay in the game, and slowing down
 at three degrees under the driver's own limit, which holds 60 frames a second
 (40 under a cap of 60) until the GPU is six degrees cooler. The last three go
