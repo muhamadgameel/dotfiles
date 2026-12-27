@@ -268,6 +268,11 @@ gamemoderun mangohud %command%
 - **Proton:** Steam's own Proton Experimental runs everything here. For a game it
   can't run, or whose videos don't play, **ProtonPlus** installs Proton-GE builds;
   choose one under the game's Properties → Compatibility.
+- **NTSYNC and Wayland** need no setting. Proton Experimental and GE-Proton use
+  the kernel's NTSYNC by themselves. Games draw through XWayland, and native
+  Wayland was no faster at normal frame rates. Only GE-Proton has it: to try it
+  on a game that misbehaves, put `PROTON_ENABLE_WAYLAND=1` before the launch
+  options above.
 - **Heroic** runs Epic and GOG games, on GE-Proton through umu. Its Wine Manager
   installs and updates GE-Proton; choose it once under Settings → Game Defaults,
   where a Wine from the system comes first if there is one, and turn on GameMode
