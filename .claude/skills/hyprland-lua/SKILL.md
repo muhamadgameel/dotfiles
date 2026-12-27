@@ -100,12 +100,13 @@ hyprctl eval "hl.dispatch(hl.dsp.window.close({ window = 'address:0x…' }))"
 hyprctl eval 'hl.monitor({ output = "hprobe", mode = "2560x1600@60", position = "20000x0", scale = 4 / 3 })'
 hyprctl output create headless hprobe
 # … send windows to its workspace, capture with `grim -o hprobe out.png` …
-hyprctl output remove hprobe && hyprctl reload
+hyprctl output remove hprobe && hyprctl reload; rm -f ~/.cache/awww/*/hprobe
 ```
 
 The live shell draws a bar on it, and it takes the first free workspace number while it
-exists. `Hyprland --verify-config -c <file>` checks a whole config without starting it,
-with `XDG_RUNTIME_DIR` set to a scratch directory.
+exists. Without the `rm`, awww-daemon draws its last wallpaper there the next time and never
+frees it, 33 MB each time. `Hyprland --verify-config -c <file>` checks a whole config
+without starting it, with `XDG_RUNTIME_DIR` set to a scratch directory.
 
 **A pointer and a keyboard nobody owns.** slurp, drag and drop, hovering a real window and
 pressing a bind need them, and the owner has only one of each. `scripts/nested` starts a

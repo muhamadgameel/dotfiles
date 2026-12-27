@@ -15,7 +15,7 @@ window. Nothing in it reaches the owner's session.
 
 `nested <out.png> <command>` starts one program in it and takes a picture after two seconds.
 """
-import array, ctypes, os, re, shutil, signal, socket, struct, subprocess, sys, time
+import array, ctypes, glob, os, re, shutil, signal, socket, struct, subprocess, sys, time
 
 OUT, SIZE = "hnested", (1920, 1155)
 
@@ -94,6 +94,8 @@ class Nested:
         open(f"{self.dir}/bus.conf", "w").write('<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd"><busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>')
         open(f"{self.dir}/hyprland.lua", "w").write('hl.monitor({ output = "", mode = "preferred", position = "0x0", scale = 1 })\nhl.config({ misc = { disable_hyprland_logo = true, disable_splash_rendering = true, background_color = "0xff8a7f95" }, animations = { enabled = false }, xwayland = { enabled = false }, ecosystem = { no_update_news = true, no_donation_nag = true } })\nhl.layer_rule({ match = { namespace = "^(selection|quickshell-.*)$" }, no_anim = true })\n')
         try:
+            # awww-daemon draws a returning screen's last picture and never frees it: 33 MB each time.
+            for f in glob.glob(os.path.expanduser(f"~/.cache/awww/*/{OUT}")): os.remove(f)
             sh(f"""hyprctl eval 'hl.monitor({{ output = "{OUT}", mode = "2560x1600@{self.RATE}", position = "20000x0", scale = 4 / 3 }})'; hyprctl output create headless {OUT}"""); time.sleep(0.8)
             space = sh(f"hyprctl monitors -j | jq -r '.[] | select(.name == \"{OUT}\").activeWorkspace.id'")
             if not space or sh(f"""hyprctl eval 'hl.window_rule({{ match = {{ class = "^aquamarine$" }}, workspace = "{space} silent", no_focus = true, no_initial_focus = true }})'""") != "ok": raise SystemExit("nested: no hidden screen for it")

@@ -180,6 +180,21 @@ Singleton {
     repeat: true
     running: root.shuffling
     onRunningChanged: root.nextAt = running ? Date.now() + interval : 0
-    onTriggered: root.next()
+    onTriggered: _locked.running = true
+  }
+
+  // Not behind the lock screen: awww waits for the screen to be drawn again, and looks a
+  // hundred times a second until it is.
+  Core.Command {
+    id: _locked
+
+    command: ["pidof", "-q", "hyprlock"]
+
+    onDone: code => {
+      if (code === 0)
+        root.nextAt = Date.now() + _hour.interval;
+      else
+        root.next();
+    }
   }
 }

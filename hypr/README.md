@@ -39,11 +39,11 @@ systemd user units.
 ## Environment
 
 Every session variable lives in
-[`~/.config/uwsm/env`](../uwsm/.config/uwsm/env): PATH, the default apps, the
-cursor and the toolkit settings. uwsm sources it before the compositor starts,
-so the variables reach the systemd and D-Bus activation environment, where
-apps started by a portal or by D-Bus see them. `hl.env()` would only reach
-processes Hyprland starts itself, so the config doesn't use it.
+[`~/.config/uwsm/env`](../uwsm/.config/uwsm/env): PATH, the default apps and the
+cursor. uwsm sources it before the compositor starts, so the variables reach
+the systemd and D-Bus activation environment, where apps started by a portal or
+by D-Bus see them. `hl.env()` would only reach processes Hyprland starts
+itself, so the config doesn't use it.
 
 ## Services
 
@@ -362,12 +362,11 @@ through `point()` in `settings/input.lua`. Their defaults are in
 ## Wallpapers
 
 awww draws the wallpaper and the shell chooses it from `~/Pictures/Wallpapers`:
-a new one every hour, until you pick one in the Wallpaper panel or choose
-"Keep this one" there. "Change every hour" starts the hourly changes again
-from the one on screen, and "Next" shows another at once. Each
-change uses the transition set on the Look tab of the Settings panel, a
-one-second fade by default, and at login awww shows the last image again
-before the shell is up.
+a new one every hour, except behind the lock screen, until you pick one under
+Wallpaper in Settings or choose "Keep this one" there. "Change every hour"
+starts the hourly changes again from the one on screen, and "Next" shows another
+at once. Each change uses the transition set there, a one-second fade by
+default, and at login awww shows the last image again before the shell is up.
 
 `awww query` says what is on the screen. `qs ipc call wallpaper set <path>`
 pins one, and `qs ipc call wallpaper shuffle` does what "Change every hour"
