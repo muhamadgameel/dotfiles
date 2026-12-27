@@ -147,9 +147,11 @@ never put one in the repo, which is public.
 - Never record or capture the owner's screen to test this. Draw a block of your own on a
   headless output and use a region inside it. NVENC refuses a very small region: 64x64
   fails, 360x200 works.
-- A real screen share with no picker and no frame copied: inside `dbus-run-session`, start
-  a second `/usr/lib/xdg-desktop-portal-hyprland` with a stand-in `hyprland-share-picker`
-  first on PATH that prints `[SELECTION]/screen:<monitor>`, then ask it for a stream:
+- A real screen share with no picker and no frame copied: in the hyprland-lua skill's
+  `nested`, with a `pipewire` of its own (above; on the owner's, their shell holds their
+  pop-ups back), start `/usr/lib/xdg-desktop-portal-hyprland` with a stand-in
+  `hyprland-share-picker` first on PATH that prints `[SELECTION]/screen:<monitor>`, then
+  ask it for a stream:
 
   ```bash
   o=/org/freedesktop/portal/desktop

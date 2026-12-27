@@ -22,7 +22,7 @@ BarButton {
     let state = root.unreadCount === 0 ? "No new notifications" : `${root.unreadCount} new ${root.unreadCount === 1 ? "notification" : "notifications"}`;
     if (service.doNotDisturb) {
       if (service.quietChoice === "off")
-        state = "Quiet while a game runs";
+        state = `Quiet while ${service.quietWhile}`;
       else
         state = service.quietUntil > 0 ? `Quiet until ${service.quietUntilText}` : "Do Not Disturb is on";
     }

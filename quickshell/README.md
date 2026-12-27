@@ -196,7 +196,9 @@ sender's photo; removing the card, with its x, a right click or Delete, closes
 it. One without actions is closed when its pop-up leaves. A reload keeps the
 list but not the open notifications, and a restart empties it. Do Not Disturb
 can end by itself, after an hour or at 07:00; `doNotDisturbUntil` in
-`settings.json` holds the end.
+`settings.json` holds the end. While an app shares the screen or a window, or a
+game runs, only urgent pop-ups show, as under Do Not Disturb, and a share puts
+away the ones already there.
 
 The pop-ups are the same cards (`components/NotificationCard.qml`). The ring
 around an icon runs down with the time its card has left, and both stand still

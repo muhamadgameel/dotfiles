@@ -78,7 +78,7 @@ Components.Page {
       return root._fresh.length > 0 ? `${root._urgent.length} urgent, ${root._fresh.length} new` : `${root._urgent.length} urgent`;
     if (root._quiet) {
       if (Services.Notification.quietChoice === "off")
-        return "Quiet while a game runs";
+        return `Quiet while ${Services.Notification.quietWhile}`;
       return Services.Notification.quietUntil > 0 ? `Quiet until ${Services.Notification.quietUntilText}` : "Do Not Disturb is on";
     }
     if (root._fresh.length > 0)

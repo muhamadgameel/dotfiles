@@ -96,8 +96,8 @@ Components.Page {
       icon: Services.Notification.doNotDisturb ? "bell-off" : "bell"
       Layout.columnSpan: Services.NightLight.available ? 1 : 2
       label: "Do Not Disturb"
-      // Says so when game mode, not the setting, is what is holding popups.
-      subtitle: !Services.Notification.doNotDisturb ? "Off" : !Config.Config.doNotDisturb ? "Game mode" : Services.Notification.quietUntil > 0 ? `Until ${Services.Notification.quietUntilText}` : "Critical only"
+      // Says so when a shared screen or game mode, not the setting, is what is holding popups.
+      subtitle: !Services.Notification.doNotDisturb ? "Off" : !Config.Config.doNotDisturb ? (Services.Privacy.screenShared ? "Screen shared" : "Game mode") : Services.Notification.quietUntil > 0 ? `Until ${Services.Notification.quietUntilText}` : "Critical only"
       active: Services.Notification.doNotDisturb
 
       // No chevron: the label needs the room, and the bar's bell already opens

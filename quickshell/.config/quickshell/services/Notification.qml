@@ -24,9 +24,19 @@ Singleton {
   readonly property int maxActive: 20
 
   // === State ===
-  // The saved setting, or game mode holding popups back. Game mode never writes
-  // the setting, so turning it off leaves your own choice exactly as it was.
-  readonly property bool doNotDisturb: Config.Config.doNotDisturb || (Services.GameMode.active && Config.Config.gameHoldPopups)
+  // The saved setting, or what holds pop-ups back for now: a shared screen, where everyone
+  // in the call would read them, or game mode. Neither writes the setting, so your own
+  // choice is as it was when they end.
+  readonly property bool doNotDisturb: Config.Config.doNotDisturb || root.quietWhile !== ""
+  readonly property string quietWhile: Services.Privacy.screenShared ? "the screen is shared" : Services.GameMode.active && Config.Config.gameHoldPopups ? "a game runs" : ""
+
+  // A pop-up that is already there when a share starts would be in it.
+  readonly property bool _shared: Services.Privacy.screenShared
+  on_SharedChanged: {
+    if (root._shared)
+      root.popups = root.popups.filter(row => row.urgent);
+  }
+
   readonly property int unreadCount: root._panelOpen ? 0 : root.history.filter(row => row.time > root.seenAt).length
 
   // When the saved Do Not Disturb ends by itself, in ms since the epoch; 0 while
@@ -35,7 +45,7 @@ Singleton {
   readonly property string quietUntilText: root.quietUntil > 0 ? Services.Time.clock(root.quietUntil) : ""
   readonly property int morningHour: 7
 
-  // "off", "hour", "morning" or "on": the saved choice, whatever game mode adds.
+  // "off", "hour", "morning" or "on": the saved choice, whatever `quietWhile` adds.
   readonly property string quietChoice: {
     if (!Config.Config.doNotDisturb)
       return "off";
