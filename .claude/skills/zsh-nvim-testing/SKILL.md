@@ -64,8 +64,9 @@ paint of a file, not `zsh -i -c exit`. One script times them, HEAD against the w
   `git status` took 48 ms one day and 97 the next.
 - For anything else, do the same by hand: old, new, old, new, 20 times, with an old-against-old
   control.
-- `ZSH_PROFILE=1 zsh -i -c exit` prints zprof. `starship timings` names the slow module; run
-  it in a repository of the kind that module is for.
+- `ZSH_PROFILE=1 zsh -i -c exit` prints zprof, with `late.zsh` in it, which a prompt does not
+  wait for. `starship timings` names the slow module; run it in a repository of the kind that
+  module is for.
 - `hyperfine` is not needed: `$EPOCHREALTIME` after `zmodload zsh/datetime` is exact.
 - Git runs in every prompt. Time `git status` in this repo with one setting overridden,
   `git -c status.submoduleSummary=false status`, before blaming the prompt.

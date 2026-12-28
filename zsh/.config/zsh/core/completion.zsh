@@ -137,7 +137,7 @@ zstyle ':completion::complete:*' cache-path "$ZSH_CACHE_DIR"
 zstyle ':completion:*' rehash true
 
 # ===== fzf-tab
-# Only consulted when the plugin is loaded (init.zsh sources it after compinit).
+# Only consulted when the plugin is loaded (late.zsh sources it after compinit).
 zstyle ':fzf-tab:*' use-fzf-default-opts yes
 zstyle ':fzf-tab:*' switch-group '<' '>'
 zstyle ':fzf-tab:complete:*' fzf-min-height 15

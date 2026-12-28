@@ -1,7 +1,7 @@
 # Inspired by Zap: https://github.com/zap-zsh/zap
 #
 # NOTE: deliberately no `emulate`/`setopt` at file scope. This file is sourced
-# from init.zsh outside any function, so `emulate -L zsh` would not restore on
+# from late.zsh, not run as a function, so `emulate -L zsh` would not restore on
 # return -- it would reset the options settings.zsh had just set, and leak
 # nullglob shell-wide. The globs below need neither: parenthesised alternation
 # is core zsh globbing, and `(N)` is a per-glob nullglob qualifier.
@@ -88,6 +88,7 @@ Plug() {
   local dir=$ZPM_PLUGIN_DIR/$key
 
   if [[ ! -d $dir ]]; then
+    zle && zle -I # below the prompt, which is drawn again after it
     print -P "%F{yellow}🔌 Zpm is installing $key...%f"
     local url=https://github.com/$spec.git
     if git clone --depth 1 $url "$dir" &>/dev/null; then

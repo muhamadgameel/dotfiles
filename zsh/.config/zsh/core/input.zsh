@@ -91,9 +91,14 @@ function bindkey-seq {
   done
 }
 
-# Enables terminal application mode
+# Enables terminal application mode, and loads what the first prompt did not wait for
+# (init.zsh sets _late).
 function zle-line-init() {
   (( ${+terminfo[smkx]} )) && echoti smkx
+  if (( ${+_late} )); then
+    source $_late
+    unset _late
+  fi
 }
 zle -N zle-line-init
 

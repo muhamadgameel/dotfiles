@@ -2,8 +2,8 @@
 
 Interactive zsh with a small plugin manager (zpm), cached tool start-up and the
 starship prompt. Everything lives in `~/.config/zsh` except `~/.zshenv`. With
-warm caches a new shell starts in 30 to 60 ms: about 30 on the performance
-power profile, up to 60 on balanced.
+warm caches the first prompt shows after about 20 ms on the balanced power
+profile, and the plugins are there 40 ms later.
 
 ## Startup order
 
@@ -12,8 +12,9 @@ power profile, up to 60 on balanced.
    there.
 2. **`.zshrc`** runs for interactive shells. It sets up the profiling hook and
    the config and cache paths, then sources `init.zsh`.
-3. **`init.zsh`** adds `completions/` and `functions/` to `fpath`, autoloads the
-   functions, and sources the `core/` files in this order:
+3. **`init.zsh`** loads what the first prompt needs. It adds `completions/` and
+   `functions/` to `fpath`, autoloads the functions, and sources these `core/`
+   files in this order:
 
    | File | Holds |
    |---|---|
@@ -22,18 +23,28 @@ power profile, up to 60 on balanced.
    | `core/input.zsh` | Key bindings, with sequences for both terminal key modes. |
    | `core/env.zsh` | PATH, an `EDITOR` fallback for the console and SSH, the man pager (bat), `GPG_TTY`, the Android SDK and fnm. |
    | `core/aliases.zsh` | Aliases and `sys-update` for each OS. Some depend on a command being installed, so PATH is complete first. `cp` and `mv` ask before overwriting a file, and `rm` asks once before deleting more than three files or a folder; `-f` skips the question, so `rm -rf` never asks. |
-   | `core/fzf.zsh` | fzf defaults, previews and key bindings. Its colours are the desktop theme's, from a file quickshell writes; without that file, fzf's own. |
 
-   Then it loads zpm and the plugins. The order there matters:
-   zsh-completions adds to `fpath`, so it loads before `core/completion.zsh`
-   runs compinit; zoxide and fzf-tab need compinit, zoxide to register its
-   `cd` completion; fast-syntax-highlighting wraps every widget, so it loads
-   last. starship comes at the very end, with its empty
-   right prompt removed: rendering it cost about 5 ms per prompt for nothing.
+   starship comes last, with its empty right prompt removed: rendering it cost
+   about 5 ms per prompt for nothing. Once a line is entered, its prompt shrinks
+   to the prompt character, red after a failed command, so the scrollback is
+   commands and their output. The folder, the branch and a command's duration
+   show only on the current prompt.
+4. **`late.zsh`** loads the rest, as soon as the first prompt shows and before
+   any key is read: `zle-line-init` in `core/input.zsh` sources it once. Keys
+   typed earlier wait for it, so Tab, history and `cd` work on the first line
+   too. The order matters: `core/fzf.zsh` (fzf defaults, previews and key
+   bindings, in the desktop theme's colours from a file quickshell writes), then
+   zpm and the plugins. zsh-completions adds to `fpath`, so it loads before
+   `core/completion.zsh` runs compinit; zoxide and fzf-tab need compinit, zoxide
+   to register its `cd` completion; fast-syntax-highlighting wraps every widget,
+   so it loads last.
 
-   Once a line is entered, its prompt shrinks to the prompt character, red
-   after a failed command, so the scrollback is commands and their output. The
-   folder, the branch and a command's duration show only on the current prompt.
+   `init.zsh` sources it at once where there is no prompt to wait for (`zsh -i
+   -c`, commands from a pipe) and on a new machine, where the plugins are still
+   to be cloned.
+
+   So what goes in `init.zsh` is paid for before every first prompt: put a new
+   plugin or tool in `late.zsh`.
 
 `completions/` holds zpm's completion. A `functions/` directory next to it is
 autoloaded when it exists: one file per function, named after the function.
@@ -41,7 +52,7 @@ autoloaded when it exists: one file per function, named after the function.
 ## Plugins (zpm)
 
 `zpm.zsh` is a small plugin manager in the style of Zap. Each `Plug "owner/repo"`
-line in `init.zsh` clones that GitHub repository into
+line in `late.zsh` clones that GitHub repository into
 `~/.local/share/zpm/plugins` on first use and sources it.
 
 | Command | Does |

@@ -193,8 +193,9 @@ loads a panel only while it is open.
   `setup/system/usr/local/share/wayland-sessions/hyprland.desktop`, so that
   file must keep its `Exec` line.
 
-**zsh** runs `.zshenv`, `.zshrc`, then `init.zsh`, which sources `core/*.zsh`
-and the zpm plugins in an order that matters
+**zsh** runs `.zshenv`, `.zshrc`, then `init.zsh` for what the first prompt
+needs, and `late.zsh` with completion and the zpm plugins once that prompt shows,
+both in an order that matters
 ([zsh/README.md](zsh/README.md#startup-order)). **Neovim** is `init.lua`,
 `lua/core/` and one lazy.nvim spec per file in `lua/plugins/`, lazy by
 default. `lua/plugins/lsp.lua` lists the language servers, and each one's

@@ -1,6 +1,6 @@
 # fzf configuration.
 #
-# Sourced from init.zsh. Everything here is guarded so the file is inert when
+# Sourced from late.zsh. Everything here is guarded so the file is inert when
 # fzf is not installed.
 
 (( $+commands[fzf] )) || return 0
