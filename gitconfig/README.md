@@ -47,13 +47,18 @@ from.
   (`core.fsmonitor`) stays off: killed at shutdown, it leaves its socket behind,
   and git waits a second on that before it starts a new one. starship gives git
   half a second, so the watcher never starts and every prompt stalls.
+- git refuses to work in a bare repository that it merely finds itself in
+  (`safe.bareRepository`): a cloned project can hide one in a folder, and its
+  config would run a command at the first `git status` there. In a bare
+  repository of your own, name it: `git --git-dir=. log`.
 - Branch lists sort by last commit, tag lists by version.
 - `attributes` puts function names in diff hunk headers for C, Go, Python,
   Rust, Kotlin, TypeScript, Lua, QML and more, and collapses lockfiles and
   `go.sum` in diffs. Shell files keep git's default: its bash driver doesn't
   recognise function names with a hyphen, which the zsh config uses.
-- `ignore` covers OS and editor clutter, local environment files, caches and
-  logs, and scratch files (`scratch/`, `*.local`). A ctags `tags` file is
+- `ignore` covers OS and editor clutter, `.env` and other local environment
+  files (`git add -f` commits one all the same), caches and logs, and scratch
+  files (`scratch/`, `*.local`). A ctags `tags` file is
   ignored only at a repo's root, so a folder named `tags` is not.
 
 ## Aliases

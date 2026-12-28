@@ -190,6 +190,11 @@
   # Check objects on fetch and on receive.
   fsckobjects = true
 
+[safe]
+  # A repository hidden in a folder of a cloned project could run its own commands at a
+  # mere `git status` there. In a bare repository of your own: git --git-dir=. <command>
+  bareRepository = explicit
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Convenience
 # ─────────────────────────────────────────────────────────────────────────────

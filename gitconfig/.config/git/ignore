@@ -37,6 +37,8 @@ Desktop.ini
 # ── Direnv / local env ───────────────────────────────────────────────────────
 .direnv/
 .envrc.local
+# Usually holds secrets. To commit one all the same: git add -f .env
+.env
 
 # ── Build & dependency noise that is universally unwanted ────────────────────
 .cache/
