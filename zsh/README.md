@@ -18,7 +18,7 @@ profile, and the plugins are there 40 ms later.
 
    | File | Holds |
    |---|---|
-   | `core/settings.zsh` | Shell options, history, which is kept in `~/.local/state/zsh/history`, and the terminal's window title: the folder at a prompt, the command while one runs. A command typed after a space stays out of both. Under Hyprland, a command that ran for 30 seconds or more sends a notification when it ends while another window has the focus; not inside tmux. |
+   | `core/settings.zsh` | Shell options, history, which is kept in `~/.local/state/zsh/history`, and the terminal's window title: the folder at a prompt, the command while one runs. A command typed after a space stays out of both, and so does one with a password, a token or a key in it (see [History](#history)). Under Hyprland, a command that ran for 30 seconds or more sends a notification when it ends while another window has the focus; not inside tmux. |
    | `core/cache.zsh` | `cached-eval` (see [Cached start-up](#cached-start-up)). |
    | `core/input.zsh` | Key bindings, with sequences for both terminal key modes. |
    | `core/env.zsh` | PATH, an `EDITOR` fallback for the console and SSH, the man pager (bat), `GPG_TTY`, the Android SDK and fnm. |
@@ -48,6 +48,18 @@ profile, and the plugins are there 40 ms later.
 
 `completions/` holds zpm's completion. A `functions/` directory next to it is
 autoloaded when it exists: one file per function, named after the function.
+
+## History
+
+All terminals share one history. Two kinds of lines stay in the terminal they were
+typed in, where Up still finds them, and never reach the file: one that holds a
+password, a token or a key, and one whose command does not exist, so that a typo
+is not suggested later. `_history_filter` in `core/settings.zsh` decides, by names
+(`API_TOKEN=…`, `--password …`), by places (`https://user:password@host`,
+`curl -u`, an `Authorization` header) and by the form of the usual services' keys.
+It cannot know a secret that looks like any other word: type a space first, and
+the line is kept nowhere. A value that comes from a variable or a command, such as
+`TOKEN=$(gh auth token)`, is no secret, and the line is saved.
 
 ## Plugins (zpm)
 
@@ -105,6 +117,7 @@ Emacs mode. On top of zsh's defaults:
 | Alt+Q | Park the current line, run another command, then get it back. |
 | Alt+M | Repeat the previous word. |
 | Alt+E | Expand the command name to its full path. |
+| Alt+S | Put `sudo` before the line, or before the last command when the line is empty. Again takes it out. |
 | Alt+K | Delete to the start of the line. |
 | Ctrl+Left / Ctrl+Right | Move by word. |
 | Space | Expand history references such as `!!` and `!$`. |

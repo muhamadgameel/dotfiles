@@ -135,6 +135,18 @@ function cd-back() {
 }
 zle -N cd-back
 
+# Put sudo before the line, or before the last one when nothing is typed. Again takes it out.
+function sudo-line() {
+  [[ -n $BUFFER ]] || zle up-history
+  if [[ $BUFFER == 'sudo '* ]]; then
+    BUFFER[1,5]=''
+  else
+    BUFFER="sudo $BUFFER"
+  fi
+  CURSOR=$#BUFFER
+}
+zle -N sudo-line
+
 # Unbound keys insert a tilde, disable them
 function _zle-noop { : }
 zle -N _zle-noop
@@ -203,6 +215,11 @@ zle -N _zle-noop
 
   # Bind Shift + Tab to go to the previous menu item.
   bindkey-seq reverse-menu-complete "$key_info[BackTab]"
+
+  # sudo before the line, or out of it again.
+  for key in $key_info[Escape]{S,s}; do
+    bindkey -M emacs "$key" sudo-line
+  done
 
   # Expand command name to full path.
   for key in $key_info[Escape]{E,e}; do

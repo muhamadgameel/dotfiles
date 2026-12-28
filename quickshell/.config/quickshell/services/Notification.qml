@@ -214,6 +214,9 @@ Singleton {
       root.popups = [row, ...root.popups].slice(0, root.maxActive);
     if (Services.Reminders.isReminder(row))
       Services.Reminders.ring();
+    // From zsh, when a long command ends.
+    if (shown && n.appName === "Terminal")
+      Services.Sounds.play("complete");
   }
 
   function _keepOpen(n, id) {

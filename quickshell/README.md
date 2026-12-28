@@ -294,10 +294,11 @@ would cover it.
 At 15% on battery a message says so, with three beeps, and once until the charger
 is back (`services/Battery.qml`). `services/Sounds.qml` plays the sounds of
 sound-theme-freedesktop for what else happens: a picture taken, the charger in or
-out, a Bluetooth or USB device that comes or goes, and the login. In that theme
-the charger and a device sound the same. Do Not Disturb and a screen recording
-silence them, and Settings has a switch for them; a due reminder and the low
-battery always sound.
+out, a Bluetooth or USB device that comes or goes, the login, and the end of a
+long command in a terminal, whose message zsh sends. In that theme the charger
+and a device sound the same. Do Not Disturb and a screen recording silence them,
+and Settings has a switch for them; a due reminder and the low battery always
+sound.
 
 The System panel says how the machine is doing in a sentence, over one figure
 per resource and the last two minutes of them on a chart; the pointer on the
