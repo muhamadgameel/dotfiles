@@ -16,7 +16,8 @@ import "widgets" as Widgets
 * with what to do with it. A reminder that went off has it
 * until you are done with it, and a recording for as long as it lasts; both keep the time
 * at their end. Beside it wait, as dots, the next reminder with the time left, and the
-* player. With the pointer on the player, the island opens up around it to show the track.
+* player. With the pointer on the player, and for a moment when the song changes, the
+* island opens up around it to show the track.
 *
 * Nothing in it moves by itself: an animation that runs as long as the music redraws the
 * bar at the screen's full rate.
@@ -27,7 +28,7 @@ Item {
   signal panelRequested(string panelId)
 
   readonly property string lasting: Services.Reminders.due.length > 0 ? "reminder" : Services.Recorder.recording ? "recording" : "clock"
-  readonly property string showing: Services.OSD.showing ? "level" : Services.Screenshot.news !== "" ? "shot" : root.peeking && Services.Media.hasPlayer ? "music" : root.lasting
+  readonly property string showing: Services.OSD.showing ? "level" : Services.Screenshot.news !== "" ? "shot" : (root.peeking || root._songIsNews) && Services.Media.hasPlayer ? "music" : root.lasting
 
   // The island without its dots: this is what stands in the middle of the screen. What it
   // is wider than `rest` goes to both sides, so that the dots stay where they are.
@@ -68,10 +69,8 @@ Item {
   HoverHandler {
     id: over
 
-    onHoveredChanged: {
-      if (!over.hovered)
-        root.peeking = false;
-    }
+    // On its way to a song that is news: that stays then.
+    onHoveredChanged: root.peeking = over.hovered && root._songIsNews
   }
 
   // Not for a pointer on its way past.
@@ -79,6 +78,23 @@ Item {
     interval: 100
     running: media.containsMouse
     onTriggered: root.peeking = true
+  }
+
+  // === The next song, for a moment ===
+  readonly property bool _songIsNews: news.running && root.lasting === "clock" && Config.Config.barShowMedia
+
+  Timer {
+    id: news
+
+    interval: 4000
+  }
+
+  Connections {
+    target: Services.Media
+
+    function onSongStarted() {
+      news.restart();
+    }
   }
 
   width: Math.max(main.width, root._dotsEnd)

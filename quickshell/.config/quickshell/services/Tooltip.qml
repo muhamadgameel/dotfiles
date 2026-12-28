@@ -2,6 +2,9 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
+
+import "../services" as Services
 
 /**
 * Tooltip - shell-wide tooltip controller
@@ -11,6 +14,9 @@ import Quickshell
 * Logger its level. Building it here meant this service importing modules/popups
 * - a service reaching up into the view layer - so it is built where the OSD and
 * notification popups already are.
+*
+* A panel opens under the bar, where the bar's tooltips are. So opening one takes the
+* tooltip away, and the bar shows none while it is open.
 */
 Singleton {
   id: root
@@ -25,6 +31,9 @@ Singleton {
     if (!target || !text || !root.window)
       return;
 
+    if (Services.Panels.openPanel !== "" && target.QsWindow.window?.WlrLayershell.namespace === "quickshell-bar")
+      return;
+
     // Re-entering the same item (including while it is animating out) must not
     // restart the reveal.
     if (root._target === target)
@@ -32,6 +41,14 @@ Singleton {
 
     root._target = target;
     root.window.showFor(target, text, direction);
+  }
+
+  Connections {
+    target: Services.Panels
+
+    function onOpenPanelChanged() {
+      root.hide(root._target);
+    }
   }
 
   // Change the text of the tooltip `target` is showing. Anyone else's is left alone.

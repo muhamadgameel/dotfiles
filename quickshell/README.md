@@ -271,7 +271,9 @@ a level shows in a pop-up at the bottom.
 While a player is open, a round button beside it plays and pauses. With the
 pointer on it, the island opens up from its middle until it ends around that
 button, and shows the track in the clock's place, with previous and next where
-the player has them. It opens no panel: the player's place is the media panel.
+the player has them. It does so for four seconds when the next song starts too,
+unless a reminder or a recording has the island. It opens no panel: the player's
+place is the media panel.
 
 A reminder (SUPER+R) is a dot there too, with the minutes, hours or days left
 in a ring that runs down. Its tooltip names all that are waiting. When one is
@@ -286,7 +288,8 @@ are icons until they have news: a figure past 100% volume, "No internet",
 "Offline" or "Sign in", and the reading that crossed its warning level, such as
 "CPU 92%". Each tooltip opens with the sentence its panel's header shows
 (`verdict` in `services/Network.qml` and `services/SystemStats.qml`), then says
-what the other clicks do.
+what the other clicks do. While a panel is open the bar shows no tooltips: they
+would cover it.
 
 At 15% on battery a message says so, with three beeps, and once until the charger
 is back (`services/Battery.qml`). `services/Sounds.qml` plays the sounds of

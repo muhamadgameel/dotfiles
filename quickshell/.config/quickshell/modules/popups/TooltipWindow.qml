@@ -25,6 +25,9 @@ PopupWindow {
   visible: false
   color: Core.Theme.transparent
 
+  // Over what it belongs to, it would take the pointer from it and go again.
+  mask: Region {}
+
   readonly property int shadowRoom: Core.Style.elevationRoom(1)
 
   implicitWidth: content.implicitWidth + shadowRoom * 2
@@ -35,11 +38,12 @@ PopupWindow {
     gravity: root._edgeFor(root.direction)
     adjustment: PopupAdjustment.All
 
+    // Margins shrink the item's box: a gap around it is a negative one.
     margins {
-      left: Core.Style.spaceS - root.shadowRoom
-      right: Core.Style.spaceS - root.shadowRoom
-      top: Core.Style.spaceS - root.shadowRoom
-      bottom: Core.Style.spaceS - root.shadowRoom
+      left: root.shadowRoom - Core.Style.spaceS
+      right: root.shadowRoom - Core.Style.spaceS
+      top: root.shadowRoom - Core.Style.spaceS
+      bottom: root.shadowRoom - Core.Style.spaceS
     }
   }
 

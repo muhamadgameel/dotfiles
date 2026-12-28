@@ -46,6 +46,28 @@ Singleton {
     startOrder = order;
   }
 
+  // Another song than the last one started to play. Not for the first: it was just put on.
+  signal songStarted
+
+  property string _song: ""
+  readonly property string _playing: isPlaying ? trackTitle : ""
+
+  on_PlayingChanged: settle.restart()
+
+  // Players name a song in steps, by its file or its page first.
+  Timer {
+    id: settle
+
+    interval: 400
+    onTriggered: {
+      if (root._playing === "" || root._playing === root._song)
+        return;
+      if (root._song !== "")
+        root.songStarted();
+      root._song = root._playing;
+    }
+  }
+
   // === Track info ===
   readonly property bool isPlaying: active?.isPlaying ?? false
   readonly property string trackTitle: active?.trackTitle ?? ""

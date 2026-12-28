@@ -111,7 +111,10 @@ not from the code.
 ## A real panel, out of sight
 
 For the bar and the panels with made-up data, real clicks and drags included, use
-`scripts/shellrig`; its header has an example. For a panel over its real services:
+`scripts/shellrig`; its header has an example. It runs on default settings: when the owner
+sees something the rig does not, pass what their
+`~/.local/state/quickshell/settings.json` changes as `settings`, and keep the pointer
+moving by a pixel, as a hand does. For a panel over its real services:
 
 On a headless output (the hyprland-lua skill,
 "A screen nobody sees"), start the rig with `QSRIG_PLATFORM=wayland`, put a
