@@ -26,8 +26,13 @@ for src in ${sources[@]}; do
 done
 unset src sources
 
-# Load starship Prompt (cached; see core/cache.zsh)
-cached-eval starship starship init zsh
+# Load starship Prompt (cached; see core/cache.zsh). Its init runs starship once more, only
+# for the prompt of a line that goes on: a function under its path answers in its place.
+if (( $+commands[starship] )); then
+  function $commands[starship] { print -rn -- '%F{8}∙%f ' }
+  cached-eval starship starship init zsh
+  unfunction $commands[starship]
+fi
 
 # starship's init sets RPROMPT to a second `starship prompt --right` command
 # substitution, which zsh runs on every prompt. right_format is empty, so that
