@@ -130,6 +130,8 @@ fixing and 2 when the Qt 6 tools are missing.
 - `hypridle-times.conf`: when the screen dims and locks, for hypridle.
 - `alacritty-colors.toml`: the same colours for the terminal. `alacritty.toml`
   imports it, and open terminals recolour on a theme switch.
+- `tmux-colors.conf`: the same colours as tmux options. `tmux.conf` reads it, and
+  a running tmux is told to read it again at each switch.
 - `fzf-colors`: the same colours as fzf options. zsh points
   `FZF_DEFAULT_OPTS_FILE` at it, and fzf reads it each time it starts.
 - `theme-name`: the active theme's name. Neovim watches it and switches to

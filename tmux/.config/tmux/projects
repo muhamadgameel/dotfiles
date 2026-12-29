@@ -1,0 +1,24 @@
+#!/bin/sh
+# The open sessions and the projects, in fzf. Enter goes to the session, or makes one in the
+# project's folder.
+set=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell
+[ -r "$set/fzf-colors" ] && export FZF_DEFAULT_OPTS_FILE="$set/fzf-colors"
+root=$(jq -r '.projectsDirectory // empty' "$set/settings.json" 2>/dev/null)
+case $root in "~"*) root=$HOME${root#"~"} ;; esac
+root=${root:-$HOME/Projects}
+
+open=$(tmux list-sessions -F '#{session_name}' | grep -vx float)
+# The folders there, and the repositories in them, as in the launcher.
+pick=$({
+  printf '%s\n' "$open" | sed 's/^/● /'
+  cd -- "$root" 2>/dev/null && { fd --type directory --max-depth 1 && fd --threads 1 --hidden --max-depth 4 --prune '^\.git$' | sed 's|/\.git/*$||'; } |
+    sed 's|/$||; s/^/  /' | sort -u
+} | fzf --reverse --no-info --prompt '  ' --pointer '▌') || exit 0
+
+name=${pick#??}
+if [ "${pick%"$name"}" = '  ' ]; then
+  dir=$root/$name
+  name=$(printf '%s' "${name##*/}" | tr '.:' '__') # tmux takes neither in a name
+  tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -c "$dir"
+fi
+tmux switch-client -t "=$name"

@@ -8,7 +8,7 @@ import "../config" as Config
 import "../core" as Core
 
 /**
-* ThemeSync - carries the shell's theme to Hyprland, hyprlock, Alacritty, fzf and Neovim
+* ThemeSync - carries the shell's theme to Hyprland, hyprlock, Alacritty, tmux, fzf and Neovim
 *
 * The shell owns the palettes and which one is active. Hyprland's borders and
 * the lock screen kept their own hardcoded copies, so switching theme recoloured
@@ -19,6 +19,7 @@ import "../core" as Core
 *   hyprland-colors.lua     merged by settings/theme.lua at startup
 *   hypridle-times.conf     sourced by hypridle.conf, read when hypridle starts
 *   alacritty-colors.toml   for alacritty.toml to import; Alacritty reloads it live
+*   tmux-colors.conf        sourced by tmux.conf, and by a running tmux at each switch
 *   fzf-colors              fzf's FZF_DEFAULT_OPTS_FILE, set in zsh; read at every start
 *   theme-name              the theme's name; Neovim watches it and picks a colour scheme
 *
@@ -115,6 +116,18 @@ ${_ansi(8)}
 [bell]
 color = "${Core.Theme.accent}"
 `,
+      "tmux-colors.conf": `# Written by quickshell (services/ThemeSync.qml) from the active theme.
+set -g @accent "${Core.Theme.accent}"
+set -g @accentAlt "${Core.Theme.accentAlt}"
+set -g @warning "${Core.Theme.warning}"
+set -g @bar "${Core.Theme.bgDark}"
+set -g @surface "${Core.Theme.surface}"
+set -g @text "${Core.Theme.text}"
+set -g @muted "${Core.Theme.textMuted}"
+set -g @border "${Core.Theme.surfaceHover}"
+set -g @selection "${Core.Theme.selection}"
+set -g @shade "${Qt.darker(Core.Theme.bg, 1.15)}"
+`,
       "fzf-colors": `# Written by quickshell (services/ThemeSync.qml) from the active theme.
 --color=bg+:${Core.Theme.selection},fg+:${Core.Theme.text},hl:${Core.Theme.accent},hl+:${Core.Theme.accent},prompt:${Core.Theme.accent},pointer:${Core.Theme.accent},spinner:${Core.Theme.accent},info:${Core.Theme.textMuted},header:${Core.Theme.textMuted},border:${Core.Theme.overlayLight},marker:${Core.Theme.success},gutter:-1
 `,
@@ -134,6 +147,10 @@ color = "${Core.Theme.accent}"
       path: `${Config.Settings.directory}/${modelData}`
       blockLoading: true
       printErrors: false
+      onSaved: {
+        if (modelData === "tmux-colors.conf")
+          Quickshell.execDetached(["tmux", "source-file", path]);
+      }
     }
   }
 

@@ -155,7 +155,7 @@ loads a panel only while it is open.
 **Across packages.** A change to one side of these needs the other:
 
 - Theme colours: `services/ThemeSync.qml` writes `hyprland-colors.lua`,
-  `hyprlock-colors.conf`, `alacritty-colors.toml` and `fzf-colors` into
+  `hyprlock-colors.conf`, `alacritty-colors.toml`, `tmux-colors.conf` and `fzf-colors` into
   `~/.local/state/quickshell/`, and `settings/theme.lua`, `hyprlock.conf`,
   `alacritty.toml` and zsh's `core/fzf.zsh` read them. fzf won't start while its
   file is missing, so zsh names the file only when it exists. A theme switch

@@ -74,10 +74,16 @@ keymap('n', '[B', '<cmd>BufferLineMovePrev<cr>', { desc = 'Move buffer left' })
 ----------------------------------------------------------------------------------
 -- Windows
 ----------------------------------------------------------------------------------
-keymap('n', '<C-h>', '<C-w><C-h>', opts)
-keymap('n', '<C-l>', '<C-w><C-l>', opts)
-keymap('n', '<C-j>', '<C-w><C-j>', opts)
-keymap('n', '<C-k>', '<C-w><C-k>', opts)
+-- At Neovim's edge the same keys go on to the next tmux pane (tmux.conf has the other half).
+for key, to in pairs { h = { 'left', '-L' }, j = { 'bottom', '-D' }, k = { 'top', '-U' }, l = { 'right', '-R' } } do
+  keymap('n', '<C-' .. key .. '>', function()
+    local from = vim.fn.winnr()
+    vim.cmd.wincmd(key)
+    if vim.env.TMUX and vim.fn.winnr() == from then
+      vim.system { 'tmux', 'if', '-F', '#{pane_at_' .. to[1] .. '}', '', 'select-pane ' .. to[2] }
+    end
+  end, opts)
+end
 
 ----------------------------------------------------------------------------------
 -- Splits

@@ -113,7 +113,9 @@ paint of a file, not `zsh -i -c exit`. One script times them, HEAD against the w
 
 - **tmux:** a server of its own, `tmux -L probe -f tmux/.config/tmux/tmux.conf new -d`, read
   with `tmux -L probe show -g` and `capture-pane -p`, and ended with
-  `tmux -L probe kill-server`. Never a bare `kill-server`.
+  `tmux -L probe kill-server`. Never a bare `kill-server`. The floating terminal and the
+  project picker call plain `tmux`: to test those, give everything a `TMUX_TMPDIR` of its own
+  in place of `-L`.
 - **git:** build test repositories with
   `git -c commit.gpgsign=false -c tag.gpgsign=false`, or they are signed with the owner's
   key. A scratch `HOME` does not isolate gpg: it needs a `GNUPGHOME` that is not
