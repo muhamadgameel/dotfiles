@@ -38,7 +38,9 @@ still clears a pane that has none to its right. fzf, lazygit, Claude Code, less 
 man always get them. The other half is in Neovim's `lua/core/keymaps.lua`.
 
 The mouse works too: click a tab or a pane, drag a border, scroll back with the
-wheel. Selecting text copies it.
+wheel. Selecting text copies it. Ctrl+click opens a link, also one that goes on in the
+next line: web addresses, `file://` and `mailto:`, through `open-link`. Holding Shift
+gives the mouse to Alacritty, which underlines the link first.
 
 ## After a restart
 

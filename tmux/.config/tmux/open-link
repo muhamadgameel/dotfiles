@@ -1,0 +1,8 @@
+#!/bin/sh
+# Opens what tmux.conf put in @link, the text under a Ctrl+click. That text can be anyone's,
+# so it is read from the option and is never part of a command.
+link=$(tmux show -gv @link | grep -oE '((https?|file)://|mailto:).*' |
+  # Without a bracket that opened before the link, and the full stop of the sentence round it.
+  sed -E "s/^([^()]*(\([^()]*\)[^()]*)*)\).*/\1/; s/[].,:;!?*']+$//")
+open=$(command -v xdg-open || command -v open)
+"$open" "$link" >/dev/null 2>&1 &
