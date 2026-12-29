@@ -36,7 +36,7 @@ enables services.
 | `swappy` | swappy, saving edited screenshots next to the originals | |
 | `tealdeer` | `tldr`, which refreshes its examples by itself | |
 | `thunar` | Thunar's terminal action and its F4 shortcut, and Send with LocalSend | |
-| `tmux` | tmux, in the shell's theme and with Neovim's look and keys, a floating terminal and a project picker; [its keys](tmux/README.md) | yes |
+| `tmux` | tmux, in the shell's theme and with Neovim's look and keys, a floating terminal, a project picker and sessions that survive a restart; [its keys](tmux/README.md) | yes |
 | `uwsm` | The session environment | |
 | `zsh` | zsh and its plugins ([README](zsh/README.md)) | yes |
 

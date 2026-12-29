@@ -1,0 +1,42 @@
+#!/bin/sh
+# Keeps the open sessions over a restart, with the plugin tmux-resurrect. tmux.conf calls
+# `save` and `restore`. The plugin works in a folder in memory (@resurrect-dir), and only a
+# whole save is copied to the disk: a shutdown can end tmux in the middle of one.
+plugin=$HOME/.local/share/tmux-resurrect/scripts
+kept=${XDG_STATE_HOME:-$HOME/.local/state}/tmux/sessions
+[ -x "$plugin/save.sh" ] || exit 0
+work=$(tmux show -gqv @resurrect-dir)
+[ "$work" ] || exit 0 # tmux has ended
+
+umask 077
+mkdir -p "$work" "${kept%/*}"
+exec 9>"$work/lock"
+flock 9
+
+case $1 in
+  save)
+    # Of the command lines only those that restoring starts again are kept: the others can
+    # hold a password. A # in a folder's name is doubled, or tmux would run "#(command)" there.
+    again=$(tmux show -gqv @resurrect-default-processes | tr ' ' '|')
+    front=$(tmux list-sessions -f '#{!=:#S,float}' -F '#{session_last_attached} #S' | sort -n | sed -n '$s/^[^ ]* //p')
+    rm -f "$work/last" "$work"/tmux_resurrect_*
+    # When tmux has just ended, the plugin forgets its folder and makes one in the home.
+    XDG_DATA_HOME=$work "$plugin/save.sh" quiet
+    if awk -F '\t' -v OFS='\t' -v again="^:($again)( |\$)" -v front="$front" '
+      $1 == "state" { whole = 1; print $1, front, ""; next }
+      $2 ~ /#/ || $2 == "float" { next }
+      $1 == "pane" { pane[$2, $3]; $7 = "-"; gsub(/#/, "##", $8); if ($11 !~ again) $11 = ":" }
+      $1 == "window" { delete pane[$2, $3]; gsub(/#/, "##", $4); some = 1 }
+      { print }
+      END { for (left in pane) whole = 0; exit !(whole && some) }
+    ' "$work/last" >"$kept.new" 2>/dev/null; then mv "$kept.new" "$kept"; else rm "$kept.new"; fi
+    ;;
+  restore)
+    # Only the first tmux after a login, and not one that was open before this was set up.
+    mkdir "$work/restored" 2>/dev/null || exit 0
+    [ $(($(date +%s) - $(tmux display -p '#{start_time}'))) -lt 10 ] && [ -s "$kept" ] || exit 0
+    cp "$kept" "$work/last"
+    "$plugin/restore.sh"
+    tmux display -d 1500 "Your sessions are back"
+    ;;
+esac

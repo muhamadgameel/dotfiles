@@ -40,6 +40,20 @@ man always get them. The other half is in Neovim's `lua/core/keymaps.lua`.
 The mouse works too: click a tab or a pane, drag a border, scroll back with the
 wheel. Selecting text copies it.
 
+## After a restart
+
+The first tmux after a login brings back the sessions, tabs, splits and folders from
+before, 0.4 s after it opens. nvim, vim, man, less, tail, top, htop, btop and lazygit
+start again; anything else is a plain shell in its folder, and what was on the screen
+is gone. The list is `@resurrect-default-processes` in `tmux.conf`.
+
+`sessions` does this with [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect),
+which `./setup.sh install user` downloads on Linux; without it nothing is saved. It
+saves a minute after a change, and at once when the terminal closes, to
+`~/.local/state/tmux/sessions`. Delete that file to start empty after the next
+login. The command lines of other programs are never written there, since they can
+hold a password. The floating terminal is not saved.
+
 `projects` is the picker behind `s`. It lists what the desktop's launcher does: the
 folders in the projects folder from the desktop's settings, and the repositories in
 them.

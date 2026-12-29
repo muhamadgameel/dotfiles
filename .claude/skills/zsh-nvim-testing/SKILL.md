@@ -116,6 +116,8 @@ paint of a file, not `zsh -i -c exit`. One script times them, HEAD against the w
   `tmux -L probe kill-server`. Never a bare `kill-server`. The floating terminal and the
   project picker call plain `tmux`: to test those, give everything a `TMUX_TMPDIR` of its own
   in place of `-L`.
+  A server that lives a minute saves its sessions over the owner's, and the first client uses
+  up the restore of that login: set `XDG_STATE_HOME` and `XDG_RUNTIME_DIR` to scratch too.
 - **git:** build test repositories with
   `git -c commit.gpgsign=false -c tag.gpgsign=false`, or they are signed with the owner's
   key. A scratch `HOME` does not isolate gpg: it needs a `GNUPGHOME` that is not

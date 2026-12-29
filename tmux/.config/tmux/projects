@@ -18,7 +18,8 @@ pick=$({
 name=${pick#??}
 if [ "${pick%"$name"}" = '  ' ]; then
   dir=$root/$name
-  name=$(printf '%s' "${name##*/}" | tr '.:' '__') # tmux takes neither in a name
-  tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -c "$dir"
+  name=$(printf '%s' "${name##*/}" | tr '.:#' '___') # tmux takes none of them in a name
+  # A single # in the folder would start a format, and "#(command)" would run.
+  tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -c "$(printf '%s' "$dir" | sed 's/#/##/g')"
 fi
 tmux switch-client -t "=$name"

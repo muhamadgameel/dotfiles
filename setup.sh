@@ -331,6 +331,14 @@ rust_set() {
   rustup default >/dev/null 2>&1 || run rustup default stable
   run rustup component add rust-analyzer rust-src
 }
+# By commit: the last release goes back to the wrong tab, and the project has stood still since 2023.
+resurrect=$HOME/.local/share/tmux-resurrect
+resurrect_rev=cff343cf9e81983d3da0c8562b01616f12e8d548
+resurrect_ok() { [[ $(git -C "$resurrect" rev-parse HEAD 2>/dev/null) == "$resurrect_rev" ]]; }
+resurrect_get() {
+  [[ -d $resurrect ]] || run git clone -q https://github.com/tmux-plugins/tmux-resurrect.git "$resurrect"
+  run git -C "$resurrect" checkout -q "$resurrect_rev"
+}
 ext_missing() { comm -23 <(sort setup/packages/code-extensions.txt) <(code --list-extensions 2>/dev/null | sort); }
 ext_ok() { ! command -v code >/dev/null || [[ -z $(ext_missing) ]]; }
 ext_add() { for e in $(ext_missing); do run code --install-extension "$e"; done; }
@@ -432,7 +440,7 @@ lint_one() { # lint_one <label> <command...>
   fi
 }
 lint() {
-  local f sh=(setup.sh quickshell/.config/quickshell/{qs-fmt,services/scripts/*.sh} tmux/.config/tmux/projects setup/system/etc/NetworkManager/dispatcher.d/* setup/system/usr/local/bin/* .claude/skills/*/scripts/{qs*,fresh-install})
+  local f sh=(setup.sh quickshell/.config/quickshell/{qs-fmt,services/scripts/*.sh} tmux/.config/tmux/{projects,sessions} setup/system/etc/NetworkManager/dispatcher.d/* setup/system/usr/local/bin/* .claude/skills/*/scripts/{qs*,fresh-install})
   for f in shellcheck shfmt stylua zsh; do
     command -v $f >/dev/null || {
       printf '%s%s setup: lint needs %s%s\n' "$red" "$i_miss" "$f" "$reset" >&2
@@ -557,6 +565,7 @@ else
     item "a wallpaper in ~/Pictures/Wallpapers" walls_ok walls_seed
     item "rust toolchain with rust-analyzer and rust-src" rust_ok rust_set
     item "Code - OSS extensions" ext_ok ext_add
+    item "tmux-resurrect, for tmux sessions after a restart" resurrect_ok resurrect_get
     git_identity
     key=$(git config --get user.signingkey || true)
     [[ -z $key ]] || gpg --list-secret-keys "$key" >/dev/null 2>&1 ||
