@@ -49,27 +49,65 @@ return {
   config = function()
     require('nvim-treesitter').install(languages)
 
+    -- Compiling a language's queries takes up to 150 ms (TSX), once per session. So a file
+    -- shows first in the colours of Vim's own syntax files, and these follow.
+    local compiled, waiting = {}, {}
+
+    -- Not in options.lua: a fold expression compiles them too. A window that compares
+    -- files or has another fold method of its own keeps it.
+    local function fold(buf)
+      for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+        if vim.treesitter.highlighter.active[buf] and vim.wo[win].foldmethod == 'manual' then
+          vim.wo[win][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+          vim.wo[win][0].foldmethod = 'expr'
+        end
+      end
+    end
+
+    local function start(buf, language)
+      compiled[language] = true
+      vim.treesitter.start(buf, language)
+      fold(buf)
+      -- indentation, where the parser ships indent rules; the rest keep Vim's own
+      if vim.treesitter.query.get_files(language, 'indents')[1] then
+        vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      end
+    end
+
+    local group = vim.api.nvim_create_augroup('treesitter.setup', {})
+    vim.api.nvim_create_autocmd('BufWinEnter', {
+      group = group,
+      callback = function(args)
+        fold(args.buf)
+      end,
+    })
     vim.api.nvim_create_autocmd('FileType', {
-      group = vim.api.nvim_create_augroup('treesitter.setup', {}),
+      group = group,
       callback = function(args)
         local buf = args.buf
-        local filetype = args.match
-
-        -- you need some mechanism to avoid running on buffers that do not
-        -- correspond to a language (like oil.nvim buffers), this implementation
-        -- checks if a parser exists for the current language
-        local language = vim.treesitter.language.get_lang(filetype) or filetype
+        local language = vim.treesitter.language.get_lang(args.match) or args.match
         if not vim.treesitter.language.add(language) then
           return
         end
-
-        -- highlight
-        vim.treesitter.start(buf, language)
-
-        -- indentation, where the parser ships indent rules; the rest keep Vim's own
-        if vim.treesitter.query.get(language, 'indents') then
-          vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        if compiled[language] then
+          return start(buf, language)
         end
+
+        local again = waiting[buf]
+        waiting[buf] = language
+        if again then
+          return
+        end
+        local iskeyword = vim.bo[buf].iskeyword
+        vim.schedule(function()
+          language, waiting[buf] = waiting[buf], nil
+          if vim.api.nvim_buf_is_loaded(buf) then
+            vim.cmd.redraw() -- the status line is ready by now
+            vim.bo[buf].iskeyword = iskeyword -- Vim's TypeScript syntax adds $ and #
+            start(buf, language)
+            vim.cmd.redraw() -- before the plugins that load next
+          end
+        end)
       end,
     })
   end,

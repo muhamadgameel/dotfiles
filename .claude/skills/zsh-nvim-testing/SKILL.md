@@ -72,6 +72,10 @@ paint of a file, not `zsh -i -c exit`. One script times them, HEAD against the w
   `git -c status.submoduleSummary=false status`, before blaming the prompt.
 - Neovim: `--startuptime` names the slow plugin, but a headless start leaves out the first
   paint, where syntax and language servers work.
+- Neovim at rest should do next to nothing: read `voluntary_ctxt_switches` of the
+  `nvim --embed` process twice, some seconds apart. To find a plugin's timer, wrap
+  `getmetatable(vim.uv.new_timer()).__index.start` and `vim.uv.timer_start` in a `--cmd` and
+  count the calls by their `debug.traceback()`.
 
 ## Neovim
 

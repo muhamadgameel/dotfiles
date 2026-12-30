@@ -1,6 +1,6 @@
 return {
   'lewis6991/gitsigns.nvim',
-  event = { 'BufReadPre', 'BufNewFile' },
+  event = 'User FileShown',
   opts = {
     attach_to_untracked = true,
     current_line_blame_opts = {

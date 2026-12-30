@@ -1,6 +1,6 @@
 return {
   'folke/todo-comments.nvim',
-  event = { 'BufReadPost', 'BufNewFile' },
+  event = 'User FileShown',
   cmd = { 'TodoQuickFix', 'TodoLocList' },
   dependencies = { 'nvim-lua/plenary.nvim' },
   config = function()

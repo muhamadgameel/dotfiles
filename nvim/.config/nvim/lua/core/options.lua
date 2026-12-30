@@ -124,8 +124,6 @@ opt.spelloptions = 'camel' -- Spell check camelCase words separately
 ----------------------------------------------------------------------------------
 -- Folding
 ----------------------------------------------------------------------------------
-opt.foldmethod = 'expr'
-opt.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
 opt.foldlevel = 99
 opt.foldlevelstart = 99 -- Always open files unfolded
 opt.foldcolumn = '1'

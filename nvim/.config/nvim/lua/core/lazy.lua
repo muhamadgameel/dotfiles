@@ -52,3 +52,14 @@ require('lazy').setup {
     },
   },
 }
+
+-- Plugins that work on a file load on this event, once its text is on the screen.
+-- Set up here, after lazy.nvim turned filetypes on, so that the colours come first.
+vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile' }, {
+  group = vim.api.nvim_create_augroup('FileShown', { clear = true }),
+  once = true,
+  callback = vim.schedule_wrap(function()
+    vim.api.nvim_exec_autocmds('User', { pattern = 'FileShown' })
+  end),
+  desc = 'Load the plugins that work on a file',
+})

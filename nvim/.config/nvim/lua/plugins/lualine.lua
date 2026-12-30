@@ -5,14 +5,12 @@ return {
   config = function()
     local lualine = require 'lualine'
     local lazy_status = require 'lazy.status'
+    local never = 2 ^ 31
 
     lualine.setup {
       options = {
-        refresh = {
-          statusline = 200,
-          tabline = 500,
-          winbar = 300,
-        },
+        -- By the events below: its timers wake the processor 85 times a second, for nothing.
+        refresh = { statusline = never, refresh_time = never },
       },
       sections = {
         lualine_a = { { 'mode', icon = '' } },
@@ -20,6 +18,10 @@ return {
           { 'branch', icon = { '' } },
           {
             'diff',
+            source = function()
+              local signs = vim.b.gitsigns_status_dict
+              return signs and { added = signs.added, modified = signs.changed, removed = signs.removed }
+            end,
             symbols = { added = ' ', modified = ' ', removed = ' ' },
           },
         },
@@ -44,5 +46,32 @@ return {
         'lazy',
       },
     }
+
+    local waiting = false
+    vim.api.nvim_create_autocmd({
+      'BufEnter',
+      'BufWritePost',
+      'CursorMoved',
+      'CursorMovedI',
+      'DiagnosticChanged',
+      'FileType',
+      'FocusGained',
+      'ModeChanged',
+      'User', -- gitsigns
+      'WinEnter',
+    }, {
+      group = vim.api.nvim_create_augroup('StatuslineRefresh', { clear = true }),
+      callback = function()
+        if waiting then
+          return
+        end
+        waiting = true
+        vim.schedule(function()
+          waiting = false
+          lualine.refresh { force = true, scope = 'window', place = { 'statusline' } }
+        end)
+      end,
+      desc = 'Refresh the status line',
+    })
   end,
 }

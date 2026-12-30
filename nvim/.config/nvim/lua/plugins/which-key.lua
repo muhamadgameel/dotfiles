@@ -21,4 +21,20 @@ return {
       { '[', group = 'prev' },
     },
   },
+  config = function(_, opts)
+    -- It looks for a missed mode change 20 times a second, for as long as Neovim is open.
+    -- 4 times will do.
+    local known = {}
+    vim.uv.walk(function(handle)
+      known[tostring(handle)] = true
+    end)
+    require('which-key').setup(opts)
+    vim.schedule(function()
+      vim.uv.walk(function(handle)
+        if not known[tostring(handle)] and handle:get_type() == 'timer' and handle:get_repeat() == 50 then
+          handle:set_repeat(250)
+        end
+      end)
+    end)
+  end,
 }

@@ -29,12 +29,20 @@ local mason_ensure = {
 
 return {
   'neovim/nvim-lspconfig',
-  event = { 'BufReadPre', 'BufNewFile' },
+  event = 'User FileShown',
   dependencies = {
     { 'mason-org/mason.nvim', version = '^2', opts = { PATH = 'append' } }, -- system binaries win
     {
       'WhoIsSethDaniel/mason-tool-installer.nvim',
-      opts = { ensure_installed = mason_ensure, run_on_start = true },
+      config = function()
+        local installer = require 'mason-tool-installer'
+        installer.setup { ensure_installed = mason_ensure }
+        for _, tool in ipairs(mason_ensure) do
+          if vim.fn.executable(tool) == 0 then
+            return installer.run_on_start()
+          end
+        end
+      end,
     },
     {
       'rachartier/tiny-code-action.nvim',

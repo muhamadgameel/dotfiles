@@ -75,7 +75,6 @@ return {
   lazy = false,
   opts = {
     bigfile = { enabled = true }, -- Disable heavy features on huge files
-    quickfile = { enabled = true }, -- Render the file before loading plugins
     input = { enabled = true }, -- Better vim.ui.input (LSP rename)
     notifier = { enabled = true }, -- Needed since cmdheight = 0
 
@@ -112,7 +111,7 @@ return {
 
     -- Replaces indent-blankline (and its hand-rolled highlight hook)
     indent = {
-      enabled = true,
+      enabled = false, -- turned on below
       animate = { enabled = false },
     },
 
@@ -385,6 +384,8 @@ return {
   config = function(_, opts)
     require('snacks').setup(opts)
     dim_indent_guides()
+    -- Finding the scope compiles the language's queries (see plugins/treesitter.lua).
+    vim.api.nvim_create_autocmd('User', { pattern = 'FileShown', once = true, callback = Snacks.indent.enable })
     -- Colourschemes reset highlight groups, so recompute after every switch.
     vim.api.nvim_create_autocmd('ColorScheme', {
       group = vim.api.nvim_create_augroup('snacks-indent-dim', { clear = true }),

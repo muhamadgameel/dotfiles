@@ -198,7 +198,8 @@ needs, and `late.zsh` with completion and the zpm plugins once that prompt shows
 both in an order that matters
 ([zsh/README.md](zsh/README.md#startup-order)). **Neovim** is `init.lua`,
 `lua/core/` and one lazy.nvim spec per file in `lua/plugins/`, lazy by
-default. `lua/plugins/lsp.lua` lists the language servers, and each one's
+default. A plugin that works on a file loads on `User FileShown`, which comes after the
+file's first paint. `lua/plugins/lsp.lua` lists the language servers, and each one's
 settings are in `after/lsp/<name>.lua`; most servers are system packages from
 `setup/packages/`, and mason installs only what those lack.
 
