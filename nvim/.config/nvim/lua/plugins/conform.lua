@@ -1,7 +1,11 @@
--- The eslint fix-on-save in plugins/lsp.lua reads the same two flags.
 local function toggle(scope, where)
   scope.disable_autoformat = not scope.disable_autoformat
   vim.notify(('Format on save%s: %s'):format(where, scope.disable_autoformat and 'off' or 'on'))
+end
+
+-- conform takes an empty table for no entry at all.
+local function as_is()
+  return {}
 end
 
 return {
@@ -57,10 +61,18 @@ return {
         python = { 'ruff_organize_imports', 'ruff_format' },
         qml = { 'qmlformat' },
         ['_'] = { 'trim_whitespace', 'trim_newlines' },
+        -- A space or a tab at the end of a line means something in these.
+        diff = as_is,
+        csv = as_is,
+        tsv = as_is,
       },
       format_on_save = function(bufnr)
         if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
           return
+        end
+        -- ESLint's fixes come first, so that Prettier has the last word on the layout.
+        if vim.lsp.get_clients({ bufnr = bufnr, name = 'eslint' })[1] then
+          vim.cmd 'LspEslintFixAll'
         end
         return { timeout_ms = 500, lsp_format = 'fallback' }
       end,
@@ -70,5 +82,15 @@ return {
     conform.formatters.qmlformat = {
       command = '/usr/lib/qt6/bin/qmlformat',
     }
+
+    vim.api.nvim_create_autocmd('VimLeavePre', {
+      group = vim.api.nvim_create_augroup('StopPrettierd', { clear = true }),
+      callback = function()
+        if vim.uv.fs_stat((vim.env.XDG_RUNTIME_DIR or vim.env.HOME) .. '/.prettierd') then
+          vim.system({ 'prettierd', 'stop' }, { detach = true })
+        end
+      end,
+      desc = 'Stop prettierd, which would keep its 80 MB until the next restart',
+    })
   end,
 }

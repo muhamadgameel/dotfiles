@@ -98,7 +98,10 @@ opt.autowrite = true -- Auto-save before :next, :make, etc.
 opt.undofile = true -- Persistent undo across sessions
 opt.undolevels = 10000
 opt.swapfile = false
-opt.writebackup = false
+-- While a file is written, a copy waits here, so a crash or a full disk can't lose it.
+-- 'yes' then writes the file in place: programs that watch it can miss a replaced one.
+opt.backupdir = vim.fn.stdpath 'state' .. '/backup//'
+opt.backupcopy = 'yes'
 opt.exrc = true -- Trust-prompted project-local .nvim.lua (handy in monorepos)
 opt.sessionoptions =
   { 'blank', 'buffers', 'curdir', 'folds', 'help', 'tabpages', 'winsize', 'winpos', 'terminal', 'localoptions' }

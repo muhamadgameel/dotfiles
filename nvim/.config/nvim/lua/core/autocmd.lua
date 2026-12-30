@@ -28,6 +28,33 @@ vim.api.nvim_create_autocmd('FileType', {
   desc = 'A dash is part of a word',
 })
 
+-- An undo file would keep a secret after it is gone from the file. A command edited with
+-- Ctrl+X Ctrl+E lies under /tmp.
+vim.api.nvim_create_autocmd({ 'BufReadPre', 'BufWritePre' }, {
+  group = vim.api.nvim_create_augroup('NoUndoFile', { clear = true }),
+  pattern = {
+    '.env',
+    '.env.*',
+    '*.env',
+    '*.pem',
+    '*.key',
+    '.netrc',
+    '.npmrc',
+    '.pgpass',
+    '*credentials*',
+    '*secret*',
+    '*/.ssh/*',
+    '*/.aws/*',
+    '/tmp/*',
+    '/dev/shm/*',
+    '/run/user/*',
+  },
+  callback = function()
+    vim.opt_local.undofile = false
+  end,
+  desc = 'Keep no undo history of secrets on disk',
+})
+
 -- Restore cursor position when reopening a file
 vim.api.nvim_create_autocmd('BufReadPost', {
   group = vim.api.nvim_create_augroup('RestoreCursorPosition', { clear = true }),

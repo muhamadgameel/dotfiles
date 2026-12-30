@@ -99,22 +99,6 @@ return {
         if supports(vim.lsp.protocol.Methods.textDocument_codeLens) then
           vim.lsp.codelens.enable(true, { bufnr = ev.buf })
         end
-
-        -- Fix-on-save for eslint. It lives here because an on_attach in
-        -- after/lsp/eslint.lua would replace nvim-lspconfig's own, which creates
-        -- the LspEslintFixAll command.
-        if client.name == 'eslint' then
-          vim.api.nvim_create_autocmd('BufWritePre', {
-            group = vim.api.nvim_create_augroup('eslint-fix-all-' .. ev.buf, { clear = true }),
-            buf = ev.buf,
-            callback = function(args)
-              if not (vim.g.disable_autoformat or vim.b[args.buf].disable_autoformat) then
-                vim.cmd 'LspEslintFixAll'
-              end
-            end,
-            desc = 'Apply eslint fixes on save',
-          })
-        end
       end,
     })
 

@@ -108,8 +108,9 @@ paint of a file, not `zsh -i -c exit`. One script times them, HEAD against the w
   keys included, and reproduce all of it before calling the swap equal. Try it on this
   repo's layout, where nearly everything sits under hidden `.config` directories, not on a
   toy folder.
-- **Test files under `/tmp` keep no marks or cursor position,** because the default `shada`
-  excludes it. Use `$XDG_RUNTIME_DIR`.
+- **Test files under `/tmp` keep no marks, cursor position, undo file or safety copy,** by
+  the default `shada` and `backupskip` and the `NoUndoFile` autocmd. Use `$XDG_RUNTIME_DIR`
+  for marks, and a folder in a bubblewrap overlay of the home for the rest.
 - Format: `stylua --check --search-parent-directories nvim/.config/nvim/init.lua`; the
   config has its own `.stylua.toml`.
 

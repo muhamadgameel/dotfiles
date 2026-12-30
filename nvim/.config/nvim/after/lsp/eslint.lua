@@ -4,8 +4,7 @@
 --
 -- NOTE: no on_attach here on purpose. It would replace the one in
 -- nvim-lspconfig's lsp/eslint.lua, which creates the LspEslintFixAll command.
--- The fix-on-save autocmd lives in the LspAttach handler in plugins/lsp.lua
--- instead.
+-- plugins/conform.lua runs it on save.
 return {
   settings = {
     format = false, -- prettierd (via conform) owns formatting
