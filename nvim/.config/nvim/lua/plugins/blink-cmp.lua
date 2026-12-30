@@ -4,7 +4,6 @@ return {
   event = { 'InsertEnter', 'CmdlineEnter' },
   version = '1.*',
   dependencies = {
-    { 'moyiz/blink-emoji.nvim' },
     {
       'folke/lazydev.nvim',
       ft = 'lua',
@@ -25,21 +24,12 @@ return {
     },
     signature = { enabled = true },
     sources = {
-      default = { 'lsp', 'lazydev', 'path', 'buffer', 'emoji' },
+      default = { 'lsp', 'lazydev', 'path', 'buffer' },
       providers = {
         lazydev = {
           name = 'LazyDev',
           module = 'lazydev.integrations.blink',
           score_offset = 100,
-        },
-        emoji = {
-          module = 'blink-emoji',
-          name = 'Emoji',
-          score_offset = 15,
-          opts = { insert = true },
-          should_show_items = function()
-            return vim.tbl_contains({ 'gitcommit', 'markdown' }, vim.o.filetype)
-          end,
         },
       },
     },

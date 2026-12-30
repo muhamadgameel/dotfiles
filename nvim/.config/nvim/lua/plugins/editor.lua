@@ -1,13 +1,5 @@
 return {
   {
-    -- Native `gc` uses a single 'commentstring' per buffer, which is wrong inside
-    -- JSX: it emits `// ` where `{/* */}` is required. This picks the comment
-    -- style per treesitter node instead.
-    'folke/ts-comments.nvim',
-    event = 'VeryLazy',
-    opts = {},
-  },
-  {
     -- s/S to jump anywhere on screen; S selects treesitter nodes, which makes
     -- grabbing a whole JSX element a two-keystroke operation.
     'folke/flash.nvim',
