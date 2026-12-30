@@ -48,6 +48,17 @@ return {
     }
 
     local waiting = false
+    local function refresh()
+      local mode = vim.api.nvim_get_mode().mode
+      -- 'r' is a message or a question on screen, which lualine calls REPLACE. No event says when it ends.
+      waiting = mode:sub(1, 1) == 'r'
+      if waiting then
+        vim.defer_fn(refresh, 100)
+      end
+      if mode ~= 'r' then
+        lualine.refresh { force = true, scope = 'window', place = { 'statusline' } }
+      end
+    end
     vim.api.nvim_create_autocmd({
       'BufEnter',
       'BufWritePost',
@@ -62,14 +73,10 @@ return {
     }, {
       group = vim.api.nvim_create_augroup('StatuslineRefresh', { clear = true }),
       callback = function()
-        if waiting then
-          return
+        if not waiting then
+          waiting = true
+          vim.schedule(refresh)
         end
-        waiting = true
-        vim.schedule(function()
-          waiting = false
-          lualine.refresh { force = true, scope = 'window', place = { 'statusline' } }
-        end)
       end,
       desc = 'Refresh the status line',
     })
