@@ -161,6 +161,17 @@ return {
             list = { keys = { ['dd'] = 'bufdelete', ['<C-d>'] = 'bufdelete' } },
           },
         },
+        git_branches = {
+          win = {
+            input = {
+              keys = {
+                ['<C-d>'] = { 'git_branch_del', mode = { 'i', 'n' } },
+                ['<C-x>'] = { '<Nop>', mode = { 'i', 'n' } },
+              },
+            },
+            list = { keys = { ['<C-d>'] = 'git_branch_del', ['<C-x>'] = '<Nop>' } },
+          },
+        },
         colorschemes = { layout = 'select' },
         registers = { layout = 'select' },
         commands = { layout = 'ivy' },
