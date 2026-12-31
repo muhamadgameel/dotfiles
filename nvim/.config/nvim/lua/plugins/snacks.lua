@@ -121,6 +121,7 @@ return {
 
     styles = {
       notification = { wo = { wrap = true } },
+      zen = { wo = { winblend = 0 } }, -- a maximized split hides the ones behind it
     },
 
     picker = {
@@ -150,7 +151,15 @@ return {
           current = false,
           sort_lastused = true,
           -- Scoped here: the bufdelete action only exists on this source
-          win = { list = { keys = { ['dd'] = 'bufdelete' } } },
+          win = {
+            input = {
+              keys = {
+                ['<C-d>'] = { 'bufdelete', mode = { 'i', 'n' } },
+                ['<C-x>'] = { 'edit_split', mode = { 'i', 'n' } },
+              },
+            },
+            list = { keys = { ['dd'] = 'bufdelete', ['<C-d>'] = 'bufdelete' } },
+          },
         },
         colorschemes = { layout = 'select' },
         registers = { layout = 'select' },
@@ -308,28 +317,28 @@ return {
 
     -- Git
     {
-      '<leader>ogs',
+      '<leader>gs',
       function()
         Snacks.picker.git_status()
       end,
       desc = 'Git Status',
     },
     {
-      '<leader>ogb',
+      '<leader>gb',
       function()
         Snacks.picker.git_branches()
       end,
       desc = 'Git Branches',
     },
     {
-      '<leader>ogc',
+      '<leader>gc',
       function()
         Snacks.picker.git_log()
       end,
       desc = 'Git Commits',
     },
     {
-      '<leader>ogf',
+      '<leader>gh',
       function()
         Snacks.picker.git_log_file()
       end,

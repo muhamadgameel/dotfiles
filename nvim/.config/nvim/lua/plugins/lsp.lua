@@ -89,6 +89,11 @@ return {
           return client:supports_method(method, ev.buf)
         end
 
+        -- Elsewhere gd stays Vim's own
+        if supports(vim.lsp.protocol.Methods.textDocument_definition) then
+          map('gd', picker.lsp_definitions, 'Goto Definition')
+        end
+
         if supports(vim.lsp.protocol.Methods.textDocument_inlayHint) then
           map('<leader>th', function()
             vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = ev.buf }, { bufnr = ev.buf })

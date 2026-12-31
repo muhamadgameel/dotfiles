@@ -11,7 +11,6 @@ return {
       { '<leader>g', group = 'git' },
       { '<leader>h', group = 'git hunk' },
       { '<leader>o', group = 'open/search' },
-      { '<leader>og', group = 'git' },
       { '<leader>r', group = 'rename/replace/rust' },
       { '<leader>s', group = 'split/session' },
       { '<leader>t', group = 'toggle' },

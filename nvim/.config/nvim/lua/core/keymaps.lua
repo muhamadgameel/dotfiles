@@ -92,7 +92,15 @@ keymap('n', '<leader>sh', '<C-w>s', { desc = 'Split horizontal' })
 keymap('n', '<leader>sv', '<C-w>v', { desc = 'Split vertical' })
 keymap('n', '<leader>se', '<C-w>=', { desc = 'Equalize splits' })
 keymap('n', '<leader>sx', '<cmd>close<cr>', { desc = 'Close split' })
-keymap('n', '<leader>sm', '<C-w>_<C-w>|', { desc = 'Maximize window' })
+local maximized
+keymap('n', '<leader>sm', function()
+  local win = vim.api.nvim_get_current_win()
+  if Snacks.zen.zoom() then
+    maximized = win
+  elseif vim.api.nvim_win_is_valid(maximized) then
+    vim.api.nvim_set_current_win(maximized) -- after a picker, closing the zoom lands in another split
+  end
+end, { desc = 'Maximize window, and back' })
 
 ----------------------------------------------------------------------------------
 -- Move Lines
@@ -101,6 +109,8 @@ keymap('n', '<A-j>', '<cmd>m .+1<cr>==', opts)
 keymap('n', '<A-k>', '<cmd>m .-2<cr>==', opts)
 keymap('i', '<A-j>', '<esc><cmd>m .+1<cr>==gi', opts)
 keymap('i', '<A-k>', '<esc><cmd>m .-2<cr>==gi', opts)
+keymap('x', '<A-j>', ":<C-u>silent! '<,'>m '>+1<cr>gv=gv", opts)
+keymap('x', '<A-k>', ":<C-u>silent! '<,'>m '<-2<cr>gv=gv", opts)
 
 ----------------------------------------------------------------------------------
 -- Files
