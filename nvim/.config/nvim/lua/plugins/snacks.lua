@@ -172,6 +172,18 @@ return {
             list = { keys = { ['<C-d>'] = 'git_branch_del', ['<C-x>'] = '<Nop>' } },
           },
         },
+        git_log_file = {
+          -- The checkout overwrites the file, uncommitted lines included
+          confirm = function(picker, item)
+            if not item then
+              return picker:close()
+            end
+            local prompt = ('Put %s back to %s?'):format(vim.fs.basename(item.file), item.commit)
+            Snacks.picker.util.confirm(prompt, function()
+              Snacks.picker.actions.git_checkout(picker, item)
+            end)
+          end,
+        },
         colorschemes = { layout = 'select' },
         registers = { layout = 'select' },
         commands = { layout = 'ivy' },
