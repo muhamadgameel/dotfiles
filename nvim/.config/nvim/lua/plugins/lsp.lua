@@ -3,7 +3,7 @@
 -- explicit vim.lsp.enable call below.
 local servers = {
   'lua_ls',
-  'vtsls',
+  'tsc',
   'eslint',
   'jsonls',
   'html',
@@ -23,7 +23,7 @@ local servers = {
 
 -- Only what the system packages lack; the rest is listed under setup/.
 local mason_ensure = {
-  'vtsls',
+  'tsc',
   'prettierd',
 }
 
@@ -38,7 +38,7 @@ return {
         local installer = require 'mason-tool-installer'
         installer.setup { ensure_installed = mason_ensure }
         for _, tool in ipairs(mason_ensure) do
-          if vim.fn.executable(tool) == 0 then
+          if vim.fn.executable(vim.fn.stdpath 'data' .. '/mason/bin/' .. tool) == 0 then
             return installer.run_on_start()
           end
         end
